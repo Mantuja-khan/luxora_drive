@@ -1,3 +1,5 @@
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
@@ -13,11 +15,30 @@ import {
   Sparkles,
   SlidersHorizontal,
   Flame,
+  Play,
 } from "lucide-react";
-import { getAllCars, categoryNameToSlug, type ProductCar } from "@/data/cars";
+import {
+  getAllCars,
+  getAllCategories,
+  categoryNameToSlug,
+  allCarBrands,
+  docToProductCar,
+  type ProductCar,
+} from "@/data/cars";
+import { getCarsServerFn, getCategoriesServerFn } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
 export const Route = createFileRoute("/flash-deals")({
+  head: () => ({
+    meta: [
+      { title: "Flash Deals - Limited Time Luxury Car Offers | Luxora Drive Dubai" },
+      { property: "og:title", content: "Flash Deals - Limited Time Luxury Car Offers | Luxora Drive Dubai" },
+      {
+        property: "og:description",
+        content: "Exclusive limited-time flash sales on luxury, sports, and exotic supercars in Dubai.",
+      },
+    ],
+  }),
   component: FlashDealsPage,
 });
 
@@ -36,50 +57,6 @@ const currencies: CurrencyConfig[] = [
   { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 0.272, flag: "🇺🇸" },
   { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.252, flag: "🇪🇺" },
   { code: "GBP", label: "GBP (British Pound)", symbol: "£", rate: 0.218, flag: "🇬🇧" },
-];
-
-const allCarBrands = [
-  { id: "nissan", name: "NISSAN", count: "54 CARS" },
-  { id: "mercedes", name: "MERCEDES", count: "60 CARS" },
-  { id: "lamborghini", name: "LAMBORGHINI", count: "28 CARS" },
-  { id: "ferrari", name: "FERRARI", count: "14 CARS" },
-  { id: "porsche", name: "PORSCHE", count: "7 CARS" },
-  { id: "rolls-royce", name: "ROLLS ROYCE", count: "15 CARS" },
-  { id: "mclaren", name: "MCLAREN", count: "3 CARS" },
-  { id: "bmw", name: "BMW", count: "25 CARS" },
-  { id: "audi", name: "AUDI", count: "23 CARS" },
-  { id: "range-rover", name: "RANGE ROVER", count: "34 CARS" },
-  { id: "bentley", name: "BENTLEY", count: "8 CARS" },
-  { id: "cadillac", name: "CADILLAC", count: "3 CARS" },
-  { id: "chevrolet", name: "CHEVROLET", count: "30 CARS" },
-  { id: "ford", name: "FORD", count: "22 CARS" },
-];
-
-const categoryDropdownCol1 = [
-  "Rent Supercars",
-  "Rent Luxury",
-  "Rent SUV",
-  "Rent 7 Seater",
-  "Weekly Car Rental",
-  "Long Term Car Rental",
-  "Airport Car Rental",
-  "Rent Electric",
-  "Rent Convertible",
-  "Wedding Car Rental",
-  "Lease To Own",
-];
-
-const categoryDropdownCol2 = [
-  "Rent Monthly",
-  "Rent Sports",
-  "Rent Modified",
-  "Rent Economy Car",
-  "Daily Car Rental",
-  "Rent Muscle Car",
-  "Business Car Rental",
-  "Luxury Van Rental",
-  "Car With Driver",
-  "Patrol Experts",
 ];
 
 const dubaiLocations = [
@@ -109,6 +86,29 @@ function FlashDealsPage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileOpenSection, setMobileOpenSection] = useState<"brands" | "categories" | "locations" | "currency" | null>(null);
 
+  // Dynamic Categories and Cars from Admin Panel / MongoDB
+  const [dynamicCategories, setDynamicCategories] = useState<string[]>(() => getAllCategories());
+  const [allFleet, setAllFleet] = useState<ProductCar[]>(() => getAllCars());
+
+  useEffect(() => {
+    getCarsServerFn()
+      .then((serverCars) => {
+        if (serverCars && serverCars.length > 0) {
+          const converted = serverCars.map(docToProductCar);
+          setAllFleet(converted);
+        }
+      })
+      .catch(() => {});
+
+    getCategoriesServerFn()
+      .then((serverCats) => {
+        if (serverCats && serverCats.length > 0) {
+          setDynamicCategories(serverCats.map((c) => c.name));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Active Category Filter for Flash Deals
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>("ALL");
 
@@ -116,17 +116,7 @@ function FlashDealsPage() {
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
 
   // Countdown timers per car
-  const [countdownSeconds, setCountdownSeconds] = useState<Record<string, number>>({
-    "nissan-patrol-lv-2026": 4 * 3600 + 15 * 60 + 30,
-    "lambo-huracan-tiffany": 2 * 3600 + 10 * 60 + 40,
-    "lambo-huracan-yellow": 1 * 3600 + 25 * 60 + 0,
-    "defender-v8-white": 3 * 3600 + 45 * 60 + 15,
-    "ferrari-f8-spider-red": 5 * 3600 + 12 * 60 + 20,
-    "ferrari-sf90-stradale-black": 2 * 3600 + 40 * 60 + 50,
-    "ferrari-f8-tributo-yellow": 3 * 3600 + 18 * 60 + 10,
-    "nissan-patrol-custom-orange": 4 * 3600 + 55 * 60 + 0,
-    "defender-lumma-acid-green": 6 * 3600 + 20 * 60 + 35,
-  });
+  const [countdownSeconds, setCountdownSeconds] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -165,32 +155,26 @@ function FlashDealsPage() {
     [currentCurrencyConfig, selectedCurrency]
   );
 
-  // Retrieve Flash Deal Cars
-  const allFleet = useMemo(() => getAllCars(), []);
-
+  // Retrieve Flash Deal Cars (only cars explicitly activated in flash sale by admin)
   const flashCars = useMemo(() => {
     return allFleet.filter((car) => {
-      // Must have active flash sale or substantial discount
-      return (
-        car.flashSale?.active ||
-        car.originalDailyRate > car.dailyRate * 1.2
-      );
+      return Boolean(car.flashSale?.active || (car as any).isFlashSale);
     });
   }, [allFleet]);
+
+  // Available categories for flash filter
+  const availableFlashCategories = useMemo(() => {
+    const cats = new Set<string>();
+    flashCars.forEach((c) => {
+      if (c.category) cats.add(c.category);
+    });
+    return Array.from(cats);
+  }, [flashCars]);
 
   // Filtered by Category
   const filteredFlashCars = useMemo(() => {
     if (activeCategoryFilter === "ALL") return flashCars;
-    if (activeCategoryFilter === "SUPERCARS") {
-      return flashCars.filter((c) => c.category.toLowerCase().includes("supercar") || c.brand.toLowerCase() === "ferrari" || c.brand.toLowerCase() === "lamborghini");
-    }
-    if (activeCategoryFilter === "SUVS") {
-      return flashCars.filter((c) => c.category.toLowerCase().includes("suv") || c.brand.toLowerCase() === "nissan" || c.brand.toLowerCase() === "land rover");
-    }
-    if (activeCategoryFilter === "MODIFIED") {
-      return flashCars.filter((c) => c.category.toLowerCase().includes("modified") || c.name.toLowerCase().includes("custom") || c.name.toLowerCase().includes("lumma"));
-    }
-    return flashCars;
+    return flashCars.filter((c) => c.category === activeCategoryFilter);
   }, [flashCars, activeCategoryFilter]);
 
   const handleCardNextImage = (cardId: string, maxImages: number, e?: React.MouseEvent) => {
@@ -211,320 +195,7 @@ function FlashDealsPage() {
 
   return (
     <div className="min-h-screen bg-[#07080b] text-white selection:bg-[#FFE600] selection:text-black">
-      {/* =========================================================================
-          LUXORA DRIVE MASTER TOP NAVBAR (MATCHING HOME & DETAILS PAGE)
-          ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-3.5 sm:py-4 flex items-center justify-between bg-[#0a0c14] border-b border-neutral-800 shadow-2xl">
-        {/* Brand Logo */}
-        <Link
-          to="/"
-          className="flex items-center cursor-pointer group shrink-0 transition-opacity duration-300"
-          aria-label="Luxora Drive Home"
-        >
-          <img
-            src={luxoraLogoWhite}
-            alt="Luxora Drive"
-            className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105"
-          />
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
-          <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            HOME
-          </Link>
-
-          {/* All Brands Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-            onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsBrandsDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>ALL BRANDS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isBrandsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isBrandsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[640px] sm:w-[780px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto rounded-none"
-                onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-                onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
-                  {allCarBrands.map((brand) => (
-                    <Link
-                      key={brand.id}
-                      to="/"
-                      onClick={() => setIsBrandsDropdownOpen(false)}
-                      className="group flex flex-col py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer rounded-none"
-                    >
-                      <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight">
-                        {brand.name}
-                      </span>
-                      <span className="text-[10px] text-neutral-500 font-normal">
-                        {brand.count}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Active Flash Deals Tab */}
-          <Link
-            to="/flash-deals"
-            className="uppercase font-bold text-[#FFE600] border-b-2 border-[#FFE600] pb-0.5 tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
-          >
-            <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600]" />
-            <span>FLASH DEALS</span>
-          </Link>
-
-          {/* Categories Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-            onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsCategoriesDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>CATEGORIES</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isCategoriesDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isCategoriesDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[480px] sm:w-[540px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-                onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {categoryDropdownCol1.map((name, idx) => (
-                      <Link
-                        key={name}
-                        to="/categories/$categorySlug"
-                        params={{ categorySlug: categoryNameToSlug(name) }}
-                        onClick={() => setIsCategoriesDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < categoryDropdownCol1.length - 1 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-col">
-                    {categoryDropdownCol2.map((name, idx) => (
-                      <Link
-                        key={name}
-                        to="/categories/$categorySlug"
-                        params={{ categorySlug: categoryNameToSlug(name) }}
-                        onClick={() => setIsCategoriesDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < categoryDropdownCol2.length - 1 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Locations Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-            onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsLocationsDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>LOCATIONS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isLocationsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isLocationsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[440px] sm:w-[480px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-                onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(0, 6).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            SERVICES
-          </Link>
-          <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            BLOGS
-          </Link>
-          <a
-            href="tel:+971500000000"
-            className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
-          >
-            CONTACT US
-          </a>
-        </nav>
-
-        {/* Currency Switcher & Phone Button */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 py-1.5 px-3 rounded-none bg-neutral-900 border border-neutral-800 text-xs font-bold text-neutral-200 hover:border-neutral-700 cursor-pointer"
-            >
-              <span>{currentCurrencyConfig.flag}</span>
-              <span>{currentCurrencyConfig.code}</span>
-              <ChevronDown className="w-3 h-3 text-neutral-400" />
-            </button>
-
-            {isCurrencyDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1 w-44 bg-[#121319] border border-neutral-800 shadow-xl z-50 rounded-none py-1">
-                {currencies.map((curr) => (
-                  <button
-                    key={curr.code}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCurrency(curr.code);
-                      setIsCurrencyDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left cursor-pointer transition-colors ${
-                      selectedCurrency === curr.code
-                        ? "bg-[#FFE600] text-black font-bold"
-                        : "text-neutral-300 hover:bg-neutral-800"
-                    }`}
-                  >
-                    <span>
-                      {curr.flag} {curr.code}
-                    </span>
-                    <span className="text-[10px] opacity-75">{curr.symbol}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Mobile Menu Hamburger */}
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="xl:hidden w-9 h-9 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-white cursor-pointer"
-            aria-label="Open menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile Drawer */}
-      {isMobileMenuOpen && (
-        <div className="xl:hidden fixed inset-0 z-50 bg-[#0c0d12] flex flex-col p-6 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
-            <img src={luxoraLogoWhite} alt="Luxora" className="h-8 w-auto" />
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="w-8 h-8 flex items-center justify-center bg-neutral-900 border border-neutral-800"
-            >
-              <X className="w-5 h-5 text-white" />
-            </button>
-          </div>
-          <div className="flex flex-col gap-4 pt-6 text-sm">
-            <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="py-2 border-b border-neutral-800">
-              HOME
-            </Link>
-            <Link
-              to="/flash-deals"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="py-2 text-[#FFE600] font-bold border-b border-neutral-800"
-            >
-              FLASH DEALS
-            </Link>
-            <a href="tel:0000000000" className="py-2 text-white flex items-center gap-2">
-              <Phone className="w-4 h-4 text-[#FFE600]" /> CALL US NOW
-            </a>
-          </div>
-        </div>
-      )}
+      <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
 
       {/* =========================================================================
           HERO BANNER FOR FLASH DEALS
@@ -550,23 +221,29 @@ function FlashDealsPage() {
 
           {/* Category Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            {[
-              { id: "ALL", label: `ALL DEALS (${flashCars.length})` },
-              { id: "SUPERCARS", label: "SUPERCARS" },
-              { id: "SUVS", label: "LUXURY SUVS" },
-              { id: "MODIFIED", label: "MODIFIED FLEET" },
-            ].map((cat) => (
+            <button
+              type="button"
+              onClick={() => setActiveCategoryFilter("ALL")}
+              className={`py-2 px-5 text-xs font-black uppercase tracking-wider rounded-none transition-all cursor-pointer border ${
+                activeCategoryFilter === "ALL"
+                  ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md shadow-yellow-500/20 scale-105"
+                  : "bg-neutral-900/80 text-neutral-300 border-neutral-800 hover:bg-neutral-800 hover:text-white"
+              }`}
+            >
+              ALL DEALS ({flashCars.length})
+            </button>
+            {availableFlashCategories.map((catName) => (
               <button
-                key={cat.id}
+                key={catName}
                 type="button"
-                onClick={() => setActiveCategoryFilter(cat.id)}
+                onClick={() => setActiveCategoryFilter(catName)}
                 className={`py-2 px-5 text-xs font-black uppercase tracking-wider rounded-none transition-all cursor-pointer border ${
-                  activeCategoryFilter === cat.id
+                  activeCategoryFilter === catName
                     ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md shadow-yellow-500/20 scale-105"
                     : "bg-neutral-900/80 text-neutral-300 border-neutral-800 hover:bg-neutral-800 hover:text-white"
                 }`}
               >
-                {cat.label}
+                {catName}
               </button>
             ))}
           </div>
@@ -592,8 +269,9 @@ function FlashDealsPage() {
           </span>
         </div>
 
-        {/* 4-Columns Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {/* Grid or Empty State */}
+        {filteredFlashCars.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredFlashCars.map((car) => {
             const currentImgIdx = cardImageIndices[car.id] || 0;
             const images = car.images && car.images.length > 0 ? car.images : [luxoraLogoWhite];
@@ -603,6 +281,12 @@ function FlashDealsPage() {
                 ? Math.round(((car.originalDailyRate - car.dailyRate) / car.originalDailyRate) * 100)
                 : 25);
             const badgeText = car.flashSale?.badgeText || `SAVE ${discountPercent}%`;
+
+            const monthlyOriginalRate = car.originalMonthlyRate || Math.round(car.originalDailyRate * 30 * 0.8);
+            const monthlyPct =
+              monthlyOriginalRate > car.monthlyRate
+                ? `${Math.round(((monthlyOriginalRate - car.monthlyRate) / monthlyOriginalRate) * 100)}%`
+                : "38%";
 
             return (
               <div
@@ -653,6 +337,13 @@ function FlashDealsPage() {
                     </>
                   )}
 
+                  {/* Brand Logo in bottom-left */}
+                  <div className="absolute left-3 bottom-2.5 z-10 pointer-events-none opacity-70">
+                    <div className="w-6 h-6 rounded-full border border-neutral-700 flex items-center justify-center text-[11px] font-bold text-neutral-400">
+                      {car.name.includes("Mercedes") ? "⨂" : "⚡"}
+                    </div>
+                  </div>
+
                   {/* Carousel Pagination Dots */}
                   <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-10 pointer-events-none">
                     {images.slice(0, 3).map((_, dotIdx) => {
@@ -669,11 +360,23 @@ function FlashDealsPage() {
                   <a
                     href="tel:0000000000"
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-[#8f0005] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                    className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call VIP Desk"
                   >
-                    <Phone className="w-4 h-4 fill-white" />
+                    <Phone className="w-4 h-4 fill-black text-black" />
                   </a>
+
+                  {/* Circular Play Action Button */}
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate({ to: "/cars/$carId", params: { carId: car.id } });
+                    }}
+                    className="absolute right-3 bottom-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
+                    title="View Car Details"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-black text-black ml-0.5" />
+                  </div>
 
                   {/* Car Image with hover zoom */}
                   <img
@@ -688,19 +391,20 @@ function FlashDealsPage() {
                 {/* Card Body */}
                 <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                   <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block tracking-wider">
+                    <span className="text-xs text-neutral-400 font-medium block">
                       {car.category}
                     </span>
-                    <h3 className="text-base sm:text-lg font-black text-white leading-tight mt-1 line-clamp-1">
+                    <h3 className="text-base sm:text-lg font-black font-cinzel text-white leading-tight mt-1 line-clamp-1">
                       {car.name}
                     </h3>
                   </div>
 
                   {/* Pricing Details */}
                   <div className="space-y-1.5 pt-1">
+                    {/* Daily Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-white leading-none">
+                        <span className="text-base sm:text-lg font-black text-white leading-none">
                           {formatPrice(car.dailyRate)}
                         </span>
                         <span className="text-xs text-neutral-400 font-normal">/ Day</span>
@@ -715,21 +419,32 @@ function FlashDealsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-baseline justify-between text-xs text-neutral-400">
-                      <span>Monthly Deal:</span>
-                      <span className="font-bold text-white">
-                        {formatPrice(car.monthlyRate)}
-                      </span>
+                    {/* Monthly Rate */}
+                    <div className="flex items-baseline justify-between">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-base sm:text-lg font-black text-white leading-none">
+                          {formatPrice(car.monthlyRate)}
+                        </span>
+                        <span className="text-xs text-neutral-400 font-normal">/ Monthly</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="text-neutral-500 line-through">
+                          {formatPrice(monthlyOriginalRate)}
+                        </span>
+                        <span className="font-bold text-[#FFE600]">
+                          {monthlyPct}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Perks */}
-                  <div className="flex items-center gap-3 text-xs font-bold text-neutral-300 pt-1">
-                    <span className="flex items-center gap-1 text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
+                  <div className="flex items-center gap-4 text-xs font-bold text-neutral-300 pt-1">
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Free Delivery
                     </span>
-                    <span className="flex items-center gap-1 text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Insurance Included
                     </span>
                   </div>
 
@@ -755,7 +470,7 @@ function FlashDealsPage() {
                       }}
                       className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2 rounded-none text-xs font-black transition-colors cursor-pointer text-center"
                     >
-                      <Calendar className="w-3.5 h-3.5" /> Claim Deal
+                      <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                     </button>
                   </div>
                 </div>
@@ -763,29 +478,27 @@ function FlashDealsPage() {
             );
           })}
         </div>
+        ) : (
+          <div className="py-20 text-center border border-neutral-800 bg-[#0d0f17] p-8 space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[#FFE600]">
+              <Zap className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold text-white uppercase tracking-wider">No Active Flash Deals Right Now</h3>
+            <p className="text-sm text-neutral-400 max-w-md mx-auto">
+              All vehicles on flash sale have either expired or are booked. Explore our complete luxury fleet below!
+            </p>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              <span>Explore All Luxury Fleet</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
       </section>
 
-      {/* =========================================================================
-          FOOTER (MATCHING SITE)
-          ========================================================================= */}
-      <footer className="w-full bg-[#050608] border-t border-neutral-900 py-12 px-4 sm:px-8 lg:px-12 text-neutral-400 text-xs">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <img src={luxoraLogoWhite} alt="Luxora Drive" className="h-7 w-auto object-contain" />
-            <span className="text-white font-black tracking-widest uppercase">LUXORA DRIVE DUBAI</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 uppercase text-neutral-400">
-            <Link to="/" className="hover:text-white transition-colors">Home</Link>
-            <Link to="/flash-deals" className="hover:text-white text-[#FFE600] transition-colors">Flash Deals</Link>
-            <Link to="/" className="hover:text-white transition-colors">Supercars</Link>
-            <Link to="/" className="hover:text-white transition-colors">SUVs</Link>
-            <a href="tel:0000000000" className="hover:text-white transition-colors">Contact</a>
-          </div>
-          <p className="text-[11px] text-neutral-500">
-            &copy; {new Date().getFullYear()} Luxora Drive. All Rights Reserved.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

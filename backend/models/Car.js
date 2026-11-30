@@ -9,6 +9,16 @@ const CarSpecsSchema = new mongoose.Schema({
   weight: { type: String, default: "" },
 }, { _id: false });
 
+const CustomSpecSchema = new mongoose.Schema({
+  label: { type: String, default: "" },
+  value: { type: String, default: "" }
+}, { _id: false });
+
+const FeatureGroupSchema = new mongoose.Schema({
+  heading: { type: String, default: "" },
+  points: [{ type: String }]
+}, { _id: false });
+
 const FlashSaleSchema = new mongoose.Schema({
   active: { type: Boolean, default: false },
   discountPercent: { type: Number, default: 0 },
@@ -31,11 +41,14 @@ const CarSchema = new mongoose.Schema({
   images: [{ type: String }],
   description: { type: String, default: "" },
   specs: { type: CarSpecsSchema, default: () => ({}) },
+  customSpecs: [CustomSpecSchema],
   features: [{ type: String }],
+  featureGroups: [FeatureGroupSchema],
   flashSale: { type: FlashSaleSchema, default: () => ({ active: false, discountPercent: 0 }) },
   featuredOnHome: { type: Boolean, default: true }, // Select whether to show on Home Page
 }, {
-  timestamps: true
+  timestamps: true,
+  strict: false
 });
 
 export const Car = mongoose.model("Car", CarSchema);

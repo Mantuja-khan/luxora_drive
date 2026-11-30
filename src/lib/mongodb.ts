@@ -1,4 +1,11 @@
-import { type CarDocument, INITIAL_FLEET } from "../types/car";
+import {
+  type CarDocument,
+  type CategoryDocument,
+  type BrandDocument,
+  INITIAL_FLEET,
+  INITIAL_CATEGORIES,
+  INITIAL_BRANDS
+} from "../types/car";
 
 export * from "../types/car";
 
@@ -70,14 +77,8 @@ export async function getAllCars(): Promise<CarDocument[]> {
     const db = await getCarsDb();
     if (db) {
       const collection = db.collection("cars");
-      const count = await collection.countDocuments();
-      if (count === 0) {
-        // Deep clone to prevent mutating INITIAL_FLEET with BSON ObjectIds
-        const seedData = INITIAL_FLEET.map((c) => ({ ...c }));
-        await collection.insertMany(seedData);
-      }
       const mongoCars = await collection.find({}).sort({ createdAt: -1 }).toArray();
-      if (mongoCars && mongoCars.length > 0) {
+      if (mongoCars) {
         const clean = toPlainCars(mongoCars);
         memoryFleet = clean;
         return clean;
@@ -162,4 +163,256 @@ export async function deleteCar(id: string): Promise<boolean> {
   const initialLen = memoryFleet.length;
   memoryFleet = memoryFleet.filter((c) => c.id !== id);
   return memoryFleet.length < initialLen;
+}
+
+// ==========================================
+// CATEGORIES DATABASE & IN-MEMORY OPERATIONS
+// ==========================================
+
+let memoryCategories: CategoryDocument[] = INITIAL_CATEGORIES.map((c) => ({ ...c }));
+
+function toPlainCategory(doc: any): CategoryDocument {
+  if (!doc) return doc;
+  const { _id, ...rest } = doc;
+  return JSON.parse(
+    JSON.stringify({
+      ...rest,
+      id: rest.id || (_id ? String(_id) : `cat-${Date.now()}`),
+    })
+  );
+}
+
+function toPlainCategories(docs: any[]): CategoryDocument[] {
+  if (!Array.isArray(docs)) return [];
+  return docs.map(toPlainCategory);
+}
+
+export async function getAllCategories(): Promise<CategoryDocument[]> {
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("categories");
+      const mongoCats = await collection.find({}).sort({ order: 1, createdAt: -1 }).toArray();
+      if (mongoCats && mongoCats.length > 0) {
+        const clean = toPlainCategories(mongoCats);
+        memoryCategories = clean;
+        return clean;
+      }
+    }
+  } catch (err) {
+    console.error("[MongoDB getAllCategories error, using fallback]:", err);
+  }
+  return toPlainCategories(memoryCategories);
+}
+
+export async function createCategory(
+  categoryData: Omit<CategoryDocument, "id" | "createdAt" | "updatedAt">
+): Promise<CategoryDocument> {
+  const slug =
+    categoryData.slug ||
+    categoryData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const id = `cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const now = new Date().toISOString();
+
+  const newCat: CategoryDocument = {
+    ...categoryData,
+    id,
+    slug,
+    featuredOnHome: categoryData.featuredOnHome ?? true,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("categories");
+      await collection.insertOne({ ...newCat });
+    }
+  } catch (err) {
+    console.error("[MongoDB createCategory error, saving to memory]:", err);
+  }
+
+  const clean = toPlainCategory(newCat);
+  memoryCategories = [clean, ...memoryCategories];
+  return clean;
+}
+
+export async function updateCategory(
+  id: string,
+  updates: Partial<CategoryDocument>
+): Promise<CategoryDocument | null> {
+  const updatedAt = new Date().toISOString();
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("categories");
+      await collection.updateOne(
+        { $or: [{ id }, { slug: id }] },
+        { $set: { ...updates, updatedAt } }
+      );
+      const updatedDoc = await collection.findOne({ $or: [{ id }, { slug: id }] });
+      if (updatedDoc) {
+        const clean = toPlainCategory(updatedDoc);
+        const idx = memoryCategories.findIndex((c) => c.id === id || c.slug === id);
+        if (idx !== -1) {
+          memoryCategories[idx] = clean;
+        }
+        return clean;
+      }
+    }
+  } catch (err) {
+    console.error("[MongoDB updateCategory error, updating memory]:", err);
+  }
+
+  const idx = memoryCategories.findIndex((c) => c.id === id || c.slug === id);
+  if (idx !== -1) {
+    memoryCategories[idx] = toPlainCategory({ ...memoryCategories[idx], ...updates, updatedAt });
+    return memoryCategories[idx];
+  }
+  return null;
+}
+
+export async function deleteCategory(id: string): Promise<boolean> {
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("categories");
+      await collection.deleteOne({ $or: [{ id }, { slug: id }] });
+    }
+  } catch (err) {
+    console.error("[MongoDB deleteCategory error, deleting from memory]:", err);
+  }
+
+  const initialLen = memoryCategories.length;
+  memoryCategories = memoryCategories.filter((c) => c.id !== id && c.slug !== id);
+  return memoryCategories.length < initialLen;
+}
+
+// ==========================================
+// BRANDS DATABASE & IN-MEMORY OPERATIONS
+// ==========================================
+
+let memoryBrands: BrandDocument[] = INITIAL_BRANDS.map((b) => ({ ...b }));
+
+function toPlainBrand(doc: any): BrandDocument {
+  if (!doc) return doc;
+  const { _id, ...rest } = doc;
+  return JSON.parse(
+    JSON.stringify({
+      ...rest,
+      id: rest.id || (_id ? String(_id) : `brand-${Date.now()}`),
+    })
+  );
+}
+
+function toPlainBrands(docs: any[]): BrandDocument[] {
+  if (!Array.isArray(docs)) return [];
+  return docs.map(toPlainBrand);
+}
+
+export async function getAllBrands(): Promise<BrandDocument[]> {
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("brands");
+      const count = await collection.countDocuments();
+      if (count === 0) {
+        const seedData = INITIAL_BRANDS.map((b) => ({ ...b }));
+        await collection.insertMany(seedData);
+      }
+      const mongoBrands = await collection.find({}).sort({ order: 1, name: 1 }).toArray();
+      if (mongoBrands && mongoBrands.length > 0) {
+        const clean = toPlainBrands(mongoBrands);
+        memoryBrands = clean;
+        return clean;
+      }
+    }
+  } catch (err) {
+    console.error("[MongoDB getAllBrands error, using fallback]:", err);
+  }
+  return toPlainBrands(memoryBrands);
+}
+
+export async function createBrand(
+  brandData: Omit<BrandDocument, "id" | "createdAt" | "updatedAt">
+): Promise<BrandDocument> {
+  const slug =
+    brandData.slug ||
+    brandData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const id = slug || `brand-${Date.now()}`;
+  const now = new Date().toISOString();
+
+  const newBrand: BrandDocument = {
+    ...brandData,
+    id,
+    slug,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("brands");
+      await collection.insertOne({ ...newBrand });
+    }
+  } catch (err) {
+    console.error("[MongoDB createBrand error, saving to memory]:", err);
+  }
+
+  const clean = toPlainBrand(newBrand);
+  memoryBrands = [clean, ...memoryBrands];
+  return clean;
+}
+
+export async function updateBrand(
+  id: string,
+  updates: Partial<BrandDocument>
+): Promise<BrandDocument | null> {
+  const updatedAt = new Date().toISOString();
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("brands");
+      await collection.updateOne(
+        { $or: [{ id }, { slug: id }] },
+        { $set: { ...updates, updatedAt } }
+      );
+      const updatedDoc = await collection.findOne({ $or: [{ id }, { slug: id }] });
+      if (updatedDoc) {
+        const clean = toPlainBrand(updatedDoc);
+        const idx = memoryBrands.findIndex((b) => b.id === id || b.slug === id);
+        if (idx !== -1) {
+          memoryBrands[idx] = clean;
+        }
+        return clean;
+      }
+    }
+  } catch (err) {
+    console.error("[MongoDB updateBrand error, updating memory]:", err);
+  }
+
+  const idx = memoryBrands.findIndex((b) => b.id === id || b.slug === id);
+  if (idx !== -1) {
+    memoryBrands[idx] = toPlainBrand({ ...memoryBrands[idx], ...updates, updatedAt });
+    return memoryBrands[idx];
+  }
+  return null;
+}
+
+export async function deleteBrand(id: string): Promise<boolean> {
+  try {
+    const db = await getCarsDb();
+    if (db) {
+      const collection = db.collection("brands");
+      await collection.deleteOne({ $or: [{ id }, { slug: id }] });
+    }
+  } catch (err) {
+    console.error("[MongoDB deleteBrand error, deleting from memory]:", err);
+  }
+
+  const initialLen = memoryBrands.length;
+  memoryBrands = memoryBrands.filter((b) => b.id !== id && b.slug !== id);
+  return memoryBrands.length < initialLen;
 }

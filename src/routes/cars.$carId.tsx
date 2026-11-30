@@ -1,3 +1,5 @@
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
@@ -31,11 +33,28 @@ import {
   Check,
   Menu,
 } from "lucide-react";
-import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar } from "@/data/cars";
+import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
+import { getCarsServerFn } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
 
 export const Route = createFileRoute("/cars/$carId")({
+  head: ({ params }) => {
+    const car = getCarById(params.carId);
+    const title = car ? `${car.name} Rental Dubai | Luxora Drive` : "Luxury Car Rental Dubai | Luxora Drive";
+    return {
+      meta: [
+        { title },
+        { property: "og:title", content: title },
+        {
+          property: "og:description",
+          content: car
+            ? `Rent the ${car.name} in Dubai. Best daily and monthly rates with instant delivery and zero hassle.`
+            : "Luxora Drive Luxury Rental",
+        },
+      ],
+    };
+  },
   component: CarDetailPage,
 });
 
@@ -48,14 +67,12 @@ interface CurrencyConfig {
   rate: number;
   flag: string;
 }
-
 const currencies: CurrencyConfig[] = [
   { code: "AED", label: "AED (UAE Dirham)", symbol: "AED ", rate: 1.0, flag: "🇦🇪" },
   { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 0.272, flag: "🇺🇸" },
   { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.252, flag: "🇪🇺" },
   { code: "GBP", label: "GBP (British Pound)", symbol: "£", rate: 0.218, flag: "🇬🇧" },
 ];
-
 const categoryDropdownCol1 = [
   "Rent Supercars",
   "Rent Luxury",
@@ -122,9 +139,62 @@ function CarDetailPage() {
   const navigate = useNavigate();
   const carId = params.carId;
 
-  // Retrieve car by ID
-  const car = useMemo(() => getCarById(carId), [carId]);
-  const relatedCars = useMemo(() => getRelatedCars(carId, 3), [carId]);
+  // Retrieve car by ID (with fallback to live MongoDB server function for newly added admin cars)
+  const initialCar = useMemo(() => getCarById(carId), [carId]);
+  const [car, setCar] = useState<ProductCar | undefined>(initialCar);
+  const [isSearchingServer, setIsSearchingServer] = useState(!initialCar);
+
+  useEffect(() => {
+    // If car exists locally, initialize with it
+    const local = getCarById(carId);
+    if (local) {
+      setCar(local);
+    }
+
+    // Always fetch latest from server / MongoDB
+    getCarsServerFn()
+      .then((serverCars) => {
+        if (serverCars && serverCars.length > 0) {
+          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
+          const found = serverCars.find(
+            (c) => c.id === carId || c.id?.toLowerCase() === carId?.toLowerCase()
+          );
+          if (found) {
+            setCar(docToProductCar(found));
+          }
+
+          const others = serverCars
+            .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
+            .map(docToProductCar);
+          setRelatedCars(others.slice(0, 3));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsSearchingServer(false));
+  }, [carId]);
+
+  const [relatedCars, setRelatedCars] = useState<ProductCar[]>(() => getRelatedCars(carId, 3));
+
+  // Flash Deal Status: ONLY active if explicitly marked as flash sale in admin panel
+  const isFlash = useMemo(() => {
+    if (!car) return false;
+    return Boolean(car.flashSale?.active || (car as any).isFlashSale);
+  }, [car]);
+
+  const flashTagText = useMemo(() => {
+    if (!car) return "FLASH DEAL";
+    return (
+      car.flashSale?.badgeText ||
+      (car as any).flashSaleBadge ||
+      (car.flashSale?.discountPercent ? `SAVE ${car.flashSale.discountPercent}% FLASH DEAL` : "FLASH DEAL SPECIAL")
+    );
+  }, [car]);
+
+  // Grouped Features with Category Headings and Points
+  const featureGroups = useMemo(() => {
+    if (!car) return [];
+    return getCarFeatureGroups(car);
+  }, [car]);
 
   // Gallery state
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -164,14 +234,17 @@ function CarDetailPage() {
   // Related cards 3-image slider index map (same as home page product cards)
   const [relatedCardImageIndices, setRelatedCardImageIndices] = useState<Record<string, number>>({});
 
-  // Scroll to top on car change
+  // Scroll to top on car change & update document title
   useEffect(() => {
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
       setActiveImageIndex(0);
       setSelectedPlan("daily");
+      if (car?.name) {
+        document.title = `${car.name} Rental Dubai | Luxora Drive`;
+      }
     }
-  }, [carId]);
+  }, [carId, car?.name]);
 
   // Currency Formatter
   const currentCurrencyConfig = useMemo(
@@ -227,6 +300,14 @@ function CarDetailPage() {
   };
 
   if (!car) {
+    if (isSearchingServer) {
+      return (
+        <div className="min-h-screen bg-[#07080b] text-white flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-10 h-10 border-2 border-neutral-800 border-t-[#FFE600] animate-spin mb-4" />
+          <p className="text-xs uppercase font-bold tracking-widest text-neutral-400">Loading Supercar Details...</p>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-[#07080b] text-white flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-3xl font-black mb-3 text-white uppercase font-poster">Vehicle Not Found</h1>
@@ -257,23 +338,31 @@ function CarDetailPage() {
     carImages[5] || carImages[2] || carImages[0] || luxoraLogoWhite,
   ];
 
-  // Savings calculations
+  // Savings calculations: True percentage discounts only
   const dailySavePct =
     car.originalDailyRate > car.dailyRate
       ? Math.round(((car.originalDailyRate - car.dailyRate) / car.originalDailyRate) * 100)
-      : car.flashSale?.discountPercent || 25;
+      : isFlash && car.flashSale?.discountPercent
+      ? car.flashSale.discountPercent
+      : 0;
 
-  const weeklyOriginal = Math.round(car.originalDailyRate * 7 * 0.9);
+  const weeklyOriginal =
+    car.originalWeeklyRate || (car.originalDailyRate ? Math.round(car.originalDailyRate * 7 * 0.9) : 0);
   const weeklySavePct =
     weeklyOriginal > car.weeklyRate
       ? Math.round(((weeklyOriginal - car.weeklyRate) / weeklyOriginal) * 100)
-      : 30;
+      : isFlash && car.flashSale?.discountPercent
+      ? car.flashSale.discountPercent
+      : 0;
 
-  const monthlyOriginal = car.originalMonthlyRate || Math.round(car.originalDailyRate * 30 * 0.8);
+  const monthlyOriginal =
+    car.originalMonthlyRate || (car.originalDailyRate ? Math.round(car.originalDailyRate * 30 * 0.8) : 0);
   const monthlySavePct =
     monthlyOriginal > car.monthlyRate
       ? Math.round(((monthlyOriginal - car.monthlyRate) / monthlyOriginal) * 100)
-      : 40;
+      : isFlash && car.flashSale?.discountPercent
+      ? car.flashSale.discountPercent
+      : 0;
 
   const currentRate =
     selectedPlan === "daily"
@@ -293,360 +382,7 @@ function CarDetailPage() {
   return (
     <div className="min-h-screen bg-[#07080b] text-white select-none overflow-x-hidden antialiased">
       
-      {/* =========================================================================
-          EXACT SAME HOME PAGE NAVBAR
-          ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-3.5 sm:py-4 flex items-center justify-between bg-[#0a0c14] text-white border-b border-neutral-800 shadow-xl">
-        {/* Brand Logo */}
-        <Link
-          to="/"
-          className="flex items-center cursor-pointer group shrink-0 transition-opacity duration-300"
-          aria-label="Luxora Drive Home"
-        >
-          <img
-            src={luxoraLogoWhite}
-            alt="Luxora Drive"
-            className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105"
-          />
-        </Link>
-
-        {/* Full Desktop Navigation: ALL CAPITAL, NOT BOLD, NO ICONS */}
-        <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
-          <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            HOME
-          </Link>
-
-          {/* All Brands Dropdown in Mega Grid */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-            onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsBrandsDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>ALL BRANDS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isBrandsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isBrandsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[640px] sm:w-[760px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto rounded-none"
-                onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-                onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
-                  {allCarBrands.map((brand) => (
-                    <Link
-                      key={brand.id}
-                      to="/"
-                      onClick={() => setIsBrandsDropdownOpen(false)}
-                      className="group flex flex-col py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer rounded-none"
-                    >
-                      <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight">
-                        {brand.name}
-                      </span>
-                      <span className="text-[10px] text-neutral-500 font-normal">
-                        {brand.count}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Link
-            to="/flash-deals"
-            className="uppercase font-normal text-[#FFE600] hover:text-amber-400 transition-colors cursor-pointer"
-          >
-            FLASH DEALS
-          </Link>
-
-          {/* Categories Dropdown in Two Vertical Columns */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-            onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsCategoriesDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>CATEGORIES</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isCategoriesDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isCategoriesDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[480px] sm:w-[540px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-                onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {categoryDropdownCol1.map((name, idx) => (
-                      <Link
-                        key={name}
-                        to="/categories/$categorySlug"
-                        params={{ categorySlug: categoryNameToSlug(name) }}
-                        onClick={() => setIsCategoriesDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < categoryDropdownCol1.length - 1 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="flex flex-col">
-                    {categoryDropdownCol2.map((name, idx) => (
-                      <Link
-                        key={name}
-                        to="/categories/$categorySlug"
-                        params={{ categorySlug: categoryNameToSlug(name) }}
-                        onClick={() => setIsCategoriesDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < categoryDropdownCol2.length - 1 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Locations Dropdown in Two Columns */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-            onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsLocationsDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>LOCATIONS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isLocationsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isLocationsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[440px] sm:w-[480px] bg-[#121319] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-                onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(0, 6).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <a href="/#services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            SERVICES
-          </a>
-          <a href="/#blogs" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            BLOGS
-          </a>
-          <a
-            href="tel:+971500000000"
-            className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
-          >
-            CONTACT US
-          </a>
-        </nav>
-
-        {/* Right Action: Currency Dropdown + VIP Contact + Mobile Menu Toggle */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Currency Switcher Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 text-xs font-normal uppercase px-3 py-1.5 border border-neutral-700 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 rounded-none"
-            >
-              <span>{currentCurrencyConfig.flag}</span>
-              <span>{currentCurrencyConfig.code}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${
-                  isCurrencyDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isCurrencyDropdownOpen && (
-              <div
-                className="absolute right-0 top-full mt-0 w-44 bg-[#121319] shadow-2xl border border-neutral-800 py-1.5 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
-              >
-                <div className="px-3 py-1 text-[10px] font-normal text-neutral-500 uppercase tracking-wider border-b border-neutral-800">
-                  Select Currency
-                </div>
-                {currencies.map((curr) => (
-                  <button
-                    key={curr.code}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCurrency(curr.code);
-                      setIsCurrencyDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-xs font-normal text-left hover:bg-neutral-800 cursor-pointer transition-colors uppercase rounded-none ${
-                      selectedCurrency === curr.code
-                        ? "text-[#FFE600] bg-neutral-800/70"
-                        : "text-neutral-300"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span>{curr.flag}</span>
-                      <span>{curr.label}</span>
-                    </span>
-                    {selectedCurrency === curr.code && (
-                      <Check className="w-3.5 h-3.5 text-[#FFE600] stroke-[3]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* WhatsApp Direct Header Link */}
-          <a
-            href={`https://wa.me/?text=Hi%20Luxora%20Drive%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(
-              car.name
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden sm:flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebd5a] text-black px-3.5 py-1.5 rounded-none font-extrabold text-xs transition-transform hover:scale-105 active:scale-95 shadow-md"
-          >
-            <svg
-              viewBox="0 0 32 32"
-              className="w-4 h-4 fill-black shrink-0"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-            </svg>
-            <span>WhatsApp</span>
-          </a>
-
-          {/* Mobile Menu Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="xl:hidden p-2 rounded-none bg-neutral-900 text-neutral-300 hover:text-white border border-neutral-800"
-            aria-label="Toggle navigation menu"
-          >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile Drawer Navigation (Identical to Home Page) */}
-      {isMobileMenuOpen && (
-        <div className="xl:hidden fixed inset-0 z-40 bg-[#07080b]/98 backdrop-blur-xl pt-20 px-6 pb-10 overflow-y-auto space-y-4 animate-in fade-in">
-          <div className="flex flex-col space-y-3 text-sm font-medium text-neutral-300 border-b border-neutral-800 pb-4">
-            <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#FFE600] py-2">
-              HOME
-            </Link>
-            <Link to="/flash-deals" onClick={() => setIsMobileMenuOpen(false)} className="text-[#FFE600] py-2 font-bold">
-              FLASH DEALS
-            </Link>
-            <a href="/#services" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#FFE600] py-2">
-              SERVICES
-            </a>
-            <a href="/#blogs" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#FFE600] py-2">
-              BLOGS
-            </a>
-            <a href="tel:+971500000000" className="text-[#FFE600] py-2 font-bold">
-              CONTACT US: +971 50 000 0000
-            </a>
-          </div>
-
-          <div className="space-y-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 block">
-              Fleet Brands
-            </span>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {allCarBrands.slice(0, 8).map((b) => (
-                <Link
-                  key={b.id}
-                  to="/"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-2 rounded-none bg-neutral-900 border border-neutral-800 hover:text-[#FFE600]"
-                >
-                  {b.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
 
       {/* =========================================================================
           PRODUCT DETAILS CONTENT: PURE BLACK THEME & ZERO BORDER CURVE (ROUNDED-NONE)
@@ -663,7 +399,13 @@ function CarDetailPage() {
             Dubai Fleet
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-600" />
-          <span className="text-neutral-300">{car.brand}</span>
+          <Link
+            to="/brands/$brandSlug"
+            params={{ brandSlug: (car.brand || "").toLowerCase().replace(/[^a-z0-9]+/g, "-") }}
+            className="hover:text-[#FFE600] transition-colors"
+          >
+            {car.brand}
+          </Link>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-600" />
           <span className="text-[#FFE600] font-bold truncate max-w-[240px] sm:max-w-none">
             {car.name}
@@ -680,38 +422,46 @@ function CarDetailPage() {
               ===================================================================== */}
           <div className="lg:col-span-7 xl:col-span-7 space-y-3">
             
-            {/* Main Image Showcase Card: aspect-[16/10] max-h-[460px] to cover necessary height without excess top/bottom space */}
-            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[460px] min-h-[260px] sm:min-h-[340px] bg-gradient-to-b from-[#12141e] via-[#0d0f17] to-[#07080b] border border-neutral-800 rounded-none flex items-center justify-center p-2 sm:p-4 overflow-hidden group select-none shadow-2xl">
+            {/* Main Image Showcase Card: Full-cover image with floating overlay icons directly on the image */}
+            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[480px] min-h-[260px] sm:min-h-[340px] bg-[#0c0e17] border border-neutral-800 rounded-none overflow-hidden group select-none shadow-2xl">
               
-              {/* Previous Photo Button (Yellow Chevron Arrow `<` as in screenshot) */}
+              {/* Flash Deal Ribbon Badge floating over Main Image */}
+              {isFlash && (
+                <div className="absolute top-3 left-3 z-30 bg-[#22396F]/90 backdrop-blur-md text-white font-black text-[10px] sm:text-[11px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-xl border border-[#395bb0] rounded-none">
+                  <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce" />
+                  <span>{flashTagText}</span>
+                </div>
+              )}
+              
+              {/* Previous Photo Button (Yellow Chevron Arrow `<`) directly over image */}
               <button
                 type="button"
                 onClick={handlePrevImage}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#FFE600] hover:text-amber-400 hover:scale-110 active:scale-95 transition-all z-20 cursor-pointer drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/15 rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-xl"
                 aria-label="Previous view"
               >
-                <ChevronLeft className="w-9 h-9 stroke-[3]" />
+                <ChevronLeft className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Next Photo Button (Yellow Chevron Arrow `>` as in screenshot) */}
+              {/* Next Photo Button (Yellow Chevron Arrow `>`) directly over image */}
               <button
                 type="button"
                 onClick={handleNextImage}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#FFE600] hover:text-amber-400 hover:scale-110 active:scale-95 transition-all z-20 cursor-pointer drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/15 rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-xl"
                 aria-label="Next view"
               >
-                <ChevronRight className="w-9 h-9 stroke-[3]" />
+                <ChevronRight className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Action Buttons: Wishlist & Share in top-right */}
-              <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+              {/* Action Buttons: Wishlist & Share in top-right directly over image */}
+              <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsWishlisted(!isWishlisted)}
-                  className={`w-8 h-8 rounded-none flex items-center justify-center border transition-all cursor-pointer ${
+                  className={`w-9 h-9 rounded-none flex items-center justify-center border backdrop-blur-md transition-all cursor-pointer shadow-lg ${
                     isWishlisted
-                      ? "bg-red-500/20 border-red-500 text-red-500 scale-105"
-                      : "bg-[#141622] border-neutral-700 text-neutral-400 hover:text-white"
+                      ? "bg-red-500/30 border-red-500 text-red-500 scale-105"
+                      : "bg-black/60 hover:bg-black/90 border-white/20 text-white"
                   }`}
                   title="Save to Wishlist"
                 >
@@ -721,28 +471,28 @@ function CarDetailPage() {
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="w-8 h-8 rounded-none bg-[#141622] hover:bg-neutral-800 border border-neutral-700 text-neutral-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                  className="w-9 h-9 rounded-none bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-lg"
                   title="Share Vehicle"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Main Displayed Car Image (Clicking opens fullscreen popup lightbox) */}
+              {/* Main Displayed Car Image (Edge-to-edge covering entire section) */}
               <div
-                className="w-full h-full flex items-center justify-center relative cursor-zoom-in"
+                className="w-full h-full flex items-center justify-center relative cursor-zoom-in overflow-hidden"
                 onClick={() => openLightbox(activeImageIndex)}
                 title="Click to view full photo lightbox"
               >
                 <img
                   src={carImages[activeImageIndex] || carImages[0]}
                   alt={`${car.name} view ${activeImageIndex + 1}`}
-                  className="max-h-[88%] max-w-[94%] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.85)] transition-all duration-300 group-hover:scale-104"
+                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-103 select-none"
                 />
               </div>
 
-              {/* Image Counter Badge */}
-              <div className="absolute bottom-3 right-3 z-20 text-[10px] font-mono font-bold bg-black/80 border border-neutral-700 text-neutral-300 px-2 py-0.5 rounded-none backdrop-blur-xs">
+              {/* Image Counter Badge directly on top of image */}
+              <div className="absolute bottom-3 right-3 z-30 text-[10px] font-mono font-bold bg-black/80 border border-white/20 text-white px-2.5 py-1 rounded-none backdrop-blur-md shadow-md">
                 {activeImageIndex + 1} / {carImages.length}
               </div>
             </div>
@@ -822,7 +572,6 @@ function CarDetailPage() {
                   className="w-full h-full object-contain pointer-events-none"
                 />
               </button>
-
               {/* Slot 5: Interior Passenger Cabin */}
               <button
                 type="button"
@@ -839,7 +588,6 @@ function CarDetailPage() {
                   className="w-full h-full object-contain pointer-events-none"
                 />
               </button>
-
               {/* Slot 6: VIEW ALL Overlay (Clicking opens fullscreen popup lightbox) */}
               <button
                 type="button"
@@ -872,8 +620,15 @@ function CarDetailPage() {
               ===================================================================== */}
           <div className="lg:col-span-5 xl:col-span-5 space-y-4">
             
-            {/* Header: Rent Category + Car Title */}
+            {/* Header: Flash Deal Tag + Rent Category + Car Title */}
             <div>
+              {isFlash && (
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#131b2e] border-2 border-[#22396F] text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-[#22396F]/25 rounded-none mb-2.5">
+                  <Zap className="w-4 h-4 fill-[#FFE600] text-[#FFE600] animate-bounce" />
+                  <span className="text-[#FFE600] font-black">{flashTagText}</span>
+                  <span className="text-neutral-400 font-normal">| Special Exclusive Offer</span>
+                </div>
+              )}
               <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                 {car.category.startsWith("Rent ")
                   ? car.category
@@ -896,10 +651,12 @@ function CarDetailPage() {
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <span className="bg-black text-[#FFE600] text-[10px] font-black px-2.5 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40">
-                    SAVE {dailySavePct}%
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  {dailySavePct > 0 && (
+                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                      SAVE {dailySavePct}%
+                    </span>
+                  )}
                   <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
                     DAILY
                   </span>
@@ -909,9 +666,11 @@ function CarDetailPage() {
                   <span className="text-base sm:text-lg font-black text-white">
                     {formatCurrency(car.dailyRate)} <span className="text-xs font-normal text-neutral-400">/ Day</span>
                   </span>
-                  <span className="text-xs text-neutral-500 line-through">
-                    {formatCurrency(car.originalDailyRate)}
-                  </span>
+                  {car.originalDailyRate > car.dailyRate && (
+                    <span className="text-xs text-neutral-500 line-through">
+                      {formatCurrency(car.originalDailyRate)}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -924,10 +683,12 @@ function CarDetailPage() {
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <span className="bg-black text-[#FFE600] text-[10px] font-black px-2.5 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40">
-                    SAVE {weeklySavePct}%
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  {weeklySavePct > 0 && (
+                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                      SAVE {weeklySavePct}%
+                    </span>
+                  )}
                   <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
                     WEEKLY
                   </span>
@@ -937,9 +698,11 @@ function CarDetailPage() {
                   <span className="text-base sm:text-lg font-black text-white">
                     {formatCurrency(car.weeklyRate)} <span className="text-xs font-normal text-neutral-400">/ Weekly</span>
                   </span>
-                  <span className="text-xs text-neutral-500 line-through">
-                    {formatCurrency(weeklyOriginal)}
-                  </span>
+                  {weeklyOriginal > car.weeklyRate && (
+                    <span className="text-xs text-neutral-500 line-through">
+                      {formatCurrency(weeklyOriginal)}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -952,10 +715,12 @@ function CarDetailPage() {
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <span className="bg-black text-[#FFE600] text-[10px] font-black px-2.5 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40">
-                    SAVE {monthlySavePct}%
-                  </span>
+                <div className="flex items-center gap-2.5">
+                  {monthlySavePct > 0 && (
+                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                      SAVE {monthlySavePct}%
+                    </span>
+                  )}
                   <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
                     MONTHLY
                   </span>
@@ -965,9 +730,11 @@ function CarDetailPage() {
                   <span className="text-base sm:text-lg font-black text-white">
                     {formatCurrency(car.monthlyRate)}
                   </span>
-                  <span className="text-xs text-neutral-500 line-through">
-                    {formatCurrency(monthlyOriginal)}
-                  </span>
+                  {monthlyOriginal > car.monthlyRate && (
+                    <span className="text-xs text-neutral-500 line-through">
+                      {formatCurrency(monthlyOriginal)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1016,11 +783,13 @@ function CarDetailPage() {
               </button>
             </div>
 
-            {/* Vehicle Description with Yellow Accent Bar on the right */}
+            {/* Vehicle Description with Yellow Accent Bar on the right (Max 6 lines visible, scrollable within area) */}
             <div className="relative p-4 bg-[#0f1118] border border-neutral-800 rounded-none shadow-lg">
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal pr-4">
-                {car.description}
-              </p>
+              <div className="max-h-[8.5rem] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-[#FFE600]/40 scrollbar-track-neutral-900">
+                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal">
+                  {car.description}
+                </p>
+              </div>
               {/* Vertical Yellow Accent Bar on the right */}
               <div className="absolute right-2.5 top-3.5 bottom-3.5 w-1 bg-[#FFE600] rounded-none shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
             </div>
@@ -1028,170 +797,59 @@ function CarDetailPage() {
           </div>
         </div>
 
-        {/* -----------------------------------------------------------------------
-            BOTTOM SECTION: SPECIFICATIONS & INCLUDED + VIP GUARANTEE CARD
-            ----------------------------------------------------------------------- */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch pt-2">
-          
-          {/* Left Panel: SPECIFICATIONS & INCLUDED (Col 7 - Rounded None) */}
-          <div className="lg:col-span-7 bg-[#0f1118] rounded-none border border-neutral-800 p-5 sm:p-7 shadow-xl flex flex-col justify-between">
+        {/* =========================================================================
+            FEATURE GROUPS SECTION (CATEGORIZED WITH HEADINGS & BULLET POINTS)
+            - Pure Black Luxury Theme (#0c0e17) with sharp borders
+            - Bold white 'FEATURES' header with #FFE600 yellow bar
+            - Large bold white group headings ending with colon (e.g. 'Technology:', 'Comfort:', 'Safety:')
+            - Reference bullet: dark square + bright yellow arrow (▪➜) as in specification design
+            ========================================================================= */}
+        {featureGroups && featureGroups.length > 0 && (
+          <section className="bg-[#0a0c14] text-white border border-neutral-800 p-6 sm:p-10 lg:p-12 shadow-2xl rounded-none space-y-10">
             <div>
-              {/* Header with yellow accent bar */}
-              <div>
-                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
-                  SPECIFICATIONS
-                </h3>
-                <div className="w-8 h-1 bg-[#FFE600] mt-1 mb-5 rounded-none shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
-              </div>
-
-              {/* 6-Item Specifications Grid (3 Columns x 2 Rows) */}
-              <div className="grid grid-cols-3 gap-4 sm:gap-6">
-                
-                {/* 1. Make */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <Car className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Make</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">{car.brand}</span>
-                  </div>
-                </div>
-
-                {/* 2. Car Type */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <Award className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Car Type</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      {car.practicalSpecs.carType || car.category}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3. Door */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <DoorClosed className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Door</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      {car.practicalSpecs.doors} Doors
-                    </span>
-                  </div>
-                </div>
-
-                {/* 4. Passengers */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <Users className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Passengers</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      {car.practicalSpecs.passengers}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 5. Gear */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <Settings2 className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Gear</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      {car.practicalSpecs.gear}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 6. Luggages */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-none border border-neutral-800 bg-[#141622] flex items-center justify-center text-[#FFE600] shrink-0">
-                    <Briefcase className="w-5 h-5 text-[#FFE600]" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-white block leading-tight">Luggages</span>
-                    <span className="text-[11px] text-neutral-400 font-medium">
-                      {car.practicalSpecs.luggages}
-                    </span>
-                  </div>
-                </div>
-
-              </div>
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
+                FEATURES
+              </h3>
+              <div className="w-10 h-1 bg-[#FFE600] mt-1.5 mb-2 rounded-none shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
             </div>
 
-            {/* INCLUDED Sub-section */}
-            <div className="pt-6 mt-6 border-t border-neutral-800">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-400 block mb-2">
-                INCLUDED
-              </span>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-950" />
-                  <span>Free Delivery</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-950" />
-                  <span>Insurance Included</span>
-                </div>
-              </div>
+            <div className="space-y-10">
+              {featureGroups.map((group, gIdx) => {
+                const headingText = group.heading.replace(/:+$/, "");
+                return (
+                  <div key={gIdx} className="space-y-4">
+                    <h4 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                      {headingText}:
+                    </h4>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-3 gap-x-8 pt-1">
+                      {group.points.map((pt, pIdx) => (
+                        <li key={pIdx} className="flex items-center gap-2.5 text-sm sm:text-base text-neutral-200 font-normal hover:text-white transition-colors">
+                          {/* Reference bullet: dark square stem + sharp bright yellow arrowhead */}
+                          <svg
+                            className="w-4 h-3.5 shrink-0 select-none"
+                            viewBox="0 0 16 12"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <rect x="0" y="4" width="4.5" height="4" fill="#222222" stroke="#444444" strokeWidth="0.5" />
+                            <path
+                              d="M4.5 1.5L14 6L4.5 10.5V1.5Z"
+                              fill="#FFE600"
+                              stroke="#b39d00"
+                              strokeWidth="0.5"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          <span className="leading-snug">{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Right Panel: Trust & VIP Guarantees Card (Col 5 - Rounded None) */}
-          <div className="lg:col-span-5 bg-[#0f1118] rounded-none border border-neutral-800 p-5 sm:p-7 shadow-xl flex flex-col justify-center">
-            <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-xs text-neutral-300">
-              
-              <div className="flex items-center gap-2.5">
-                <Shield className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Insurance included</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Lock className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">No deposit</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Car className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Own fleet</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Working 24/7</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Truck className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Delivery &amp; pick-up</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <RotateCcw className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Late return</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Calendar className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">Free cancellation</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0" />
-                <span className="font-semibold text-white text-[11px] sm:text-xs">No hidden costs</span>
-              </div>
-
-            </div>
-          </div>
-
-        </div>
+          </section>
+        )}
 
         {/* =========================================================================
             BOTTOM SECTION: RELATED PRODUCTS (EXACT SAME AS HOMEPAGE PRODUCT CARDS)
@@ -1432,6 +1090,8 @@ function CarDetailPage() {
 
       </main>
 
+      <SiteFooter />
+
       {/* =========================================================================
           FULLSCREEN POPUP LIGHTBOX MODAL WITH LEFT & RIGHT NAVIGATION BUTTONS
           ========================================================================= */}
@@ -1464,42 +1124,42 @@ function CarDetailPage() {
             </button>
           </div>
 
-          {/* Center Showcase: Left Arrow, Big Image, Right Arrow */}
+          {/* Center Showcase: Image with overlay navigation buttons (never cuts off on right on mobile) */}
           <div
-            className="relative flex-1 flex items-center justify-between w-full max-w-7xl mx-auto my-auto"
+            className="relative flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto min-h-0 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left Button */}
+            {/* Left Button (Overlay on left side) */}
             <button
               type="button"
               onClick={() =>
                 setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
               }
-              className="w-12 h-12 sm:w-16 sm:h-16 rounded-none bg-neutral-900/90 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-20 shrink-0"
+              className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-black/75 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-30"
               aria-label="Previous photo"
             >
-              <ChevronLeft className="w-8 h-8 stroke-[3]" />
+              <ChevronLeft className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />
             </button>
 
-            {/* Huge Centered Image */}
-            <div className="flex-1 flex items-center justify-center p-4 max-h-[75vh]">
+            {/* Huge Centered Image - 100% visible, fully contained, perfectly centered on all screen sizes */}
+            <div className="w-full h-full flex items-center justify-center p-2 sm:p-6 overflow-hidden">
               <img
                 src={carImages[lightboxIndex] || carImages[0]}
                 alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
-                className="max-h-[72vh] max-w-[85vw] object-contain drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] transition-all duration-300"
+                className="max-h-[65vh] sm:max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] w-auto h-auto object-contain drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none transition-all duration-200"
               />
             </div>
 
-            {/* Right Button */}
+            {/* Right Button (Overlay on right side) */}
             <button
               type="button"
               onClick={() =>
                 setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
               }
-              className="w-12 h-12 sm:w-16 sm:h-16 rounded-none bg-neutral-900/90 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-20 shrink-0"
+              className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-black/75 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-30"
               aria-label="Next photo"
             >
-              <ChevronRight className="w-8 h-8 stroke-[3]" />
+              <ChevronRight className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />
             </button>
           </div>
 

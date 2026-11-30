@@ -7,6 +7,16 @@ export interface CarSpecs {
   weight: string;
 }
 
+export interface CustomSpec {
+  label: string;
+  value: string;
+}
+
+export interface FeatureGroup {
+  heading: string;
+  points: string[];
+}
+
 export interface FlashSaleOffer {
   active: boolean;
   discountPercent: number;
@@ -29,211 +39,128 @@ export interface CarDocument {
   images: string[];
   description: string;
   specs: CarSpecs;
+  customSpecs?: CustomSpec[];
   features: string[];
+  featureGroups?: FeatureGroup[];
   flashSale: FlashSaleOffer;
   featuredOnHome: boolean; // Flag to select whether car shows on the storefront Home Page
   createdAt: string;
   updatedAt: string;
 }
 
-export const INITIAL_FLEET: CarDocument[] = [
+export interface CategoryDocument {
+  id: string;
+  slug: string;
+  name: string;
+  headline?: string;
+  description?: string;
+  heroTag?: string;
+  image?: string;
+  topCtaImage?: string;
+  carsCount?: string | number;
+  featuredOnHome: boolean;
+  order?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BrandDocument {
+  id: string;
+  slug: string;
+  name: string;
+  headline?: string;
+  description?: string;
+  heroTag?: string;
+  image?: string;
+  logo?: string;
+  carsCount?: string | number;
+  country?: string;
+  order?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const INITIAL_CATEGORIES: CategoryDocument[] = [
   {
-    id: "porsche-gt3-rs-2024",
-    name: "Porsche 911 GT3 RS",
-    brand: "Porsche",
-    category: "Rent Supercars",
-    location: "Dubai Marina",
-    dailyRate: 1850,
-    originalDailyRate: 2400,
-    weeklyRate: 11000,
-    monthlyRate: 36000,
-    originalMonthlyRate: 52000,
-    images: [
-      "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
-    ],
-    description: "The ultimate track weapon for Dubai highways. Featuring an aerodynamic active rear wing, carbon fiber doors, and a screaming 9,000 RPM naturally aspirated flat-six engine.",
-    specs: {
-      engine: "4.0L Flat-6 NA",
-      power: "525 PS / 518 HP",
-      speed: "296 km/h",
-      accel: "0-100 km/h in 3.2s",
-      gear: "7-Speed Dual-Clutch (PDK)",
-      weight: "1,450 kg"
-    },
-    features: [
-      "DRS Active Aero System",
-      "Weissach Lightweight Carbon Package",
-      "Porsche Ceramic Composite Brakes (PCCB)",
-      "Club Sport Roll Cage with 6-point harness",
-      "Apple CarPlay & Burmester Surround Sound"
-    ],
-    flashSale: {
-      active: true,
-      discountPercent: 23,
-      dealPrice: 1850,
-      badgeText: "23% OFF FLASH DEAL"
-    },
+    id: "cat-supercars",
+    slug: "rent-supercars",
+    name: "Rent Supercars",
+    headline: "Dubai Supercar Rental",
+    description: "Experience adrenaline-fueled acceleration and iconic prestige with Dubai's finest exotic supercars.",
+    heroTag: "EXOTIC & HIGH PERFORMANCE",
+    image: "/supercars.webp",
+    topCtaImage: "/supercars.webp",
     featuredOnHome: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+    order: 1
   },
   {
-    id: "lambo-huracan-sto-2024",
-    name: "Lamborghini Huracán STO",
-    brand: "Lamborghini",
-    category: "Rent Supercars",
-    location: "Downtown Dubai",
-    dailyRate: 2100,
-    originalDailyRate: 2800,
-    weeklyRate: 13000,
-    monthlyRate: 42000,
-    originalMonthlyRate: 59000,
-    images: [
-      "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80"
-    ],
-    description: "Super Trofeo Omologata — pure motorsport DNA engineered for road superiority. Full carbon fiber Cofango hood and aerodynamic Shark Fin.",
-    specs: {
-      engine: "5.2L Naturally Aspirated V10",
-      power: "640 PS / 631 HP",
-      speed: "310 km/h",
-      accel: "0-100 km/h in 3.0s",
-      gear: "7-Speed LDF Dual-Clutch",
-      weight: "1,339 kg"
-    },
-    features: [
-      "Rear-Wheel Drive Precision",
-      "CCMR Carbon Ceramic Brakes",
-      "Telemetry System",
-      "Titanium Roll Bar"
-    ],
-    flashSale: {
-      active: true,
-      discountPercent: 25,
-      dealPrice: 2100,
-      badgeText: "25% FLASH SALE"
-    },
+    id: "cat-luxury",
+    slug: "rent-luxury",
+    name: "Rent Luxury",
+    headline: "Luxury Cars in Dubai",
+    description: "Immerse yourself in supreme comfort, refined craftsmanship, and royal elegance.",
+    heroTag: "ROYAL CHAUFFEUR & VIP CLASS",
+    image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80",
+    topCtaImage: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1600&q=80",
     featuredOnHome: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+    order: 2
   },
   {
-    id: "ferrari-f8-tributo-2024",
-    name: "Ferrari F8 Tributo Spider",
-    brand: "Ferrari",
-    category: "Rent Supercars",
-    location: "Palm Jumeirah",
-    dailyRate: 1950,
-    originalDailyRate: 2600,
-    weeklyRate: 12500,
-    monthlyRate: 39000,
-    originalMonthlyRate: 54000,
-    images: [
-      "https://images.unsplash.com/photo-1592198084033-aade902d1aae?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80"
-    ],
-    description: "Tribute to the most powerful V8 in Ferrari history. Open-top thrills under Dubai's sunshine with rapid retractable hardtop.",
-    specs: {
-      engine: "3.9L Twin-Turbo V8",
-      power: "720 PS / 710 HP",
-      speed: "340 km/h",
-      accel: "0-100 km/h in 2.9s",
-      gear: "7-Speed F1 Dual-Clutch",
-      weight: "1,400 kg"
-    },
-    features: [
-      "Retractable Hardtop",
-      "Ferrari Dynamic Enhancer Plus",
-      "Side Slip Angle Control 6.1",
-      "JBL Premium Audio"
-    ],
-    flashSale: {
-      active: false,
-      discountPercent: 0,
-      badgeText: ""
-    },
+    id: "cat-suv",
+    slug: "rent-suv",
+    name: "Rent SUV",
+    headline: "Luxury SUV Rental Dubai",
+    description: "Conquer city avenues and desert dunes in premium prestige and commanding luxury SUVs.",
+    heroTag: "COMMANDING ELEVATION & ROAD PRESENCE",
+    image: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=600&q=80",
+    topCtaImage: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=1600&q=80",
     featuredOnHome: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+    order: 3
   },
   {
-    id: "rolls-royce-cullinan-2024",
-    name: "Rolls-Royce Cullinan Black Badge",
-    brand: "Rolls Royce",
-    category: "Rent Luxury Cars",
-    location: "DIFC",
-    dailyRate: 2600,
-    originalDailyRate: 3400,
-    weeklyRate: 16000,
-    monthlyRate: 52000,
-    originalMonthlyRate: 72000,
-    images: [
-      "https://images.unsplash.com/photo-1631295868223-63265b40d9e4?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80"
-    ],
-    description: "Effortless luxury everywhere in Dubai. The pinnacle of ultra-luxury SUVs featuring starlight headliner and individual massage rear seating.",
-    specs: {
-      engine: "6.75L Twin-Turbo V12",
-      power: "600 PS / 592 HP",
-      speed: "250 km/h",
-      accel: "0-100 km/h in 4.9s",
-      gear: "8-Speed Satellite-Aided Auto",
-      weight: "2,660 kg"
-    },
-    features: [
-      "Shooting Star Headliner",
-      "Rear Lounge Massage Seats",
-      "Champagne Chiller with Crystal Flutes",
-      "Whisper-Quiet Sound Insulation"
-    ],
-    flashSale: {
-      active: true,
-      discountPercent: 24,
-      dealPrice: 2600,
-      badgeText: "VIP FLASH DEAL"
-    },
+    id: "cat-1795763153537-cx3b",
+    slug: "rent-convertible",
+    name: "Rent Convertible",
+    headline: "Convertible Car Hire Dubai",
+    description: "Drop the top along Jumeirah Beach Road and Dubai Marina with open-air coastal luxury.",
+    heroTag: "OPEN AIR EMIRATES COASTAL CRUISE",
+    image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
+    topCtaImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80",
     featuredOnHome: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: "mercedes-g63-amg-2024",
-    name: "Mercedes-AMG G63 Brabus 800",
-    brand: "Mercedes",
-    category: "Rent SUV Cars",
-    location: "Downtown Dubai",
-    dailyRate: 1650,
-    originalDailyRate: 2200,
-    weeklyRate: 9800,
-    monthlyRate: 32000,
-    originalMonthlyRate: 45000,
-    images: [
-      "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=1200&q=80"
-    ],
-    description: "Command the streets of Dubai with iconic G-Wagon presence, side-exit dual sports exhaust, and aggressive widebody styling.",
-    specs: {
-      engine: "4.0L Bi-Turbo V8",
-      power: "585 PS / 577 HP",
-      speed: "240 km/h",
-      accel: "0-100 km/h in 4.5s",
-      gear: "AMG SPEEDSHIFT 9-Speed",
-      weight: "2,560 kg"
-    },
-    features: [
-      "Brabus Carbon Hood & Bodykit",
-      "64-Color Ambient Lighting",
-      "Burmester 3D Surround Sound",
-      "Triple Differential Locks"
-    ],
-    flashSale: {
-      active: false,
-      discountPercent: 0,
-      badgeText: ""
-    },
-    featuredOnHome: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+    order: 4
   }
 ];
+
+export const INITIAL_BRANDS: BrandDocument[] = [
+  { id: "nissan", slug: "nissan", name: "Nissan", country: "Japan", headline: "Nissan Patrol VIP Rental", heroTag: "OFFICIAL DUBAI NISSAN FLEET", image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80", order: 1 },
+  { id: "chevrolet", slug: "chevrolet", name: "Chevrolet", country: "United States", headline: "Chevrolet Corvette & Camaro Rental", heroTag: "OFFICIAL DUBAI CHEVROLET FLEET", image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80", order: 2 },
+  { id: "ford", slug: "ford", name: "Ford", country: "United States", headline: "Ford Mustang & GT Rental", heroTag: "OFFICIAL DUBAI FORD FLEET", image: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=600&q=80", order: 3 },
+  { id: "dodge", slug: "dodge", name: "Dodge", country: "United States", headline: "Dodge Hellcat & Charger Rental", heroTag: "OFFICIAL DUBAI DODGE FLEET", image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80", order: 4 },
+  { id: "mercedes", slug: "mercedes", name: "Mercedes-Benz", country: "Germany", headline: "Mercedes-Benz Rental Dubai", heroTag: "OFFICIAL DUBAI MERCEDES FLEET", image: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=600&q=80", order: 5 },
+  { id: "mini-cooper", slug: "mini-cooper", name: "Mini Cooper", country: "United Kingdom", headline: "Mini Cooper Rental Dubai", heroTag: "OFFICIAL DUBAI MINI FLEET", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", order: 6 },
+  { id: "bmw", slug: "bmw", name: "BMW", country: "Germany", headline: "BMW M-Power Rental Dubai", heroTag: "OFFICIAL DUBAI BMW FLEET", image: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=600&q=80", order: 7 },
+  { id: "audi", slug: "audi", name: "Audi", country: "Germany", headline: "Audi RS Performance Dubai", heroTag: "OFFICIAL DUBAI AUDI FLEET", image: "https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=600&q=80", order: 8 },
+  { id: "infiniti", slug: "infiniti", name: "Infiniti", country: "Japan", headline: "Infiniti VIP Rental", heroTag: "OFFICIAL DUBAI INFINITI FLEET", image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80", order: 9 },
+  { id: "range-rover", slug: "range-rover", name: "Range Rover", country: "United Kingdom", headline: "Range Rover Rental Dubai", heroTag: "OFFICIAL DUBAI RANGE ROVER FLEET", image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80", order: 10 },
+  { id: "lamborghini", slug: "lamborghini", name: "Lamborghini", country: "Italy", headline: "Lamborghini Rental Dubai", heroTag: "OFFICIAL DUBAI LAMBORGHINI FLEET", image: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=600&q=80", order: 11 },
+  { id: "ferrari", slug: "ferrari", name: "Ferrari", country: "Italy", headline: "Ferrari Rental Dubai", heroTag: "OFFICIAL DUBAI FERRARI FLEET", image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80", order: 12 },
+  { id: "rolls-royce", slug: "rolls-royce", name: "Rolls-Royce", country: "United Kingdom", headline: "Rolls-Royce Chauffeur Dubai", heroTag: "OFFICIAL DUBAI ROLLS-ROYCE FLEET", image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80", order: 13 },
+  { id: "porsche", slug: "porsche", name: "Porsche", country: "Germany", headline: "Porsche Rental Dubai", heroTag: "OFFICIAL DUBAI PORSCHE FLEET", image: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=600&q=80", order: 14 },
+  { id: "bentley", slug: "bentley", name: "Bentley", country: "United Kingdom", headline: "Bentley Luxury Rental Dubai", heroTag: "OFFICIAL DUBAI BENTLEY FLEET", image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80", order: 15 },
+  { id: "cadillac", slug: "cadillac", name: "Cadillac", country: "United States", headline: "Cadillac Escalade Rental Dubai", heroTag: "OFFICIAL DUBAI CADILLAC FLEET", image: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=600&q=80", order: 16 },
+  { id: "mclaren", slug: "mclaren", name: "McLaren", country: "United Kingdom", headline: "McLaren Rental Dubai", heroTag: "OFFICIAL DUBAI MCLAREN FLEET", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", order: 17 },
+  { id: "corvette", slug: "corvette", name: "Corvette", country: "United States", headline: "Corvette Stingray Rental Dubai", heroTag: "OFFICIAL DUBAI CORVETTE FLEET", image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80", order: 18 },
+  { id: "chrysler", slug: "chrysler", name: "Chrysler", country: "United States", headline: "Chrysler 300 VIP Rental", heroTag: "OFFICIAL DUBAI CHRYSLER FLEET", image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80", order: 19 },
+  { id: "jeep", slug: "jeep", name: "Jeep", country: "United States", headline: "Jeep Wrangler Rubicon Rental", heroTag: "OFFICIAL DUBAI JEEP FLEET", image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80", order: 20 },
+  { id: "jaguar", slug: "jaguar", name: "Jaguar", country: "United Kingdom", headline: "Jaguar F-Type Rental Dubai", heroTag: "OFFICIAL DUBAI JAGUAR FLEET", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", order: 21 },
+  { id: "gmc", slug: "gmc", name: "GMC", country: "United States", headline: "GMC Yukon Denali Rental", heroTag: "OFFICIAL DUBAI GMC FLEET", image: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=600&q=80", order: 22 },
+  { id: "maserati", slug: "maserati", name: "Maserati", country: "Italy", headline: "Maserati MC20 & Ghibli Rental", heroTag: "OFFICIAL DUBAI MASERATI FLEET", image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80", order: 23 },
+  { id: "kia", slug: "kia", name: "Kia", country: "South Korea", headline: "Kia Premium Rental", heroTag: "OFFICIAL DUBAI KIA FLEET", image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80", order: 24 },
+  { id: "toyota", slug: "toyota", name: "Toyota", country: "Japan", headline: "Toyota Land Cruiser Rental", heroTag: "OFFICIAL DUBAI TOYOTA FLEET", image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80", order: 25 },
+  { id: "tesla", slug: "tesla", name: "Tesla", country: "United States", headline: "Tesla Model S & X Plaid Rental", heroTag: "OFFICIAL DUBAI TESLA FLEET", image: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=600&q=80", order: 26 },
+  { id: "lincoln", slug: "lincoln", name: "Lincoln", country: "United States", headline: "Lincoln Navigator VIP Rental", heroTag: "OFFICIAL DUBAI LINCOLN FLEET", image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80", order: 27 },
+  { id: "citroen", slug: "citroen", name: "Citroen", country: "France", headline: "Citroen Premium Rental", heroTag: "OFFICIAL DUBAI CITROEN FLEET", image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=600&q=80", order: 28 },
+  { id: "brabus", slug: "brabus", name: "Brabus", country: "Germany", headline: "Brabus 800 Widestar Rental", heroTag: "OFFICIAL DUBAI BRABUS FLEET", image: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=600&q=80", order: 29 }
+];
+
+export const INITIAL_FLEET: CarDocument[] = [];

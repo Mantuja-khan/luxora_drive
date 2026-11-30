@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { categoryNameToSlug } from "@/data/cars";
+import { getCategoriesServerFn, getCarsServerFn } from "@/lib/cars-api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -377,8 +378,8 @@ const fleet: CarItem[] = [
     originalMonthlyRate: 72000,
     monthlyDiscount: "20%",
 
-    isFlashSale: true,
-    flashSaleBadge: "SAVE 20%",
+    isFlashSale: false,
+    flashSaleBadge: "",
 
     securityDeposit: 0,
     minAge: 25,
@@ -680,22 +681,7 @@ export interface RentalCategory {
   isFlash?: boolean;
 }
 
-const rentalCategories: RentalCategory[] = [
-  { id: "supercars", title: "RENT SUPERCARS", count: "50 Cars", image: lamboEvoCoupe },
-  { id: "flash-sale", title: "FLASH SALE", count: "36 Cars", isFlash: true, image: lamboHuracanTiffany },
-  { id: "monthly", title: "RENT MONTHLY", count: "163 Cars", image: lamboHuracanWhite },
-  { id: "luxury", title: "RENT LUXURY", count: "253 Cars", image: mercedesG63Maybach },
-  { id: "sports", title: "RENT SPORTS", count: "123 Cars", image: lamboHuracanSto },
-  { id: "suv", title: "RENT SUV", count: "219 Cars", image: porscheRed },
-  { id: "modified", title: "RENT MODIFIED", count: "109 Cars", image: mercedesG63Maybach },
-  { id: "7-seater", title: "RENT 7 SEATER", count: "63 Cars", image: dubaiSuv },
-  { id: "economy", title: "RENT ECONOMY CAR", count: "18 Cars", image: porscheRed },
-  { id: "luxury-van", title: "LUXURY VAN RENTAL", count: "9 Cars", image: dubaiSuv },
-  { id: "convertible", title: "RENT CONVERTIBLE", count: "48 Cars", image: lamboHuracanTiffany },
-  { id: "driver", title: "CAR WITH DRIVER", count: "10 Cars", image: mercedesG63Maybach },
-  { id: "patrol", title: "PATROL EXPERTS", count: "17 Cars", image: dubaiSuv },
-  { id: "lease", title: "LEASE TO OWN", count: "25 Cars", image: porscheGt3Rs },
-];
+const rentalCategories: RentalCategory[] = [];
 
 export interface PorscheProductCard {
   id: string;
@@ -728,695 +714,8 @@ export interface PorscheProductCard {
   description: string;
 }
 
-const porscheProductCards: PorscheProductCard[] = [
-  {
-    id: "nissan-patrol-lv-2026",
-    category: "Rent 7 Seater",
-    name: "Nissan Patrol LV 2026",
-    images: [sky1, img1, sky4],
-    dailyRate: 579,
-    originalDailyRate: 1400,
-    dailyDiscount: "59%",
-    monthlyRate: 12599,
-    originalMonthlyRate: 23849,
-    monthlyDiscount: "47%",
-    isFlashSale: true,
-    flashSaleBadge: "SAVE 59%",
-    featuredOnHome: true,
-    specs: {
-      engine: "5.6L Endurance V8",
-      power: "400 HP / 298 kW",
-      speed: "210 km/h",
-      accel: "0-100 km/h in 6.6s",
-      gear: "7-Speed Automatic",
-      weight: "2,750 kg",
-    },
-    features: [
-      "Louis Vuitton Bespoke Exterior Pattern",
-      "Tiffany Green & Orange Leather Interior",
-      "VIP 7-Seater Executive Configuration",
-      "Hydraulic Body Motion Control (HBMC)",
-    ],
-    description:
-      "Exclusive Louis Vuitton bespoke luxury SUV with Tiffany green interior and 7-seater executive comfort.",
-  },
-  {
-    id: "lambo-huracan-tiffany",
-    category: "Rent Supercars",
-    name: "Lamborghini Huracan EVO Tiffany",
-    images: [lambo0, lambo1, lambo4],
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    dailyDiscount: "24%",
-    monthlyRate: 29999,
-    originalMonthlyRate: 49500,
-    monthlyDiscount: "39%",
-    isFlashSale: true,
-    flashSaleBadge: "24% OFF FLASH DEAL",
-    featuredOnHome: true,
-    specs: {
-      engine: "5.2L Naturally Aspirated V10",
-      power: "640 PS / 470 kW",
-      speed: "325 km/h",
-      accel: "0-100 km/h in 3.1s",
-      gear: "7-Speed LDF Dual-Clutch",
-      weight: "1,422 kg",
-    },
-    features: [
-      "Tiffany Blue Bespoke Livery",
-      "LDVI Predictive Dynamics",
-      "Dual Sport Exhaust System",
-      "Bespoke Yellow Contrast Stitching",
-    ],
-    description:
-      "Exclusive Tiffany Blue custom livery with open-top driving thrill. Naturally aspirated 5.2L V10 revving to an exhilarating 8,500 RPM.",
-  },
-  {
-    id: "lambo-huracan-yellow",
-    category: "Rent Supercars",
-    name: "Lamborghini Huracan EVO Yellow",
-    images: [yellow1, yellow2, yellow4],
-    dailyRate: 1450,
-    originalDailyRate: 1950,
-    dailyDiscount: "25%",
-    monthlyRate: 28999,
-    originalMonthlyRate: 46000,
-    monthlyDiscount: "37%",
-    isFlashSale: true,
-    flashSaleBadge: "25% OFF FLASH DEAL",
-    featuredOnHome: true,
-    specs: {
-      engine: "5.2L V10 Naturally Aspirated",
-      power: "640 PS / 470 kW",
-      speed: "325 km/h",
-      accel: "0-100 km/h in 3.1s",
-      gear: "7-Speed Dual-Clutch (LDF)",
-      weight: "1,422 kg",
-    },
-    features: [
-      "Giallo Inti Multi-Layer Pearl Yellow Paint",
-      "Electro-Hydraulic Lightweight Soft Top",
-      "LDVI Predictive Vehicle Dynamics",
-      "Carbon Ceramic Brakes with Yellow Calipers",
-    ],
-    description:
-      "Finished in brilliant Giallo Inti pearl metallic with gloss black aerodynamics and yellow brake calipers. 640 HP of pure adrenaline.",
-  },
-  {
-    id: "defender-v8-white",
-    category: "Rent SUV",
-    name: "Land Rover Defender 110 White Custom",
-    images: [whitesuv1, suv2, suv6],
-    dailyRate: 899,
-    originalDailyRate: 1400,
-    dailyDiscount: "35%",
-    monthlyRate: 18500,
-    originalMonthlyRate: 28000,
-    monthlyDiscount: "34%",
-    isFlashSale: true,
-    flashSaleBadge: "35% OFF FLASH DEAL",
-    featuredOnHome: true,
-    specs: {
-      engine: "5.0L Supercharged V8",
-      power: "525 PS / 386 kW",
-      speed: "240 km/h",
-      accel: "0-100 km/h in 5.2s",
-      gear: "8-Speed Automatic with Quickshift",
-      weight: "2,600 kg",
-    },
-    features: [
-      "Bespoke Tiffany Blue Leather Interior",
-      "Twin Roof LED High-Power Safari Pods",
-      "Meridian 3D Surround Sound System",
-      "Terrain Response 2 with Desert Sand Mode",
-    ],
-    description:
-      "Finished in Fuji White with gloss black arches, roof LED light pods, and a fully bespoke handcrafted electric blue leather interior.",
-  },
-  {
-    id: "nissan-patrol-white-2026",
-    category: "Rent 7 Seater",
-    name: "Nissan Patrol Platinum White 2026",
-    images: [white1, white5, white4],
-    dailyRate: 549,
-    originalDailyRate: 1200,
-    dailyDiscount: "54%",
-    monthlyRate: 11999,
-    originalMonthlyRate: 21000,
-    monthlyDiscount: "43%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.6L V8 DIG Endurance",
-      power: "400 HP / 298 kW",
-      speed: "210 km/h",
-      accel: "0-100 km/h in 6.6s",
-      gear: "7-Speed Automatic",
-      weight: "2,750 kg",
-    },
-    features: [
-      "Pearl White with Black Contrast Roof",
-      "Starlight Headliner & Black Leather",
-      "Dual 14.3-inch Panoramic Screens",
-      "Bose 13-Speaker Surround Audio",
-    ],
-    description:
-      "Pearl White luxury 7-seater SUV with executive black leather interior and starry sky headliner.",
-  },
-  {
-    id: "nissan-patrol-tan-2026",
-    category: "Rent 7 Seater",
-    name: "Nissan Patrol V8 Executive Tan",
-    images: [brown1, brown2, brown3],
-    dailyRate: 569,
-    originalDailyRate: 1350,
-    dailyDiscount: "58%",
-    monthlyRate: 12299,
-    originalMonthlyRate: 22500,
-    monthlyDiscount: "45%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.6L V8 Endurance Engine",
-      power: "400 HP / 298 kW",
-      speed: "210 km/h",
-      accel: "0-100 km/h in 6.6s",
-      gear: "7-Speed Automatic",
-      weight: "2,750 kg",
-    },
-    features: [
-      "Bespoke Caramel Tan Leather Cockpit",
-      "Ultra-Wide Dual Digital Displays",
-      "Executive Rear Reclining Seats",
-      "All-Terrain Intelligent 4WD",
-    ],
-    description:
-      "Executive Edition Nissan Patrol featuring a warm caramel tan bespoke interior and ultra-wide digital cockpit.",
-  },
-  {
-    id: "chevrolet-camaro-ss",
-    name: "Chevrolet Camaro SS Coupe Orange",
-    brand: "Chevrolet",
-    model: "Camaro SS 6.2L V8",
-    badge: "CAMARO SS",
-    category: "Rent Sports",
-    tagline: "CRUSH ORANGE AMERICAN MUSCLE WITH 6.2L V8 ROAR.",
-    description:
-      "Finished in eye-catching Crush Orange with black aero splitter, rear spoiler, and black performance wheels. 455 HP of American V8 muscle delivering an unmistakable exhaust note along Dubai streets.",
-    images: [sports1, sports2, sports3, sports4, sports5],
-    dailyRate: 499,
-    originalDailyRate: 750,
-    weeklyRate: 3100,
-    monthlyRate: 9999,
-    originalMonthlyRate: 15000,
-    securityDeposit: 1500,
-    minAge: 21,
-    includedMileage: "250 KM / Day",
-    location: "Dubai Marina & JBR",
-    themeColor: "#FF6600",
-    specs: {
-      engine: "6.2L LT1 V8 Naturally Aspirated",
-      power: "455 HP / 617 Nm",
-      speed: "250 km/h",
-      accel: "0-100 km/h in 4.0s",
-      gear: "10-Speed Paddle-Shift Automatic",
-      weight: "1,680 kg",
-      torque: "617 Nm @ 4,400 RPM",
-    },
-    practicalSpecs: {
-      doors: 2,
-      passengers: 4,
-      gear: "Automatic",
-      luggages: 2,
-      carType: "Sports Muscle Coupe",
-    },
-    features: [
-      "Crush Orange Matte Finish with Black Accents",
-      "Dual-Mode Performance Exhaust System",
-      "Brembo 4-Piston Performance Brakes",
-      "Bose Premium Audio & Apple CarPlay",
-    ],
-    flashSale: {
-      active: false,
-      discountPercent: 0,
-      badgeText: "",
-    },
-    featuredOnHome: true,
-  },
-
-  {
-    id: "nissan-patrol-hermes-orange",
-    category: "Rent Modified",
-    name: "Nissan Patrol Nismo Hermes Edition",
-    images: [car1, car4, car2],
-    dailyRate: 649,
-    originalDailyRate: 1550,
-    dailyDiscount: "58%",
-    monthlyRate: 13999,
-    originalMonthlyRate: 25000,
-    monthlyDiscount: "44%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.6L V8 Nismo Tuned",
-      power: "428 HP / 315 kW",
-      speed: "215 km/h",
-      accel: "0-100 km/h in 6.2s",
-      gear: "7-Speed Automatic with Paddles",
-      weight: "2,710 kg",
-    },
-    features: [
-      "Hermes Paris Handcrafted Orange Quilted Cabin",
-      "Nismo Sport Body Aero & Lip Spoiler",
-      "22-inch Lightweight Sport Alloys",
-      "Starlight Headliner & Multi-Color Ambient LEDs",
-    ],
-    description:
-      "Opulent Hermes Paris orange quilted leather interior paired with track-tuned Nismo aerodynamics.",
-  },
-  {
-    id: "lambo-huracan-blue",
-    category: "Rent Supercars",
-    name: "Lamborghini Huracan EVO Blue Le Mans",
-    images: [blue1, blue2, blue4],
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    dailyDiscount: "24%",
-    monthlyRate: 29999,
-    originalMonthlyRate: 49500,
-    monthlyDiscount: "39%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.2L Naturally Aspirated V10",
-      power: "640 PS / 470 kW",
-      speed: "325 km/h",
-      accel: "0-100 km/h in 3.1s",
-      gear: "7-Speed Dual-Clutch (LDF)",
-      weight: "1,422 kg",
-    },
-    features: [
-      "Blu Le Mans High-Gloss Metallic Finish",
-      "Black Forged Aesir Rims with Red Brake Calipers",
-      "Dual Mode Valved Titanium Exhaust",
-      "Apple CarPlay & Touchscreen Navigation",
-    ],
-    description:
-      "Finished in deep Blu Le Mans metallic with black forged alloy wheels and blue contrast sport stitching.",
-  },
-  {
-    id: "defender-v8-black",
-    category: "Rent SUV",
-    name: "Land Rover Defender 110 Black Edition",
-    images: [suvblack1, suvblack2, suvblack3],
-    dailyRate: 949,
-    originalDailyRate: 1450,
-    dailyDiscount: "35%",
-    monthlyRate: 19500,
-    originalMonthlyRate: 29000,
-    monthlyDiscount: "33%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.0L Supercharged V8",
-      power: "525 PS / 386 kW",
-      speed: "240 km/h",
-      accel: "0-100 km/h in 5.2s",
-      gear: "8-Speed Automatic",
-      weight: "2,600 kg",
-    },
-    features: [
-      "Santorini Black Stealth Matte Wrap",
-      "Roof Auxiliary High-Beam LED Light Pods",
-      "Full Black Windsor Leather Interior",
-      "Quad Outboard Mounted Exhausts with V8 Acoustics",
-    ],
-    description:
-      "Satin Santorini Black exterior with stealth smoked lighting, black 22-inch wheels, and dual roof light bars.",
-  },
-  {
-    id: "mercedes-g63-maybach-card",
-    category: "Rent Modified",
-    name: "Mercedes-AMG G63",
-    images: [mercedesG63Maybach, mercedesG63Maybach, mercedesG63Maybach],
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    dailyDiscount: "24%",
-    monthlyRate: 29999,
-    originalMonthlyRate: 49500,
-    monthlyDiscount: "39%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "4.0L V8 Biturbo",
-      power: "585 PS / 430 kW",
-      speed: "240 km/h",
-      accel: "0-100 km/h in 4.5s",
-      gear: "9G-TRONIC AMG",
-      weight: "2,560 kg",
-    },
-    features: [
-      "Maybach Handcrafted Leather",
-      "AMG Night Styling Package",
-      "Burmester 3D Surround Audio",
-      "Active Dual Side-Exhausts",
-    ],
-    description:
-      "The undisputed king of luxury performance SUVs in Dubai. Handcrafted Maybach leather, twin-turbo V8 rumble, and unmatched commanding road presence.",
-  },
-  {
-    id: "ferrari-black-card",
-    category: "Rent Modified",
-    name: "Ferrari Black",
-    images: [ferarriblack1, ferarriblack2, ferarriblack3, ferarriblack4, ferarriblack5],
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    dailyDiscount: "24%",
-    monthlyRate: 29999,
-    originalMonthlyRate: 49500,
-    monthlyDiscount: "39%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "3.9L Twin-Turbocharged V8",
-      power: "720 PS / 530 kW",
-      speed: "340 km/h",
-      accel: "0-100 km/h in 2.9s",
-      gear: "7-Speed Dual-Clutch",
-      weight: "1,400 kg",
-    },
-    features: [
-      "Exclusive Black Exterior Finish",
-      "Ferrari Signature Styling",
-      "Twin-Turbocharged V8 Engine",
-      "Retractable Hardtop Convertible Roof",
-      "Advanced Aerodynamic Design",
-      "Carbon Ceramic Braking System",
-      "Premium Leather Interior",
-      "F1-Inspired Driving Technology",
-    ],
-    description:
-      "Experience the ultimate combination of Italian performance and dark elegance with the Ferrari Black. Featuring an aggressive black exterior, breathtaking twin-turbocharged V8 performance, and unmistakable Ferrari styling, this exotic supercar delivers an unforgettable driving experience. Its advanced aerodynamics, luxurious interior, and race-inspired engineering make it a perfect choice for those seeking exclusivity and prestige on Dubai roads.",
-  },
-  {
-    id: "porsche-gt3-clubsport",
-    category: "Rent Sports",
-    name: "Porsche 911 GT3 RS Clubsport",
-    images: [porscheGt3Rs, porscheRed, porscheGt3Rs],
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    dailyDiscount: "24%",
-    monthlyRate: 29999,
-    originalMonthlyRate: 49500,
-    monthlyDiscount: "39%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "4.0L Naturally Aspirated Flat-6",
-      power: "525 PS / 386 kW",
-      speed: "296 km/h (184 mph)",
-      accel: "0-100 km/h in 3.2s",
-      gear: "7-Speed PDK Dual-Clutch",
-      weight: "1,450 kg (DIN)",
-    },
-    features: [
-      "Clubsport Roll-Cage & Harness",
-      "Active DRS Rear Wing Aero",
-      "Carbon Ceramic Composite Brakes (PCCB)",
-      "Motorsport Lightweight Forged Wheels",
-    ],
-    description:
-      "Motorsport aerodynamic downforce combined with a 9,000 RPM naturally aspirated engine. Tuned for peak racetrack connection and open Dubai highway cruising.",
-  },
-  {
-    id: "ferrari-f8-spider-red",
-    category: "Rent Supercars",
-    name: "Ferrari F8 Spider Rosso Corsa",
-    images: [ferarri1, ferarri2, ferarri4],
-    dailyRate: 2499,
-    originalDailyRate: 3500,
-    dailyDiscount: "28%",
-    monthlyRate: 52000,
-    originalMonthlyRate: 75000,
-    monthlyDiscount: "30%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "3.9L Twin-Turbo V8",
-      power: "720 PS / 710 HP",
-      speed: "340 km/h",
-      accel: "0-100 km/h in 2.9s",
-      gear: "7-Speed Dual-Clutch F1",
-      weight: "1,400 kg",
-    },
-    features: [
-      "Retractable Hardtop Convertible (14s)",
-      "Side Slip Angle Control 6.1 (SSC)",
-      "Carbon Ceramic Brakes with Rosso Calipers",
-      "Scuderia Ferrari Carbon Fender Shields",
-    ],
-    description:
-      "Dressed in iconic Rosso Corsa with Nero aerodynamic accents. 720 PS of twin-turbocharged Italian thoroughbred power, reaching 100 km/h in 2.9 seconds.",
-  },
-  {
-    id: "ferrari-sf90-stradale-black",
-    category: "Rent Supercars",
-    name: "Ferrari SF90 Stradale Nero",
-    images: [ferarriblack1, ferarriblack2, ferarriblack3],
-    dailyRate: 3299,
-    originalDailyRate: 4800,
-    dailyDiscount: "31%",
-    monthlyRate: 68000,
-    originalMonthlyRate: 98000,
-    monthlyDiscount: "30%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "4.0L Twin-Turbo V8 + 3 Electric Motors",
-      power: "1000 PS / 986 HP",
-      speed: "340 km/h",
-      accel: "0-100 km/h in 2.5s",
-      gear: "8-Speed F1 Dual-Clutch",
-      weight: "1,570 kg",
-    },
-    features: [
-      "1000 HP Hybrid Tri-Motor Powertrain",
-      "RAC-e Electric Front Axle Torque Vectoring",
-      "Head-Up Display with 16-inch Curved Screen",
-      "Brembo Carbon Ceramic Braking System",
-    ],
-    description:
-      "The pinnacle of Maranello engineering. Finished in Nero Daytona with carbon splitters and 1000 HP sprinting 0 to 100 km/h in 2.5 seconds.",
-  },
-  {
-    id: "ferrari-f8-tributo-yellow",
-    category: "Rent Supercars",
-    name: "Ferrari F8 Tributo Racing Yellow",
-    images: [tributo1, tributo2, tributo3],
-    dailyRate: 2399,
-    originalDailyRate: 3400,
-    dailyDiscount: "29%",
-    monthlyRate: 49000,
-    originalMonthlyRate: 72000,
-    monthlyDiscount: "31%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "3.9L Twin-Turbo V8",
-      power: "720 PS / 710 HP",
-      speed: "340 km/h",
-      accel: "0-100 km/h in 2.9s",
-      gear: "7-Speed Dual-Clutch F1",
-      weight: "1,330 kg",
-    },
-    features: [
-      "Bespoke Giallo Modena Racing Livery",
-      "Front S-Duct Aero Downforce System",
-      "Carbon Ceramic Brakes with Yellow Calipers",
-      "Full Carbon Fiber Steering Wheel with Shift LEDs",
-    ],
-    description:
-      "A bespoke track-inspired Ferrari F8 Tributo in deep Nero gloss with Giallo Modena yellow racing stripes and 720 HP twin-turbo V8 engine.",
-  },
-  {
-    id: "nissan-patrol-custom-orange",
-    category: "Rent Modified",
-    name: "Nissan Patrol Two-Tone Orange & Black",
-    images: [orange1, orange2, orange3],
-    dailyRate: 699,
-    originalDailyRate: 1600,
-    dailyDiscount: "56%",
-    monthlyRate: 14500,
-    originalMonthlyRate: 24000,
-    monthlyDiscount: "39%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.6L Supercharged V8",
-      power: "450 HP / 331 kW",
-      speed: "220 km/h",
-      accel: "0-100 km/h in 5.8s",
-      gear: "7-Speed Automatic with Sport Shift",
-      weight: "2,700 kg",
-    },
-    features: [
-      "Bespoke Two-Tone Lava Orange & Gloss Black Wrap",
-      "Custom Widebody Honeycomb Front Grille",
-      "Dual-Tone 22-inch Multi-Spoke Wheels",
-      "Executive 7-Seater Leather Interior",
-    ],
-    description:
-      "Eye-catching bespoke two-tone Lava Orange and Diamond Black finish with custom widebody honeycomb front grille and 450 HP supercharged V8 power.",
-  },
-  {
-    id: "defender-lumma-acid-green",
-    category: "Rent SUV",
-    name: "Lumma Defender 110 Acid Green",
-    images: [rover1, rover2, rover3],
-    dailyRate: 999,
-    originalDailyRate: 1550,
-    dailyDiscount: "35%",
-    monthlyRate: 20500,
-    originalMonthlyRate: 31000,
-    monthlyDiscount: "33%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "5.0L Supercharged V8 Widebody",
-      power: "525 PS / 386 kW",
-      speed: "240 km/h",
-      accel: "0-100 km/h in 5.1s",
-      gear: "8-Speed Automatic Quickshift",
-      weight: "2,550 kg",
-    },
-    features: [
-      "Full Lumma CLR LD Aerodynamic Widebody Kit",
-      "Electric Acid Lime Green High-Gloss Finish",
-      "Twin High-Power Roof LED Safari Pods",
-      "Exposed Carbon Fiber Louvered Hood",
-    ],
-    description:
-      "Lumma Design CLR LD Widebody conversion in Electric Acid Green with exposed carbon hood, roof LED safari light pods, and 525 HP supercharged V8.",
-  },
-  {
-    id: "ferrari-roma-white",
-    category: "Rent Supercars",
-    name: "Ferrari Roma Bianco Avus",
-    images: [rumo1, rumo2, rumo3],
-    dailyRate: 1999,
-    originalDailyRate: 2800,
-    dailyDiscount: "28%",
-    monthlyRate: 42000,
-    originalMonthlyRate: 58000,
-    monthlyDiscount: "27%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "3.9L Twin-Turbo V8",
-      power: "620 PS / 612 HP",
-      speed: "320 km/h",
-      accel: "0-100 km/h in 3.4s",
-      gear: "8-Speed Dual-Clutch F1",
-      weight: "1,472 kg",
-    },
-    features: [
-      "Bianco Avus Gloss White with Carbon Aero Accents",
-      "Dual Cockpit Design with 8.4-inch Display",
-      "Full Digital 16-inch HD Driver Screen",
-      "Matrix LED Headlights with Dynamic Indicators",
-    ],
-    description:
-      "Pristine Bianco Avus white with carbon fiber splitter, sleek monolithic grille, and 620 HP twin-turbo V8 combining GT comfort with supercar pace.",
-  },
-  {
-    id: "jeep-gladiator-rubicon-red",
-    category: "Rent SUV",
-    name: "Jeep Gladiator Rubicon Fire Red",
-    images: [jeep1, jeep2, jeep3],
-    dailyRate: 449,
-    originalDailyRate: 750,
-    dailyDiscount: "40%",
-    monthlyRate: 8999,
-    originalMonthlyRate: 14000,
-    monthlyDiscount: "35%",
-    isFlashSale: false,
-    featuredOnHome: true,
-    specs: {
-      engine: "3.6L Pentastar V6 24V VVT",
-      power: "285 HP / 209 kW",
-      speed: "180 km/h",
-      accel: "0-100 km/h in 7.9s",
-      gear: "8-Speed Automatic with Rock-Trac",
-      weight: "2,290 kg",
-    },
-    features: [
-      "Removable Modular 3-Piece Hardtop (Open-Air)",
-      "Rock-Trac Heavy-Duty Part-Time 4WD",
-      "Fox 2.0 Performance Monotube Shocks",
-      "Custom 20-Inch Red Performance Wheels",
-    ],
-    description:
-      "Firecracker Red finish with red matching custom off-road wheels, Fox performance shocks, removable Freedom Top hardtop, and heavy-duty 4x4 capability.",
-  },
-];
-const flashSaleItems: FlashSaleItem[] = [
-  {
-    id: "nissan-patrol-lv-2026",
-    badge: "SAVE 59%",
-    name: "Nissan Patrol LV 2026",
-    category: "Luxury 7-Seater SUV",
-    image: sky1,
-    dailyRate: 579,
-    originalDailyRate: 1400,
-    discount: "59% OFF",
-    monthlyRate: 12599,
-    timerString: "04:15:30",
-    specs: { power: "400 HP", speed: "210 km/h", accel: "6.6s" },
-    carRef: fleet[0],
-  },
-  {
-    id: "lambo-huracan-tiffany",
-    badge: "24% OFF FLASH DEAL",
-    name: "Lamborghini Huracan EVO Tiffany",
-    category: "Supercar / Exotic",
-    image: lambo0,
-    dailyRate: 1499,
-    originalDailyRate: 1980,
-    discount: "24% OFF",
-    monthlyRate: 29999,
-    timerString: "02:10:40",
-    specs: { power: "640 PS", speed: "325 km/h", accel: "3.1s" },
-    carRef: fleet[0],
-  },
-  {
-    id: "lambo-huracan-yellow",
-    badge: "25% OFF SPECIAL",
-    name: "Lamborghini Huracan EVO Yellow",
-    category: "Track Supercar",
-    image: yellow1,
-    dailyRate: 1450,
-    originalDailyRate: 1950,
-    discount: "25% OFF",
-    monthlyRate: 28999,
-    timerString: "01:25:00",
-    specs: { power: "640 PS", speed: "325 km/h", accel: "3.1s" },
-    carRef: fleet[2],
-  },
-  {
-    id: "defender-v8-white",
-    badge: "35% OFF EXCLUSIVE",
-    name: "Land Rover Defender 110 White Custom",
-    category: "Luxury SUV",
-    image: whitesuv1,
-    dailyRate: 899,
-    originalDailyRate: 1400,
-    discount: "35% OFF",
-    monthlyRate: 18500,
-    timerString: "03:45:15",
-    specs: { power: "525 PS", speed: "240 km/h", accel: "5.2s" },
-    carRef: fleet[1],
-  },
-];
+const porscheProductCards: PorscheProductCard[] = [];
+const flashSaleItems: FlashSaleItem[] = [];
 
 const categoryDropdownCol1 = [
   "Rent Supercars",
@@ -1565,20 +864,161 @@ function CarShowcasePage() {
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
-  // Shows strictly once per session so users only see it once on initial arrival
-  const [introPhase, setIntroPhase] = useState<"loading" | "tearing" | "done">(() => {
+  // Dynamic categories and cars from MongoDB / Admin Panel (No demo data)
+  const [dynamicCategories, setDynamicCategories] = useState<RentalCategory[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        if (sessionStorage.getItem("luxora_intro_has_played") === "true") {
-          return "done";
+        const stored = localStorage.getItem("luxora_admin_categories");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((c: any) => ({
+              id: c.slug || categoryNameToSlug(c.name),
+              title: (c.name || "").toUpperCase(),
+              count: c.carsCount ? `${c.carsCount} Cars` : "Available",
+              image: c.image || c.topCtaImage || lamboEvoCoupe,
+              isFlash: c.slug?.includes("flash") || (c.name || "").toLowerCase().includes("flash")
+            }));
+          }
         }
-      } catch {
-        // sessionStorage unavailable
-      }
+      } catch {}
     }
-    return "loading";
+    return [];
   });
+
+  const [dynamicCars, setDynamicCars] = useState<PorscheProductCard[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("luxora_fleet_cars");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed
+              .filter((c: any) => c.featuredOnHome !== false)
+              .map((c: any) => ({
+                id: c.id,
+                topBadge: c.brand?.toUpperCase(),
+                category: c.category,
+                name: c.name,
+                images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+                dailyRate: c.dailyRate,
+                originalDailyRate: c.originalDailyRate || c.dailyRate,
+                dailyDiscount:
+                  c.originalDailyRate && c.originalDailyRate > c.dailyRate
+                    ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
+                    : "",
+                monthlyRate: c.monthlyRate || c.dailyRate * 22,
+                originalMonthlyRate:
+                  c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
+                monthlyDiscount: "SAVE 25%",
+                isFlashSale: Boolean(c.flashSale?.active),
+                flashSaleBadge:
+                  c.flashSale?.badgeText ||
+                  (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
+                featuredOnHome: c.featuredOnHome !== false,
+                specs: {
+                  engine: c.specs?.engine || "Twin-Turbo",
+                  power: c.specs?.power || "600 HP",
+                  speed: c.specs?.speed || "320 km/h",
+                  accel: c.specs?.accel || "3.2s",
+                  gear: c.specs?.gear || "Automatic",
+                  weight: c.specs?.weight || "1,500 kg",
+                },
+                features: c.features || [],
+                description: c.description || "",
+              }));
+          }
+        }
+      } catch {}
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    // Fetch live categories from MongoDB
+    getCategoriesServerFn()
+      .then((serverCats) => {
+        if (serverCats && serverCats.length > 0) {
+          try { localStorage.setItem("luxora_admin_categories", JSON.stringify(serverCats)); } catch {}
+          const mapped: RentalCategory[] = serverCats.map((c) => ({
+            id: c.slug || categoryNameToSlug(c.name),
+            title: c.name.toUpperCase(),
+            count: c.carsCount ? `${c.carsCount} Cars` : "Available",
+            image: c.image || c.topCtaImage || lamboEvoCoupe,
+            isFlash: c.slug?.includes("flash") || c.name.toLowerCase().includes("flash")
+          }));
+          setDynamicCategories(mapped);
+        }
+      })
+      .catch(() => {});
+
+    // Fetch live cars from MongoDB
+    getCarsServerFn()
+      .then((serverCars) => {
+        if (serverCars && serverCars.length > 0) {
+          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
+          const converted: PorscheProductCard[] = serverCars
+            .filter((c) => c.featuredOnHome !== false)
+            .map((c) => ({
+              id: c.id,
+              topBadge: c.brand?.toUpperCase(),
+              category: c.category,
+              name: c.name,
+              images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+              dailyRate: c.dailyRate,
+              originalDailyRate: c.originalDailyRate || c.dailyRate,
+              dailyDiscount:
+                c.originalDailyRate && c.originalDailyRate > c.dailyRate
+                  ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
+                  : "",
+              monthlyRate: c.monthlyRate || c.dailyRate * 22,
+              originalMonthlyRate:
+                c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
+              monthlyDiscount: "SAVE 25%",
+              isFlashSale: Boolean(c.flashSale?.active),
+              flashSaleBadge:
+                c.flashSale?.badgeText ||
+                (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
+              featuredOnHome: c.featuredOnHome !== false,
+              specs: {
+                engine: c.specs?.engine || "Twin-Turbo",
+                power: c.specs?.power || "600 HP",
+                speed: c.specs?.speed || "320 km/h",
+                accel: c.specs?.accel || "3.2s",
+                gear: c.specs?.gear || "Automatic",
+                weight: c.specs?.weight || "1,500 kg",
+              },
+              features: c.features || [],
+              description: c.description || "",
+            }));
+
+          // Exclusively show cars from MongoDB / Admin Panel
+          setDynamicCars(converted);
+        } else {
+          setDynamicCars([]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Filter dynamic cars on flash sale for the homepage flash deals section
+  const homeFlashCars = useMemo(() => {
+    return dynamicCars.filter((c) => c.isFlashSale || c.originalDailyRate > c.dailyRate * 1.05);
+  }, [dynamicCars]);
+
+  // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
+  // Consistent initial state prevents React SSR hydration mismatches
+  const [introPhase, setIntroPhase] = useState<"loading" | "tearing" | "done">("loading");
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("luxora_intro_has_played") === "true") {
+        setIntroPhase("done");
+      }
+    } catch {
+      // sessionStorage unavailable
+    }
+  }, []);
 
   // Stages inside the "loading" phase:
   // "driving": car enters from right & brakes into dead-center (~0 - 2.0s)
@@ -2073,9 +1513,10 @@ function CarShowcasePage() {
                 {mobileOpenSection === "brands" && (
                   <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 animate-in fade-in duration-150">
                     {allCarBrands.map((brand) => (
-                      <a
+                      <Link
                         key={brand.id}
-                        href="#brands"
+                        to="/brands/$brandSlug"
+                        params={{ brandSlug: brand.id }}
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex flex-col py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
@@ -2085,7 +1526,7 @@ function CarShowcasePage() {
                         <span className="text-[9px] text-neutral-500 font-normal">
                           {brand.count}
                         </span>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 )}
@@ -2114,39 +1555,19 @@ function CarShowcasePage() {
                   />
                 </button>
                 {mobileOpenSection === "categories" && (
-                  <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 animate-in fade-in duration-150">
-                    <div className="flex flex-col">
-                      {categoryDropdownCol1.map((item, idx) => (
-                        <Link
-                          key={item}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: categoryNameToSlug(item) }}
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < categoryDropdownCol1.length - 1 ? "border-b border-neutral-800/60" : ""
-                          }`}
-                        >
-                          <span className="text-xs text-neutral-500">&gt;</span>
-                          <span className="truncate">{item}</span>
-                        </Link>
-                      ))}
-                    </div>
-                    <div className="flex flex-col">
-                      {categoryDropdownCol2.map((item, idx) => (
-                        <Link
-                          key={item}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: categoryNameToSlug(item) }}
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < categoryDropdownCol2.length - 1 ? "border-b border-neutral-800/60" : ""
-                          }`}
-                        >
-                          <span className="text-xs text-neutral-500">&gt;</span>
-                          <span className="truncate">{item}</span>
-                        </Link>
-                      ))}
-                    </div>
+                  <div className="pb-3 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 animate-in fade-in duration-150">
+                    {dynamicCategories.map((item) => (
+                      <Link
+                        key={item.id}
+                        to="/categories/$categorySlug"
+                        params={{ categorySlug: item.id }}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors border-b border-neutral-800/60"
+                      >
+                        <span className="text-xs text-neutral-500">&gt;</span>
+                        <span className="truncate">{item.title}</span>
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>
@@ -2362,9 +1783,10 @@ function CarShowcasePage() {
                 >
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
                     {allCarBrands.map((brand) => (
-                      <a
+                      <Link
                         key={brand.id}
-                        href="#brands"
+                        to="/brands/$brandSlug"
+                        params={{ brandSlug: brand.id }}
                         onClick={() => setIsBrandsDropdownOpen(false)}
                         className="group flex flex-col py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
@@ -2374,7 +1796,7 @@ function CarShowcasePage() {
                         <span className="text-[10px] text-neutral-500 font-normal">
                           {brand.count}
                         </span>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -2408,54 +1830,27 @@ function CarShowcasePage() {
 
               {isCategoriesDropdownOpen && (
                 <div
-                  className="absolute left-0 top-full mt-0 w-[480px] sm:w-[540px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100"
+                  className="absolute left-0 top-full mt-0 w-[420px] sm:w-[500px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100"
                   onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
                   onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
                 >
-                  <div className="grid grid-cols-2 gap-x-8">
-                    {/* Column 1 */}
-                    <div className="flex flex-col">
-                      {categoryDropdownCol1.map((name, idx) => (
-                        <Link
-                          key={name}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: categoryNameToSlug(name) }}
-                          onClick={() => setIsCategoriesDropdownOpen(false)}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                            idx < categoryDropdownCol1.length - 1 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-medium text-xs sm:text-[13px] tracking-tight">
-                            {name}
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-
-                    {/* Column 2 */}
-                    <div className="flex flex-col">
-                      {categoryDropdownCol2.map((name, idx) => (
-                        <Link
-                          key={name}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: categoryNameToSlug(name) }}
-                          onClick={() => setIsCategoriesDropdownOpen(false)}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                            idx < categoryDropdownCol2.length - 1 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-medium text-xs sm:text-[13px] tracking-tight">
-                            {name}
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
+                    {dynamicCategories.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to="/categories/$categorySlug"
+                        params={{ categorySlug: cat.id }}
+                        onClick={() => setIsCategoriesDropdownOpen(false)}
+                        className="group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer border-b border-neutral-800/80"
+                      >
+                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
+                          &gt;
+                        </span>
+                        <span className="font-medium text-xs sm:text-[13px] tracking-tight">
+                          {cat.title}
+                        </span>
+                      </Link>
+                    ))}
                   </div>
                 </div>
               )}
@@ -2695,71 +2090,73 @@ function CarShowcasePage() {
             </h2>
           </div>
 
-          {/* Categories Grid (Only Car, Yellow Line Accent, Rent Title, and Count - No white card box / No border line) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-6 sm:gap-8">
-            {rentalCategories.slice(0, showAllCategories ? rentalCategories.length : 6).map((cat) => {
-              const catSlug =
-                cat.id === "supercars"
-                  ? "rent-supercars"
-                  : cat.id === "monthly"
-                  ? "rent-monthly"
-                  : cat.id === "luxury"
-                  ? "rent-luxury"
-                  : cat.id === "sports"
-                  ? "rent-sports"
-                  : cat.id === "suv"
-                  ? "rent-suv"
-                  : cat.id === "modified"
-                  ? "rent-modified"
-                  : cat.id === "7-seater"
-                  ? "rent-7-seater"
-                  : cat.id === "economy"
-                  ? "rent-economy-car"
-                  : cat.id === "luxury-van"
-                  ? "luxury-van-rental"
-                  : cat.id === "convertible"
-                  ? "rent-convertible"
-                  : cat.id === "driver"
-                  ? "car-with-driver"
-                  : cat.id === "patrol"
-                  ? "patrol-experts"
-                  : cat.id === "lease"
-                  ? "lease-to-own"
-                  : categoryNameToSlug(cat.title);
+          {/* Categories Grid (Only Car, Yellow Line Accent, Rent Title, and Count - 3 columns on small screens, 6 on desktop) */}
+          <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-6 lg:gap-8">
+            {dynamicCategories.slice(0, showAllCategories ? dynamicCategories.length : 6).map((cat) => {
+              const catSlug = (cat.id && !cat.id.startsWith("cat-")) ? cat.id : categoryNameToSlug(cat.title);
+
+              if (cat.isFlash) {
+                return (
+                  <Link
+                    key={cat.id}
+                    to="/flash-deals"
+                    className="bg-transparent border-0 shadow-none p-1 sm:p-3 text-center group relative flex flex-col items-center justify-between min-h-[110px] sm:min-h-[160px] cursor-pointer"
+                  >
+                    {/* Yellow Diagonal Patti Accent behind the car - Light & Transparent */}
+                    <div className="absolute top-1 sm:top-2 right-1 sm:right-5 w-10 sm:w-16 h-6 sm:h-9 bg-[#FFE600]/30 -skew-x-12 rounded-xs backdrop-blur-xs transition-transform group-hover:scale-110 pointer-events-none" />
+
+                    {/* Flash Sale Red Badge */}
+                    <span className="absolute -top-1 right-1 bg-[#FF0033] text-white text-[7px] sm:text-[8px] font-black uppercase px-1 py-0.5 rounded shadow-sm rotate-6 z-20">
+                      FLASH
+                    </span>
+
+                    {/* Car Image - shifts slightly to left on hover */}
+                    <div className="relative z-10 w-full h-12 sm:h-20 flex items-center justify-center my-1">
+                      <img
+                        src={cat.image || lamboEvoCoupe}
+                        alt={cat.title}
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:-translate-x-2 select-none pointer-events-none"
+                      />
+                    </div>
+
+                    {/* Category Typography: Rent Title & Number of cars */}
+                    <div className="relative z-10 w-full mt-1 sm:mt-2 text-center">
+                      <h3 className="text-[10px] sm:text-[13px] font-black uppercase text-white tracking-tight leading-tight group-hover:text-[#FFE600] transition-colors truncate">
+                        {cat.title}
+                      </h3>
+                      <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{cat.count}</p>
+                    </div>
+                  </Link>
+                );
+              }
 
               return (
                 <Link
                   key={cat.id}
-                  to={cat.isFlash ? "/flash-deals" : "/categories/$categorySlug"}
-                  params={cat.isFlash ? undefined : { categorySlug: catSlug }}
-                  className="bg-transparent border-0 shadow-none p-2 sm:p-3 text-center group relative flex flex-col items-center justify-between min-h-[140px] sm:min-h-[160px] cursor-pointer"
+                  to="/categories/$categorySlug"
+                  params={{ categorySlug: catSlug }}
+                  className="bg-transparent border-0 shadow-none p-1 sm:p-3 text-center group relative flex flex-col items-center justify-between min-h-[110px] sm:min-h-[160px] cursor-pointer"
                 >
                   {/* Yellow Diagonal Patti Accent behind the car - Light & Transparent */}
-                  <div className="absolute top-1 sm:top-2 right-2 sm:right-5 w-14 sm:w-16 h-8 sm:h-9 bg-[#FFE600]/30 -skew-x-12 rounded-xs backdrop-blur-xs transition-transform group-hover:scale-110 pointer-events-none" />
-
-                  {/* Flash Sale Red Badge */}
-                  {cat.isFlash && (
-                    <span className="absolute -top-1 right-1 bg-[#FF0033] text-white text-[8px] font-black uppercase px-1.5 py-0.5 rounded shadow-sm rotate-6 z-20">
-                      FLASH SALE
-                    </span>
-                  )}
+                  <div className="absolute top-1 sm:top-2 right-1 sm:right-5 w-10 sm:w-16 h-6 sm:h-9 bg-[#FFE600]/30 -skew-x-12 rounded-xs backdrop-blur-xs transition-transform group-hover:scale-110 pointer-events-none" />
 
                   {/* Car Image - shifts slightly to left on hover */}
-                  <div className="relative z-10 w-full h-16 sm:h-20 flex items-center justify-center my-1">
+                  <div className="relative z-10 w-full h-12 sm:h-20 flex items-center justify-center my-1">
                     <img
                       src={cat.image || lamboEvoCoupe}
                       alt={cat.title}
                       loading="lazy"
-                      className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:-translate-x-3 select-none pointer-events-none"
+                      className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:-translate-x-2 select-none pointer-events-none"
                     />
                   </div>
 
                   {/* Category Typography: Rent Title & Number of cars */}
-                  <div className="relative z-10 w-full mt-2 text-center">
-                    <h3 className="text-xs sm:text-[13px] font-black uppercase text-white tracking-tight leading-tight group-hover:text-[#FFE600] transition-colors">
+                  <div className="relative z-10 w-full mt-1 sm:mt-2 text-center">
+                    <h3 className="text-[10px] sm:text-[13px] font-black uppercase text-white tracking-tight leading-tight group-hover:text-[#FFE600] transition-colors truncate">
                       {cat.title}
                     </h3>
-                    <p className="text-[11px] text-neutral-400 font-semibold mt-0.5">{cat.count}</p>
+                    <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{cat.count}</p>
                   </div>
                 </Link>
               );
@@ -2790,146 +2187,149 @@ function CarShowcasePage() {
         - Countdown Timer Bar with Live Clock
         - No unnecessary icons
       */}
-      <section
-        id="flash-sale"
-        className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-4 sm:px-8 lg:px-12 relative z-20"
-      >
-        <div className="w-full max-w-[1720px] mx-auto">
-          {/* Centered Header, right side content removed */}
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FF0033] block mb-1">
-              LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight uppercase">
-              SUPERCAR FLASH SALE
-            </h2>
-          </div>
+      {homeFlashCars.length > 0 && (
+        <section
+          id="flash-sale"
+          className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-4 sm:px-8 lg:px-12 relative z-20"
+        >
+          <div className="w-full max-w-[1720px] mx-auto">
+            {/* Centered Header */}
+            <div className="text-center max-w-3xl mx-auto mb-10">
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FF0033] block mb-1">
+                LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF
+              </span>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight uppercase">
+                SUPERCAR FLASH SALE
+              </h2>
+            </div>
 
-          {/* 4 Flash Sale Cards - Sleek Dark Titanium Aesthetics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {flashSaleItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => navigate({ to: "/cars/$carId", params: { carId: item.id } })}
-                className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
-              >
-                {/* Full-card light shine sweeping from left to right */}
-                <div className="flash-card-full-shine" aria-hidden="true" />
+            {/* Flash Sale Cards from Database - Sleek Dark Titanium Aesthetics */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {homeFlashCars.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => navigate({ to: "/cars/$carId", params: { carId: item.id } })}
+                  className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
+                >
+                  {/* Full-card light shine sweeping from left to right */}
+                  <div className="flash-card-full-shine" aria-hidden="true" />
 
-                {/* Countdown Timer Bar with Real-Time Live Clock */}
-                <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
-                  <span>FLASH SALE</span>
-                  <span className="font-mono tracking-widest text-[11px] font-bold text-white">
-                    {formatFlashTimer(flashSaleSeconds[item.id] ?? 7200)}
-                  </span>
-                </div>
-
-                {/* Car Preview Container with clean, crisp car (no white halo on car itself) */}
-                <div className="relative w-full h-44 sm:h-48 bg-[#0b0c10] p-3 flex items-center justify-center overflow-hidden select-none rounded-none border-0 border-none">
-                  {/* Discount Badge */}
-                  <div className="absolute top-2.5 left-3 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-xs z-10">
-                    {item.discount}
-                  </div>
-
-                  {/* Call Now Button with only Phone Icon at top right side corner (with gentle blink) */}
-                  <a
-                    href="tel:0000000000"
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute top-2.5 right-3 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
-                    title="Call Now"
-                  >
-                    <Phone className="w-3.5 h-3.5 fill-white" />
-                  </a>
-
-                  {/* Car Image: Scales slightly on hover, completely sharp, clean & natural */}
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    loading="lazy"
-                    draggable={false}
-                    className="max-h-32 object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
-                  />
-                </div>
-
-                {/* Card Body */}
-                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
-                      {item.category}
+                  {/* Countdown Timer Bar with Real-Time Live Clock */}
+                  <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
+                    <span>FLASH SALE</span>
+                    <span className="font-mono tracking-widest text-[11px] font-bold text-white">
+                      {formatFlashTimer(flashSaleSeconds[item.id] ?? 7200)}
                     </span>
-                    <h3 className="text-base font-black text-white leading-snug mt-0.5">
-                      {item.name}
-                    </h3>
                   </div>
 
-                  {/* Price Row (Formatted with active currency) */}
-                  <div className="space-y-1 pt-1">
-                    {/* Daily Rate */}
-                    <div className="flex items-baseline justify-between">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-white leading-none">
-                          {formatPrice(item.dailyRate)}
-                        </span>
-                        <span className="text-xs font-semibold text-neutral-400">/ Day</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <span className="text-neutral-500 line-through">
-                          {formatPrice(item.originalDailyRate)}
-                        </span>
-                        <span className="font-bold text-red-500">{item.discount}</span>
-                      </div>
+                  {/* Car Preview Container */}
+                  <div className="relative w-full h-44 sm:h-48 bg-[#0b0c10] p-3 flex items-center justify-center overflow-hidden select-none rounded-none border-0 border-none">
+                    {/* Discount Badge */}
+                    <div className="absolute top-2.5 left-3 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-xs z-10">
+                      {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
 
-                    {/* Monthly Rate */}
-                    <div className="flex items-baseline justify-between text-xs text-neutral-300 font-semibold">
-                      <span>Monthly Deal</span>
-                      <span className="text-white font-black">{formatPrice(item.monthlyRate)}</span>
-                    </div>
-                  </div>
-
-                  {/* Free Delivery & Insurance Included - No border line */}
-                  <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-2 border-0 border-none">
-                    <span className="flex items-center gap-1 text-emerald-400">
-                      Free Delivery
-                    </span>
-                    <span className="flex items-center gap-1 text-emerald-400">
-                      Insurance Included
-                    </span>
-                  </div>
-                  {/* Action Buttons: WhatsApp & Claim Deal (sharp corners, Call Us moved to top-right phone icon) */}
-                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    {/* Call Now Button with Phone Icon */}
                     <a
-                      href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Sale%20deal%20for%20${encodeURIComponent(item.name)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-[#075E54] text-white py-2 px-1 rounded-none border-0 border-none text-[11px] font-bold transition-colors cursor-pointer text-center"
+                      href="tel:0000000000"
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute top-2.5 right-3 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      title="Call Now"
                     >
-                      <svg
-                        viewBox="0 0 32 32"
-                        className="w-3.5 h-3.5 fill-white shrink-0"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-                      </svg>
-                      <span>WhatsApp</span>
+                      <Phone className="w-3.5 h-3.5 fill-white" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate({ to: "/cars/$carId", params: { carId: item.id } });
-                      }}
-                      className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-2 px-1 rounded-none border-0 border-none text-[11px] font-black transition-colors cursor-pointer text-center"
-                    >
-                      Claim Deal
-                    </button>
+
+                    {/* Car Image */}
+                    <img
+                      src={item.images?.[0] || luxoraLogoWhite}
+                      alt={item.name}
+                      loading="lazy"
+                      draggable={false}
+                      className="max-h-32 object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                    />
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
+                    <div>
+                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                        {item.category}
+                      </span>
+                      <h3 className="text-base font-black text-white leading-snug mt-0.5">
+                        {item.name}
+                      </h3>
+                    </div>
+
+                    {/* Price Row (Formatted with active currency) */}
+                    <div className="space-y-1 pt-1">
+                      {/* Daily Rate */}
+                      <div className="flex items-baseline justify-between">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-xl font-black text-white leading-none">
+                            {formatPrice(item.dailyRate)}
+                          </span>
+                          <span className="text-xs font-semibold text-neutral-400">/ Day</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <span className="text-neutral-500 line-through">
+                            {formatPrice(item.originalDailyRate)}
+                          </span>
+                          <span className="font-bold text-red-500">{item.flashSaleBadge || item.dailyDiscount}</span>
+                        </div>
+                      </div>
+
+                      {/* Monthly Rate */}
+                      <div className="flex items-baseline justify-between text-xs text-neutral-300 font-semibold">
+                        <span>Monthly Deal</span>
+                        <span className="text-white font-black">{formatPrice(item.monthlyRate)}</span>
+                      </div>
+                    </div>
+
+                    {/* Free Delivery & Insurance Included */}
+                    <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-2 border-0 border-none">
+                      <span className="flex items-center gap-1 text-emerald-400">
+                        Free Delivery
+                      </span>
+                      <span className="flex items-center gap-1 text-emerald-400">
+                        Insurance Included
+                      </span>
+                    </div>
+
+                    {/* Action Buttons: WhatsApp & Claim Deal */}
+                    <div className="grid grid-cols-2 gap-2 pt-2">
+                      <a
+                        href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Sale%20deal%20for%20${encodeURIComponent(item.name)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-[#075E54] text-white py-2 px-1 rounded-none border-0 border-none text-[11px] font-bold transition-colors cursor-pointer text-center"
+                      >
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="w-3.5 h-3.5 fill-white shrink-0"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                        </svg>
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate({ to: "/cars/$carId", params: { carId: item.id } });
+                        }}
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-2 px-1 rounded-none border-0 border-none text-[11px] font-black transition-colors cursor-pointer text-center"
+                      >
+                        Claim Deal
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       {/* 
         Fleet / Product Card Section (Image 2):
         - 4 Columns of luxury cards.
@@ -2953,7 +2353,7 @@ function CarShowcasePage() {
 
           {/* Product Cards Grid: 4 in a row, showing 4 initially, view more reveals the rest */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {porscheProductCards
+            {dynamicCars
               .filter((card) => card.featuredOnHome !== false)
               .slice(0, visibleBestRentedCount)
               .map((card) => {
@@ -3155,24 +2555,24 @@ function CarShowcasePage() {
         </div>
 
           {/* View More / Show Less Button for "OUR BEST RENTED" */}
-          {porscheProductCards.filter((card) => card.featuredOnHome !== false).length > 4 && (
+          {dynamicCars.filter((card) => card.featuredOnHome !== false).length > 4 && (
             <div className="text-center mt-12">
               <button
                 type="button"
                 onClick={() =>
                   setVisibleBestRentedCount((prev) =>
-                    prev >= porscheProductCards.filter((c) => c.featuredOnHome !== false).length
+                    prev >= dynamicCars.filter((c) => c.featuredOnHome !== false).length
                       ? 4
-                      : porscheProductCards.filter((c) => c.featuredOnHome !== false).length
+                      : dynamicCars.filter((c) => c.featuredOnHome !== false).length
                   )
                 }
                 className="inline-flex items-center justify-center gap-2.5 bg-[#FFE600] hover:bg-yellow-400 text-black font-black uppercase text-xs sm:text-sm tracking-wider px-8 py-3.5 rounded-none shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <span>
                   {visibleBestRentedCount >=
-                    porscheProductCards.filter((c) => c.featuredOnHome !== false).length
+                  dynamicCars.filter((c) => c.featuredOnHome !== false).length
                     ? "SHOW LESS FLEET"
-                    : `VIEW MORE CARS (${porscheProductCards.filter((c) => c.featuredOnHome !== false).length} TOTAL)`}
+                    : `VIEW MORE CARS (${dynamicCars.filter((c) => c.featuredOnHome !== false).length} TOTAL)`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>

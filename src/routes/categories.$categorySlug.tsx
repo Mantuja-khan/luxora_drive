@@ -1,3 +1,5 @@
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
@@ -22,11 +24,16 @@ import {
 import {
   getCarsForCategory,
   getCategoryBySlug,
+  getAllCategories,
   ALL_CATEGORIES,
   categoryNameToSlug,
   allCarBrands,
   type ProductCar,
+  type CategoryInfo,
+  docToProductCar,
 } from "@/data/cars";
+import { getCarsServerFn, getCategoriesServerFn } from "@/lib/cars-api";
+import supercarsImg from "@/assets/supercars.webp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
 export const Route = createFileRoute("/categories/$categorySlug")({
@@ -110,8 +117,9 @@ function CategoryDetailPage() {
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
 
   // Category Info & Cars
-  const category = useMemo(() => getCategoryBySlug(categorySlug), [categorySlug]);
-  const cars = useMemo(() => getCarsForCategory(categorySlug), [categorySlug]);
+  const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getAllCategories());
+  const [category, setCategory] = useState<CategoryInfo>(() => getCategoryBySlug(categorySlug));
+  const [cars, setCars] = useState<ProductCar[]>(() => getCarsForCategory(categorySlug));
 
   const currentCurrencyConfig = useMemo(
     () => currencies.find((c) => c.code === selectedCurrency) || currencies[0],
@@ -145,365 +153,123 @@ function CategoryDetailPage() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Synchronous initial update
+    const initialCat = getCategoryBySlug(categorySlug);
+    setCategory(initialCat);
+    setCars(getCarsForCategory(categorySlug));
+
+    // Live sync categories from server
+    getCategoriesServerFn()
+      .then((serverCats) => {
+        if (serverCats && serverCats.length > 0) {
+          const mapped: CategoryInfo[] = serverCats.map((c: any) => ({
+            slug: c.slug || categoryNameToSlug(c.name),
+            name: c.name,
+            headline: c.headline || `${c.name} in Dubai`,
+            description: c.description || `Browse our exclusive collection of ${c.name.toLowerCase()} in Dubai.`,
+            heroTag: c.heroTag || "EXCLUSIVE LUXURY FLEET",
+            topCtaImage: c.topCtaImage || c.image || supercarsImg,
+            image: c.image || c.topCtaImage || supercarsImg,
+            carsCount: c.carsCount
+          }));
+          setCategoriesList(mapped);
+          try { localStorage.setItem("luxora_admin_categories", JSON.stringify(serverCats)); } catch {}
+
+          const norm = (categorySlug || "").toLowerCase().trim();
+          const found = mapped.find((c) => {
+            const s = (c.slug || "").toLowerCase().trim();
+            const nSlug = categoryNameToSlug(c.name || "");
+            const n = (c.name || "").toLowerCase().trim();
+            return (
+              s === norm ||
+              nSlug === norm ||
+              s === `rent-${norm}` ||
+              norm === s.replace(/^rent-/, "") ||
+              n === norm.replace(/-/g, " ") ||
+              norm.replace(/-/g, " ") === n ||
+              s.includes(norm) ||
+              norm.includes(s)
+            );
+          });
+          if (found) {
+            setCategory(found);
+          }
+        }
+      })
+      .catch(() => {});
+
+    // Live sync cars from server
+    getCarsServerFn()
+      .then((serverCars) => {
+        if (serverCars && serverCars.length > 0) {
+          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
+          const norm = (categorySlug || "").toLowerCase().trim();
+          const activeName = (initialCat?.name || norm).toLowerCase().trim();
+          const activeSlug = (initialCat?.slug || norm).toLowerCase().trim();
+
+          const matched = serverCars
+            .filter((c) => {
+              const cat = (c.category || "").toLowerCase().trim();
+              const catSlug = categoryNameToSlug(cat);
+              return (
+                cat === norm ||
+                catSlug === norm ||
+                cat === activeName ||
+                catSlug === activeSlug ||
+                norm === catSlug.replace(/^rent-/, "") ||
+                catSlug === `rent-${norm}` ||
+                norm.includes(catSlug) ||
+                catSlug.includes(norm) ||
+                cat.includes(norm.replace(/-/g, " ")) ||
+                norm.replace(/-/g, " ").includes(cat) ||
+                cat.includes(activeName) ||
+                activeName.includes(cat)
+              );
+            })
+            .map(docToProductCar);
+
+          setCars(matched);
+        } else {
+          setCars([]);
+        }
+      })
+      .catch(() => {});
   }, [categorySlug]);
+
+  // Display top CTA image provided by admin panel if available, otherwise fallback to supercarsImg
+  const topBannerImage = useMemo(() => {
+    if (category.topCtaImage && category.topCtaImage.trim().length > 0 && category.topCtaImage !== "none") {
+      return category.topCtaImage;
+    }
+    if (category.image && category.image.trim().length > 0 && category.image !== "none") {
+      return category.image;
+    }
+    return supercarsImg;
+  }, [category.topCtaImage, category.image]);
 
   return (
     <div className="min-h-screen bg-[#07080b] text-white select-none overflow-x-hidden antialiased">
+      <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
+
       {/* =========================================================================
-          GLOBAL NAVBAR: AUTHENTIC BLACK THEME
+          TOP CTA SECTION (FULL WIDTH BANNER - EXACT START BELOW NAVBAR - IMAGE ONLY)
           ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-3.5 sm:py-4 flex items-center justify-between bg-[#0a0c14] text-white border-b border-neutral-800 shadow-xl">
-        {/* Brand Logo */}
-        <Link
-          to="/"
-          className="flex items-center cursor-pointer group shrink-0 transition-opacity duration-300"
-          aria-label="Luxora Drive Home"
-        >
+      <section className="w-full bg-[#07080b] border-b border-neutral-800 p-0 m-0 overflow-hidden">
+        <div className="w-full overflow-hidden relative bg-[#07080b]">
           <img
-            src={luxoraLogoWhite}
-            alt="Luxora Drive"
-            className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105"
+            src={topBannerImage}
+            alt={`${category.name} Top CTA`}
+            className="w-full h-auto max-h-[560px] object-cover object-center block"
           />
-        </Link>
-
-        {/* Full Desktop Navigation */}
-        <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-semibold tracking-wider text-neutral-300">
-          <Link to="/" className="uppercase hover:text-[#FFE600] transition-colors cursor-pointer">
-            HOME
-          </Link>
-
-          {/* All Brands Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-            onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsBrandsDropdownOpen((prev) => !prev)}
-              className="uppercase hover:text-[#FFE600] transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>ALL BRANDS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isBrandsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isBrandsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[640px] sm:w-[760px] bg-[#0f1118] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto rounded-none"
-                onMouseEnter={() => setIsBrandsDropdownOpen(true)}
-                onMouseLeave={() => setIsBrandsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
-                  {allCarBrands.map((brand) => (
-                    <Link
-                      key={brand.id}
-                      to="/"
-                      onClick={() => setIsBrandsDropdownOpen(false)}
-                      className="group flex flex-col py-1.5 px-2 hover:bg-[#1a1d2b] transition-colors border-b border-neutral-800 cursor-pointer rounded-none"
-                    >
-                      <span className="font-semibold text-xs sm:text-[13px] text-white group-hover:text-[#FFE600] transition-colors tracking-tight">
-                        {brand.name}
-                      </span>
-                      <span className="text-[10px] text-neutral-400 font-normal">
-                        {brand.count}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Link
-            to="/flash-deals"
-            className="uppercase font-bold text-[#FFE600] hover:text-white transition-colors cursor-pointer"
-          >
-            FLASH DEALS
-          </Link>
-
-          {/* Categories Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-            onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsCategoriesDropdownOpen((prev) => !prev)}
-              className="uppercase text-[#FFE600] font-bold transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>CATEGORIES</span>
-              <ChevronDown
-                className={`w-3 h-3 text-[#FFE600] transition-transform duration-200 ${
-                  isCategoriesDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isCategoriesDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[480px] sm:w-[540px] bg-[#0f1118] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsCategoriesDropdownOpen(true)}
-                onMouseLeave={() => setIsCategoriesDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {categoryDropdownCol1.map((name, idx) => {
-                      const slug = categoryNameToSlug(name);
-                      return (
-                        <Link
-                          key={name}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: slug }}
-                          onClick={() => setIsCategoriesDropdownOpen(false)}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                            idx < categoryDropdownCol1.length - 1 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-[#FFE600] group-hover:text-white transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-medium text-xs sm:text-[13px] tracking-tight">
-                            {name}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-col">
-                    {categoryDropdownCol2.map((name, idx) => {
-                      const slug = categoryNameToSlug(name);
-                      return (
-                        <Link
-                          key={name}
-                          to="/categories/$categorySlug"
-                          params={{ categorySlug: slug }}
-                          onClick={() => setIsCategoriesDropdownOpen(false)}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                            idx < categoryDropdownCol2.length - 1 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-[#FFE600] group-hover:text-white transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-medium text-xs sm:text-[13px] tracking-tight">
-                            {name}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Locations Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-            onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setIsLocationsDropdownOpen((prev) => !prev)}
-              className="uppercase font-normal text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer flex items-center gap-1 py-1"
-            >
-              <span>LOCATIONS</span>
-              <ChevronDown
-                className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                  isLocationsDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isLocationsDropdownOpen && (
-              <div
-                className="absolute left-0 top-full mt-0 w-[440px] sm:w-[480px] bg-[#0f1118] shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseEnter={() => setIsLocationsDropdownOpen(true)}
-                onMouseLeave={() => setIsLocationsDropdownOpen(false)}
-              >
-                <div className="grid grid-cols-2 gap-x-8">
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(0, 6).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-[#FFE600] group-hover:text-white transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                      <Link
-                        key={loc.id}
-                        to="/"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer rounded-none ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-[#FFE600] group-hover:text-white transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <a href="/#services" className="uppercase font-normal text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer">
-            SERVICES
-          </a>
-          <a href="/#blogs" className="uppercase font-normal text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer">
-            BLOGS
-          </a>
-          <a
-            href="tel:0000000000"
-            className="uppercase font-bold text-[#FFE600] hover:text-white transition-colors cursor-pointer"
-          >
-            CONTACT US
-          </a>
-        </nav>
-
-        {/* Right Action: Currency + Phone + WhatsApp */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Currency Switcher Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 bg-[#12141e] hover:bg-[#1a1d2b] text-white text-xs font-normal uppercase px-3 py-1.5 border border-neutral-800 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 rounded-none"
-            >
-              <span>{currentCurrencyConfig.flag}</span>
-              <span>{currentCurrencyConfig.code}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${
-                  isCurrencyDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isCurrencyDropdownOpen && (
-              <div
-                className="absolute right-0 top-full mt-0 w-44 bg-[#0f1118] shadow-2xl border border-neutral-800 py-1.5 z-50 animate-in fade-in duration-100 rounded-none"
-                onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
-              >
-                <div className="px-3 py-1 text-[10px] font-normal text-neutral-400 uppercase tracking-wider border-b border-neutral-800">
-                  Select Currency
-                </div>
-                {currencies.map((curr) => (
-                  <button
-                    key={curr.code}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCurrency(curr.code);
-                      setIsCurrencyDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-xs font-normal text-left hover:bg-[#1a1d2b] cursor-pointer transition-colors uppercase rounded-none ${
-                      selectedCurrency === curr.code
-                        ? "text-[#FFE600] bg-[#161824] font-bold"
-                        : "text-neutral-300"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span>{curr.flag}</span>
-                      <span>{curr.label}</span>
-                    </span>
-                    {selectedCurrency === curr.code && (
-                      <Check className="w-3.5 h-3.5 text-[#FFE600] stroke-[3]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* WhatsApp Direct Header Link */}
-          <a
-            href="https://wa.me/?text=Hi%20Luxora%20Drive%2C%20I%20am%20interested%20in%20renting%20a%20luxury%20car"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden sm:flex items-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white px-3.5 py-1.5 rounded-none font-bold text-xs transition-transform hover:scale-105 active:scale-95 shadow-md"
-          >
-            <svg
-              viewBox="0 0 32 32"
-              className="w-4 h-4 fill-white shrink-0"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-            </svg>
-            <span>WhatsApp</span>
-          </a>
-
-          {/* Mobile Menu Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="xl:hidden p-2 rounded-none bg-[#12141e] text-neutral-300 hover:text-white border border-neutral-800"
-            aria-label="Toggle navigation menu"
-          >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
         </div>
-      </header>
-
-      {/* Mobile Menu Dropdown */}
-      {isMobileMenuOpen && (
-        <div className="xl:hidden bg-[#0a0c14] border-b border-neutral-800 px-4 py-4 space-y-4">
-          <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
-            <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-[#12141e] border border-neutral-800 text-white">
-              HOME
-            </Link>
-            <Link to="/flash-deals" onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-[#12141e] border border-neutral-800 text-[#FFE600]">
-              FLASH DEALS
-            </Link>
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-2">Popular Categories</div>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
-              {ALL_CATEGORIES.slice(0, 10).map((cat) => (
-                <Link
-                  key={cat.slug}
-                  to="/categories/$categorySlug"
-                  params={{ categorySlug: cat.slug }}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`p-2 border text-neutral-300 hover:text-white rounded-none ${
-                    cat.slug === categorySlug ? "bg-[#FFE600]/15 border-[#FFE600] font-bold text-[#FFE600]" : "bg-[#12141e] border-neutral-800"
-                  }`}
-                >
-                  {cat.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      </section>
 
       {/* =========================================================================
-          CATEGORY HERO BANNER
+          CATEGORY TOP NAVIGATION & BREADCRUMBS
           ========================================================================= */}
-      <section className="w-full bg-gradient-to-b from-[#12141e] via-[#0d0f17] to-[#07080b] border-b border-neutral-800 pt-6 pb-10 sm:pb-12 px-4 sm:px-8 lg:px-12 relative overflow-hidden">
-        <div className="w-full max-w-[1720px] mx-auto space-y-4">
+      <section className="w-full bg-[#0d0f17] border-b border-neutral-800 py-3.5 px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[1720px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Breadcrumb Navigation */}
           <nav className="flex items-center gap-2 text-xs text-neutral-400 flex-wrap">
             <Link to="/" className="hover:text-[#FFE600] transition-colors">
@@ -515,38 +281,10 @@ function CategoryDetailPage() {
             <span className="text-[#FFE600] font-bold">{category.name}</span>
           </nav>
 
-          {/* Category Header Info */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pt-2">
-            <div className="max-w-3xl space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600] block">
-                {category.heroTag}
-              </span>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
-                {category.name} <span className="text-[#FFE600]">IN DUBAI</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-neutral-400 font-normal leading-relaxed max-w-2xl">
-                {category.description}
-              </p>
-            </div>
-
-            {/* Quick Stats Pill */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="px-4 py-2.5 bg-[#0f1118] border border-neutral-800 shadow-md flex items-center gap-3">
-                <Car className="w-5 h-5 text-[#FFE600]" />
-                <div>
-                  <span className="text-xs font-black text-white block leading-tight">
-                    {cars.length} LUXURY MODELS
-                  </span>
-                  <span className="text-[10px] text-neutral-400 font-medium">Available for Instant Booking</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Quick Category Switcher Tabs */}
-          <div className="pt-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {ALL_CATEGORIES.slice(0, 10).map((tab) => {
-              const isActive = tab.slug === categorySlug;
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {categoriesList.map((tab) => {
+              const isActive = tab.slug === categorySlug || tab.slug === category.slug;
               return (
                 <Link
                   key={tab.slug}
@@ -555,7 +293,7 @@ function CategoryDetailPage() {
                   className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider shrink-0 transition-all rounded-none border ${
                     isActive
                       ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md"
-                      : "bg-[#0f1118] text-neutral-300 hover:text-white hover:bg-[#161824] border-neutral-800"
+                      : "bg-[#12141e] text-neutral-300 hover:text-white hover:bg-[#161824] border-neutral-800"
                   }`}
                 >
                   {tab.name}
@@ -582,10 +320,11 @@ function CategoryDetailPage() {
             </span>
           </div>
 
-          {/* 4-Columns Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {/* 4-Columns Grid or Luxury Empty State */}
+          {cars.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {cars.map((card) => {
-              const isFlash = Boolean(card.isFlashSale || card.hasFlashTimer);
+              const isFlash = Boolean(card.flashSale?.active || (card as any).isFlashSale);
               const cardImageIndex = cardImageIndices[card.id] || 0;
               const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
 
@@ -800,6 +539,33 @@ function CategoryDetailPage() {
               );
             })}
           </div>
+        ) : (
+          <div className="text-center py-16 px-4 bg-[#0f1118] border border-neutral-800 space-y-4">
+            <Car className="w-12 h-12 text-[#FFE600] mx-auto opacity-75" />
+            <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-wider font-cinzel">
+              No Vehicles Available in {category.name} Yet
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto">
+              Our luxury collection for this category is currently being updated. Contact our 24/7 concierge for custom reservations or explore our other premier categories.
+            </p>
+            <div className="pt-2 flex flex-wrap justify-center gap-3">
+              <Link
+                to="/"
+                className="px-6 py-2.5 bg-[#FFE600] text-black font-black text-xs uppercase tracking-wider hover:bg-yellow-300 transition-colors"
+              >
+                Browse All Fleet Vehicles
+              </Link>
+              <a
+                href="https://wa.me/?text=Hi%2C%20I%20am%20inquiring%20about%20vehicles%20in%20your%20fleet"
+                target="_blank"
+                rel="noreferrer"
+                className="px-6 py-2.5 bg-[#1E7E34] text-white font-black text-xs uppercase tracking-wider hover:bg-[#186429] transition-colors"
+              >
+                Contact Concierge on WhatsApp
+              </a>
+            </div>
+          </div>
+        )}
         </div>
       </section>
 
@@ -927,66 +693,8 @@ function CategoryDetailPage() {
         </div>
       </section>
 
-      {/* =========================================================================
-          FOOTER
-          ========================================================================= */}
-      <footer className="w-full bg-[#0a0d14] text-white border-t border-neutral-800 py-12 px-4 sm:px-8 lg:px-12">
-        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div className="space-y-3">
-            <img src={luxoraLogoWhite} alt="Luxora Drive" className="h-8 w-auto object-contain" />
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              Dubai's premier luxury car rental service. Offering high-performance supercars, executive SUVs, and bespoke chauffeur services.
-            </p>
-          </div>
+      <SiteFooter />
 
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-white block mb-3 font-cinzel">
-              Featured Categories
-            </span>
-            <div className="flex flex-col space-y-1.5 text-xs text-neutral-400">
-              {ALL_CATEGORIES.slice(0, 6).map((c) => (
-                <Link
-                  key={c.slug}
-                  to="/categories/$categorySlug"
-                  params={{ categorySlug: c.slug }}
-                  className="hover:text-[#E89B5B] transition-colors"
-                >
-                  {c.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-white block mb-3 font-cinzel">
-              Popular Locations
-            </span>
-            <div className="flex flex-col space-y-1.5 text-xs text-neutral-400">
-              {dubaiLocations.slice(0, 6).map((loc) => (
-                <span key={loc.id} className="hover:text-white transition-colors cursor-pointer">
-                  {loc.name}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-white block mb-3 font-cinzel">
-              Contact & Support
-            </span>
-            <div className="space-y-2 text-xs text-neutral-400">
-              <p>Downtown Dubai, Sheikh Zayed Road, UAE</p>
-              <p className="text-[#E89B5B] font-mono font-bold">24/7 Hotline: 0000000000</p>
-              <p>Email: vip@luxoradrive.com</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="w-full max-w-[1720px] mx-auto mt-8 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-neutral-500">
-          <span>© {new Date().getFullYear()} Luxora Drive UAE. All Rights Reserved.</span>
-          <span className="text-neutral-400">Luxury Supercar & SUV Rental Dubai</span>
-        </div>
-      </footer>
     </div>
   );
 }

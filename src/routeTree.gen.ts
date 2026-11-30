@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as FlashDealsRouteImport } from './routes/flash-deals'
+import { Route as BrandsBrandSlugRouteImport } from './routes/brands.$brandSlug'
 import { Route as CarsCarIdRouteImport } from './routes/cars.$carId'
 import { Route as CategoriesCategorySlugRouteImport } from './routes/categories.$categorySlug'
 
@@ -30,6 +31,11 @@ const FlashDealsRoute = FlashDealsRouteImport.update({
   path: '/flash-deals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrandsBrandSlugRoute = BrandsBrandSlugRouteImport.update({
+  id: '/brands/$brandSlug',
+  path: '/brands/$brandSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CarsCarIdRoute = CarsCarIdRouteImport.update({
   id: '/cars/$carId',
   path: '/cars/$carId',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/flash-deals': typeof FlashDealsRoute
+  '/brands/$brandSlug': typeof BrandsBrandSlugRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/categories/$categorySlug': typeof CategoriesCategorySlugRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/flash-deals': typeof FlashDealsRoute
+  '/brands/$brandSlug': typeof BrandsBrandSlugRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/categories/$categorySlug': typeof CategoriesCategorySlugRoute
 }
@@ -60,6 +68,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/flash-deals': typeof FlashDealsRoute
+  '/brands/$brandSlug': typeof BrandsBrandSlugRoute
   '/cars/$carId': typeof CarsCarIdRoute
   '/categories/$categorySlug': typeof CategoriesCategorySlugRoute
 }
@@ -69,6 +78,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/flash-deals'
+    | '/brands/$brandSlug'
     | '/cars/$carId'
     | '/categories/$categorySlug'
   fileRoutesByTo: FileRoutesByTo
@@ -76,6 +86,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/flash-deals'
+    | '/brands/$brandSlug'
     | '/cars/$carId'
     | '/categories/$categorySlug'
   id:
@@ -83,6 +94,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/flash-deals'
+    | '/brands/$brandSlug'
     | '/cars/$carId'
     | '/categories/$categorySlug'
   fileRoutesById: FileRoutesById
@@ -91,6 +103,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   FlashDealsRoute: typeof FlashDealsRoute
+  BrandsBrandSlugRoute: typeof BrandsBrandSlugRoute
   CarsCarIdRoute: typeof CarsCarIdRoute
   CategoriesCategorySlugRoute: typeof CategoriesCategorySlugRoute
 }
@@ -118,6 +131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FlashDealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brands/$brandSlug': {
+      id: '/brands/$brandSlug'
+      path: '/brands/$brandSlug'
+      fullPath: '/brands/$brandSlug'
+      preLoaderRoute: typeof BrandsBrandSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cars/$carId': {
       id: '/cars/$carId'
       path: '/cars/$carId'
@@ -139,6 +159,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   FlashDealsRoute: FlashDealsRoute,
+  BrandsBrandSlugRoute: BrandsBrandSlugRoute,
   CarsCarIdRoute: CarsCarIdRoute,
   CategoriesCategorySlugRoute: CategoriesCategorySlugRoute,
 }

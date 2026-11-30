@@ -32,7 +32,9 @@ import {
   EyeOff,
   Flame,
   Check,
-  Upload
+  Upload,
+  Globe,
+  Compass
 } from "lucide-react";
 import {
   getCarsServerFn,
@@ -41,59 +43,29 @@ import {
   deleteCarServerFn,
   toggleFeaturedHomeServerFn,
   toggleFlashSaleServerFn,
-  loginAdminServerFn
+  loginAdminServerFn,
+  getCategoriesServerFn,
+  createCategoryServerFn,
+  updateCategoryServerFn,
+  deleteCategoryServerFn,
+  getBrandsServerFn,
+  createBrandServerFn,
+  updateBrandServerFn,
+  deleteBrandServerFn
 } from "../lib/cars-api";
-import { type CarDocument, INITIAL_FLEET } from "../types/car";
+import {
+  type CarDocument,
+  type CategoryDocument,
+  type BrandDocument,
+  INITIAL_FLEET,
+  INITIAL_CATEGORIES,
+  INITIAL_BRANDS
+} from "../types/car";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardPage,
 });
-
-// Supported Brands
-const BRAND_OPTIONS = [
-  "Porsche",
-  "Lamborghini",
-  "Ferrari",
-  "Rolls Royce",
-  "Bentley",
-  "Mercedes",
-  "BMW",
-  "Audi",
-  "McLaren",
-  "Range Rover",
-  "Maserati",
-  "Aston Martin",
-  "Corvette",
-  "Bugatti",
-  "Tesla",
-  "Nissan",
-  "Chevrolet",
-  "Ford",
-  "Dodge",
-  "Mini Cooper",
-  "Infiniti",
-  "Chrysler",
-  "Jeep",
-  "Jaguar",
-  "GMC",
-  "Kia",
-  "Toyota",
-  "Lincoln",
-  "Citroen",
-  "Brabus"
-];
-
-// Supported Categories
-const CATEGORY_OPTIONS = [
-  "Rent Supercars",
-  "Rent Luxury Cars",
-  "Rent Sports Cars",
-  "Rent SUV Cars",
-  "Rent Convertible",
-  "Rent Economy Cars",
-  "Rent Chauffeur Cars"
-];
 
 // Supported Dubai Locations
 const LOCATION_OPTIONS = [
@@ -107,35 +79,47 @@ const LOCATION_OPTIONS = [
   "Deira & Old Dubai"
 ];
 
-// Sample Preset Images for Quick Selection
+// Presets for Car Images & Category Showcase Images
 const PRESET_CAR_IMAGES = [
   {
-    name: "Porsche 911 GT3 RS",
-    url: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80"
+    name: "Supercars Banner (Local)",
+    url: "/supercars.webp"
   },
   {
     name: "Lamborghini Huracán STO",
     url: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1200&q=80"
   },
   {
+    name: "Porsche 911 GT3 RS",
+    url: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
     name: "Ferrari F8 Tributo",
     url: "https://images.unsplash.com/photo-1592198084033-aade902d1aae?auto=format&fit=crop&w=1200&q=80"
   },
   {
-    name: "Rolls-Royce Cullinan",
-    url: "https://images.unsplash.com/photo-1631295868223-63265b40d9e4?auto=format&fit=crop&w=1200&q=80"
+    name: "Mercedes-AMG G63 Brabus",
+    url: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=1200&q=80"
   },
   {
-    name: "Mercedes-AMG G63",
-    url: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=1200&q=80"
+    name: "Rolls-Royce Cullinan",
+    url: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80"
   },
   {
     name: "McLaren 720S",
     url: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    name: "Range Rover Defender",
+    url: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    name: "Nissan Patrol VIP",
+    url: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80"
   }
 ];
 
-interface FormState {
+interface CarFormState {
   id?: string;
   name: string;
   brand: string;
@@ -157,50 +141,138 @@ interface FormState {
     gear: string;
     weight: string;
   };
+  customSpecs: { label: string; value: string }[];
   features: string[];
   newFeatureInput: string;
+  featureGroups: { heading: string; points: string[]; newPointInput?: string }[];
   flashSale: {
     active: boolean;
     discountPercent: number;
     dealPrice: number;
     badgeText: string;
   };
-  featuredOnHome: boolean; // Flag to show on home page
+  featuredOnHome: boolean;
 }
 
-const emptyFormState: FormState = {
-  name: "",
-  brand: "Porsche",
-  category: "Rent Supercars",
-  location: "Dubai Marina",
-  dailyRate: 1500,
-  originalDailyRate: 1900,
-  weeklyRate: 9000,
-  monthlyRate: 30000,
-  originalMonthlyRate: 42000,
-  images: ["https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80"],
-  newImageUrl: "",
-  description: "Exquisite performance engineering with unmatched presence on Dubai roads.",
-  specs: {
-    engine: "4.0L V8 Twin-Turbo",
-    power: "650 PS / 641 HP",
-    speed: "330 km/h",
-    accel: "0-100 km/h in 3.1s",
-    gear: "8-Speed Dual-Clutch",
-    weight: "1,490 kg"
+const DEFAULT_ADMIN_FEATURE_GROUPS = [
+  {
+    heading: "Technology",
+    points: [
+      "Android Auto",
+      "Apple CarPlay",
+      "Bluetooth Connectivity",
+      "Navigation System",
+      "Streaming Apps",
+      "Touchscreen LCD Display",
+      "USB Ports",
+      "Voice Commands"
+    ],
+    newPointInput: ""
   },
-  features: ["Full Carbon Aerodynamics", "Apple CarPlay & Navigation", "Sport Exhaust System"],
+  {
+    heading: "Comfort",
+    points: [
+      "Electric Adjustable Seats",
+      "Leather Upholstery",
+      "Smart Key Integration",
+      "Multi-Zone Climate Control",
+      "Foldable Rear Seats"
+    ],
+    newPointInput: ""
+  },
+  {
+    heading: "Safety",
+    points: [
+      "Anti-lock Braking System (ABS)",
+      "Blind Spot Monitoring",
+      "360-degree Parking Camera",
+      "Lane Departure Warning",
+      "Multiple Airbags Protection"
+    ],
+    newPointInput: ""
+  }
+];
+
+const emptyCarFormState: CarFormState = {
+  name: "",
+  brand: "",
+  category: "",
+  location: "Dubai Marina",
+  dailyRate: 1000,
+  originalDailyRate: 1200,
+  weeklyRate: 6000,
+  monthlyRate: 20000,
+  originalMonthlyRate: 25000,
+  images: [],
+  newImageUrl: "",
+  description: "",
+  specs: {
+    engine: "",
+    power: "",
+    speed: "",
+    accel: "",
+    gear: "",
+    weight: ""
+  },
+  customSpecs: [],
+  features: [],
   newFeatureInput: "",
+  featureGroups: DEFAULT_ADMIN_FEATURE_GROUPS.map((g) => ({ ...g, points: [...g.points] })),
   flashSale: {
     active: false,
-    discountPercent: 20,
-    dealPrice: 1500,
-    badgeText: "20% FLASH DEAL"
+    discountPercent: 10,
+    dealPrice: 900,
+    badgeText: "FLASH SALE"
   },
   featuredOnHome: true
 };
 
+interface CategoryFormState {
+  id?: string;
+  name: string;
+  slug: string;
+  topCtaImage: string;
+  carsCount: string;
+  image: string;
+  featuredOnHome: boolean;
+}
+
+const PRESET_TOP_CTA_BANNERS = [
+  { name: "Supercars Banner", url: "/supercars.webp" },
+  { name: "Dubai Downtown Skyline", url: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80" },
+  { name: "Desert Highway", url: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1600&q=80" },
+  { name: "VIP Marina Runway", url: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1600&q=80" },
+  { name: "Royal Coastal Boulevard", url: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=1600&q=80" }
+];
+
+const emptyCategoryFormState: CategoryFormState = {
+  name: "",
+  slug: "",
+  image: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=600&q=80",
+  topCtaImage: "/supercars.webp",
+  carsCount: "",
+  featuredOnHome: true
+};
+
+interface BrandFormState {
+  id?: string;
+  name: string;
+  slug: string;
+  image: string; // brand logo / image
+  carsCount: string;
+}
+
+const emptyBrandFormState: BrandFormState = {
+  name: "",
+  slug: "",
+  image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80",
+  carsCount: ""
+};
+
 function AdminDashboardPage() {
+  // Navigation Tabs: 'cars' | 'categories' | 'brands'
+  const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands">("cars");
+
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [authEmail, setAuthEmail] = useState<string>("admin@luxoradrive.com");
@@ -208,7 +280,7 @@ function AdminDashboardPage() {
   const [loginError, setLoginError] = useState<string>("");
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
-  // Cars & Management State
+  // Cars State
   const [cars, setCars] = useState<CarDocument[]>(INITIAL_FLEET);
   const [isLoadingCars, setIsLoadingCars] = useState<boolean>(false);
   const [filterBrand, setFilterBrand] = useState<string>("ALL");
@@ -217,21 +289,50 @@ function AdminDashboardPage() {
   const [filterFlashOnly, setFilterFlashOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [isEditing, setIsEditing] = useState<boolean>(false);
-  const [formData, setFormData] = useState<FormState>(emptyFormState);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [saveMessage, setSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  // Categories State
+  const [categories, setCategories] = useState<CategoryDocument[]>(INITIAL_CATEGORIES);
+  const [isLoadingCategories, setIsLoadingCategories] = useState<boolean>(false);
+
+  // Brands State
+  const [brands, setBrands] = useState<BrandDocument[]>(INITIAL_BRANDS);
+  const [isLoadingBrands, setIsLoadingBrands] = useState<boolean>(false);
+
+  // Car Modal State
+  const [isCarModalOpen, setIsCarModalOpen] = useState<boolean>(false);
+  const [isEditingCar, setIsEditingCar] = useState<boolean>(false);
+  const [carFormData, setCarFormData] = useState<CarFormState>(emptyCarFormState);
+  const [newHeadingInput, setNewHeadingInput] = useState<string>("");
+  const [isSavingCar, setIsSavingCar] = useState<boolean>(false);
+  const [carSaveMessage, setCarSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Category Modal State
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
+  const [isEditingCategory, setIsEditingCategory] = useState<boolean>(false);
+  const [categoryFormData, setCategoryFormData] = useState<CategoryFormState>(emptyCategoryFormState);
+  const [isSavingCategory, setIsSavingCategory] = useState<boolean>(false);
+  const [categorySaveMessage, setCategorySaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Brand Modal State
+  const [isBrandModalOpen, setIsBrandModalOpen] = useState<boolean>(false);
+  const [isEditingBrand, setIsEditingBrand] = useState<boolean>(false);
+  const [brandFormData, setBrandFormData] = useState<BrandFormState>(emptyBrandFormState);
+  const [isSavingBrand, setIsSavingBrand] = useState<boolean>(false);
+  const [brandSaveMessage, setBrandSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Check auth on mount
   useEffect(() => {
     const token = localStorage.getItem("luxora_admin_token");
     if (token) {
       setIsAuthenticated(true);
-      fetchCars();
+      fetchAllData();
     }
   }, []);
+
+  const fetchAllData = async () => {
+    fetchCars();
+    fetchCategories();
+    fetchBrands();
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,7 +347,7 @@ function AdminDashboardPage() {
       if (res.success && res.token) {
         localStorage.setItem("luxora_admin_token", res.token);
         setIsAuthenticated(true);
-        fetchCars();
+        fetchAllData();
       } else {
         setLoginError(res.message || "Invalid credentials.");
       }
@@ -255,7 +356,7 @@ function AdminDashboardPage() {
       if (authEmail === "admin@luxoradrive.com" && authPassword === "admin123") {
         localStorage.setItem("luxora_admin_token", "demo-token-" + Date.now());
         setIsAuthenticated(true);
-        fetchCars();
+        fetchAllData();
       } else {
         setLoginError("Invalid credentials. Please use admin@luxoradrive.com / admin123");
       }
@@ -269,30 +370,81 @@ function AdminDashboardPage() {
     setIsAuthenticated(false);
   };
 
+  // ==========================================
+  // CARS API & HANDLERS
+  // ==========================================
+
   const fetchCars = async () => {
     setIsLoadingCars(true);
     try {
       const list = await getCarsServerFn();
       if (list && list.length > 0) {
         setCars(list);
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(list)); } catch {}
       }
     } catch {
-      // fallback to initial fleet if offline
       setCars(INITIAL_FLEET);
     } finally {
       setIsLoadingCars(false);
     }
   };
 
-  const handleOpenAddModal = () => {
-    setFormData(emptyFormState);
-    setIsEditing(false);
-    setIsModalOpen(true);
-    setSaveMessage(null);
+  const handleOpenAddCarModal = () => {
+    const defaultBrand = brands.length > 0 ? brands[0].name : "Porsche";
+    const defaultCategory = categories.length > 0 ? categories[0].name : "Rent Supercars";
+    setCarFormData({
+      ...emptyCarFormState,
+      brand: defaultBrand,
+      category: defaultCategory
+    });
+    setIsEditingCar(false);
+    setIsCarModalOpen(true);
+    setCarSaveMessage(null);
   };
 
-  const handleOpenEditModal = (car: CarDocument) => {
-    setFormData({
+  const handleOpenEditCarModal = (car: CarDocument) => {
+    let groups: { heading: string; points: string[]; newPointInput?: string }[] = [];
+    if (car.featureGroups && car.featureGroups.length > 0) {
+      groups = car.featureGroups.map((g) => ({
+        heading: g.heading,
+        points: [...g.points],
+        newPointInput: ""
+      }));
+    } else if (car.features && car.features.length > 0) {
+      const tech = car.features.filter((f) => /apple|android|display|screen|sound|audio|navigation|bluetooth|wireless|touch|cockpit/i.test(f));
+      const perf = car.features.filter((f) => /engine|turbo|exhaust|brake|aero|suspension|drive|carbon|speed|gear|v8|v10|v12|pdk|hp|torque/i.test(f));
+      const comfort = car.features.filter((f) => !tech.includes(f) && !perf.includes(f));
+
+      if (tech.length > 0) groups.push({ heading: "Technology", points: tech, newPointInput: "" });
+      if (comfort.length > 0) groups.push({ heading: "Comfort", points: comfort, newPointInput: "" });
+      if (perf.length > 0) groups.push({ heading: "Performance", points: perf, newPointInput: "" });
+      if (groups.length === 0) {
+        groups = [{ heading: "Technology", points: [...car.features], newPointInput: "" }];
+      }
+    } else {
+      groups = DEFAULT_ADMIN_FEATURE_GROUPS.map((g) => ({ ...g, points: [...g.points] }));
+    }
+
+    let initialCustomSpecs: { label: string; value: string }[] = [];
+    if (car.customSpecs && car.customSpecs.length > 0) {
+      initialCustomSpecs = car.customSpecs.map((cs) => ({ ...cs }));
+    } else if (car.specs) {
+      const map: Record<string, string> = {
+        engine: "Engine",
+        power: "Power / HP",
+        accel: "0-100 km/h",
+        speed: "Top Speed",
+        gear: "Gearbox",
+        weight: "Weight"
+      };
+      Object.entries(car.specs).forEach(([k, v]) => {
+        if (v && typeof v === "string" && v.trim().length > 0) {
+          initialCustomSpecs.push({ label: map[k] || k, value: v });
+        }
+      });
+    }
+
+    setCarFormData({
       id: car.id,
       name: car.name,
       brand: car.brand,
@@ -307,19 +459,101 @@ function AdminDashboardPage() {
       newImageUrl: "",
       description: car.description,
       specs: { ...car.specs },
-      features: [...car.features],
+      customSpecs: initialCustomSpecs,
+      features: [...(car.features || [])],
       newFeatureInput: "",
+      featureGroups: groups,
       flashSale: { ...car.flashSale },
       featuredOnHome: car.featuredOnHome !== false
     });
-    setIsEditing(true);
-    setIsModalOpen(true);
-    setSaveMessage(null);
+    setNewHeadingInput("");
+    setIsEditingCar(true);
+    setIsCarModalOpen(true);
+    setCarSaveMessage(null);
   };
 
-  const handleAddImage = () => {
-    if (formData.newImageUrl.trim()) {
-      setFormData((prev) => ({
+  const handleAddCustomSpec = (label = "", value = "") => {
+    setCarFormData((prev) => ({
+      ...prev,
+      customSpecs: [...prev.customSpecs, { label, value }]
+    }));
+  };
+
+  const handleUpdateCustomSpec = (index: number, field: "label" | "value", value: string) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.customSpecs];
+      copy[index] = { ...copy[index], [field]: value };
+      return { ...prev, customSpecs: copy };
+    });
+  };
+
+  const handleRemoveCustomSpec = (index: number) => {
+    setCarFormData((prev) => ({
+      ...prev,
+      customSpecs: prev.customSpecs.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleAddFeatureGroup = (heading = "New Feature Category") => {
+    setCarFormData((prev) => ({
+      ...prev,
+      featureGroups: [...prev.featureGroups, { heading, points: [], newPointInput: "" }]
+    }));
+  };
+
+  const handleRemoveFeatureGroup = (groupIndex: number) => {
+    setCarFormData((prev) => ({
+      ...prev,
+      featureGroups: prev.featureGroups.filter((_, idx) => idx !== groupIndex)
+    }));
+  };
+
+  const handleUpdateGroupHeading = (groupIndex: number, heading: string) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.featureGroups];
+      copy[groupIndex] = { ...copy[groupIndex], heading };
+      return { ...prev, featureGroups: copy };
+    });
+  };
+
+  const handleUpdateGroupInput = (groupIndex: number, text: string) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.featureGroups];
+      copy[groupIndex] = { ...copy[groupIndex], newPointInput: text };
+      return { ...prev, featureGroups: copy };
+    });
+  };
+
+  const handleAddPointToGroup = (groupIndex: number) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.featureGroups];
+      const target = copy[groupIndex];
+      const text = (target.newPointInput || "").trim();
+      if (!text) return prev;
+      copy[groupIndex] = {
+        ...target,
+        points: [...target.points, text],
+        newPointInput: ""
+      };
+      return { ...prev, featureGroups: copy };
+    });
+  };
+
+  const handleRemovePointFromGroup = (groupIndex: number, pointIndex: number) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.featureGroups];
+      const target = copy[groupIndex];
+      copy[groupIndex] = {
+        ...target,
+        points: target.points.filter((_, idx) => idx !== pointIndex)
+      };
+      return { ...prev, featureGroups: copy };
+    });
+  };
+
+  const handleAddCarImage = () => {
+    if (carFormData.newImageUrl.trim()) {
+      setCarFormData((prev) => ({
         ...prev,
         images: [...prev.images, prev.newImageUrl.trim()],
         newImageUrl: ""
@@ -327,22 +561,19 @@ function AdminDashboardPage() {
     }
   };
 
-  const handleDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCarDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     Array.from(files).forEach((file) => {
-      if (!file.type.startsWith("image/")) return;
-
       const reader = new FileReader();
       reader.onload = (event) => {
         const rawData = event.target?.result as string;
         if (!rawData) return;
 
-        // Auto-compress large device photos (smart canvas optimization)
-        const img = new Image();
+        const img = new window.Image();
         img.onload = () => {
-          const maxDim = 1600;
+          const maxDim = 1200;
           let width = img.width;
           let height = img.height;
 
@@ -363,110 +594,103 @@ function AdminDashboardPage() {
           if (ctx) {
             ctx.drawImage(img, 0, 0, width, height);
             const optimized = canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/webp", 0.9) || rawData;
-            setFormData((prev) => ({
+            setCarFormData((prev) => ({
               ...prev,
               images: [...prev.images, optimized]
             }));
           } else {
-            setFormData((prev) => ({
+            setCarFormData((prev) => ({
               ...prev,
               images: [...prev.images, rawData]
             }));
           }
         };
-        img.onerror = () => {
-          setFormData((prev) => ({
-            ...prev,
-            images: [...prev.images, rawData]
-          }));
-        };
         img.src = rawData;
       };
       reader.readAsDataURL(file);
     });
-
     e.target.value = "";
   };
 
-  const handleRemoveImage = (index: number) => {
-    setFormData((prev) => ({
+  const handleRemoveCarImage = (index: number) => {
+    setCarFormData((prev) => ({
       ...prev,
       images: prev.images.filter((_, i) => i !== index)
     }));
   };
 
-  const handleAddFeature = () => {
-    if (formData.newFeatureInput.trim()) {
-      setFormData((prev) => ({
-        ...prev,
-        features: [...prev.features, prev.newFeatureInput.trim()],
-        newFeatureInput: ""
-      }));
-    }
-  };
-
-  const handleRemoveFeature = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      features: prev.features.filter((_, i) => i !== index)
-    }));
-  };
-
   const handleSaveCar = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    setSaveMessage(null);
+    setIsSavingCar(true);
+    setCarSaveMessage(null);
+
+    const allPoints = carFormData.featureGroups.flatMap((g) => g.points);
+    const cleanedGroups = carFormData.featureGroups
+      .filter((g) => g.heading.trim().length > 0)
+      .map((g) => ({ heading: g.heading.trim(), points: g.points }));
 
     const payload = {
-      name: formData.name,
-      brand: formData.brand,
-      category: formData.category,
-      location: formData.location,
-      dailyRate: Number(formData.dailyRate) || 0,
-      originalDailyRate: Number(formData.originalDailyRate) || Number(formData.dailyRate) || 0,
-      weeklyRate: Number(formData.weeklyRate) || (Number(formData.dailyRate) * 6),
-      monthlyRate: Number(formData.monthlyRate) || (Number(formData.dailyRate) * 22),
-      originalMonthlyRate: Number(formData.originalMonthlyRate) || (Number(formData.dailyRate) * 30),
-      images: formData.images.length > 0 ? formData.images : [PRESET_CAR_IMAGES[0].url],
-      description: formData.description,
-      specs: formData.specs,
-      features: formData.features,
+      name: carFormData.name,
+      brand: carFormData.brand,
+      category: carFormData.category,
+      location: carFormData.location,
+      dailyRate: Number(carFormData.dailyRate),
+      originalDailyRate: Number(carFormData.originalDailyRate) || Number(carFormData.dailyRate),
+      weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
+      monthlyRate: Number(carFormData.monthlyRate) || Number(carFormData.dailyRate) * 22,
+      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || Number(carFormData.dailyRate) * 30,
+      images: carFormData.images.length > 0 ? carFormData.images : [PRESET_CAR_IMAGES[0].url],
+      description: carFormData.description,
+      specs: carFormData.specs,
+      customSpecs: carFormData.customSpecs,
+      features: allPoints.length > 0 ? allPoints : carFormData.features,
+      featureGroups: cleanedGroups,
       flashSale: {
-        active: Boolean(formData.flashSale.active),
-        discountPercent: Number(formData.flashSale.discountPercent) || 0,
-        dealPrice: Number(formData.flashSale.dealPrice) || Number(formData.dailyRate),
-        badgeText: formData.flashSale.badgeText || `${formData.flashSale.discountPercent}% FLASH DEAL`
+        active: Boolean(carFormData.flashSale.active),
+        discountPercent: Number(carFormData.flashSale.discountPercent) || 0,
+        dealPrice: Number(carFormData.flashSale.dealPrice) || Number(carFormData.dailyRate),
+        badgeText: carFormData.flashSale.badgeText || "SPECIAL OFFER"
       },
-      featuredOnHome: Boolean(formData.featuredOnHome)
+      featuredOnHome: Boolean(carFormData.featuredOnHome)
     };
 
     try {
-      if (isEditing && formData.id) {
-        await updateCarServerFn({
-          data: { id: formData.id, updates: payload }
+      if (isEditingCar && carFormData.id) {
+        const updated = await updateCarServerFn({
+          data: { id: carFormData.id, updates: payload }
         });
-        setSaveMessage({ type: "success", text: "Vehicle listing updated successfully in MongoDB!" });
+        if (updated) {
+          setCars((prev) => {
+            const next = prev.map((c) => (c.id === updated.id ? updated : c));
+            try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+            return next;
+          });
+          setCarSaveMessage({ type: "success", text: "Vehicle updated successfully in MongoDB!" });
+        }
       } else {
-        await createCarServerFn({
-          data: payload
-        });
-        setSaveMessage({ type: "success", text: "New vehicle created successfully in MongoDB!" });
+        const created = await createCarServerFn({ data: payload });
+        if (created) {
+          setCars((prev) => {
+            const next = [created, ...prev];
+            try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+            return next;
+          });
+          setCarSaveMessage({ type: "success", text: "New vehicle created and live on MongoDB fleet!" });
+        }
       }
-      await fetchCars();
       setTimeout(() => {
-        setIsModalOpen(false);
-      }, 1000);
-    } catch (err) {
-      console.error(err);
-      setSaveMessage({ type: "error", text: "Failed to persist to MongoDB. Please check database connection." });
+        setIsCarModalOpen(false);
+        setCarSaveMessage(null);
+      }, 900);
+    } catch (err: any) {
+      setCarSaveMessage({ type: "error", text: `Failed to save: ${err?.message || "Server error"}` });
     } finally {
-      setIsSaving(false);
+      setIsSavingCar(false);
     }
   };
 
   const handleDeleteCar = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to remove "${name}" from MongoDB database?`)) return;
-
+    if (!window.confirm(`Are you sure you want to remove ${name} from MongoDB fleet?`)) return;
     try {
       await deleteCarServerFn({ data: { id } });
       setCars((prev) => prev.filter((c) => c.id !== id));
@@ -475,9 +699,8 @@ function AdminDashboardPage() {
     }
   };
 
-  // Toggle Featured on Home Page directly from the table
   const handleToggleFeaturedHome = async (car: CarDocument) => {
-    const newStatus = car.featuredOnHome === false ? true : false;
+    const newStatus = !(car.featuredOnHome !== false);
     try {
       await toggleFeaturedHomeServerFn({
         data: { id: car.id, featuredOnHome: newStatus }
@@ -492,7 +715,6 @@ function AdminDashboardPage() {
     }
   };
 
-  // Toggle Flash Sale & Offers directly from the table
   const handleToggleFlashSale = async (car: CarDocument) => {
     const updatedStatus = !car.flashSale?.active;
     const discount = car.flashSale?.discountPercent || 25;
@@ -547,6 +769,344 @@ function AdminDashboardPage() {
     }
   };
 
+  // ==========================================
+  // CATEGORIES API & HANDLERS
+  // ==========================================
+
+  const fetchCategories = async () => {
+    setIsLoadingCategories(true);
+    try {
+      const list = await getCategoriesServerFn();
+      if (list && list.length > 0) {
+        setCategories(list);
+      }
+    } catch {
+      setCategories(INITIAL_CATEGORIES);
+    } finally {
+      setIsLoadingCategories(false);
+    }
+  };
+
+  const handleOpenAddCategoryModal = () => {
+    setCategoryFormData(emptyCategoryFormState);
+    setIsEditingCategory(false);
+    setIsCategoryModalOpen(true);
+    setCategorySaveMessage(null);
+  };
+
+  const handleOpenEditCategoryModal = (cat: CategoryDocument) => {
+    setCategoryFormData({
+      id: cat.id,
+      name: cat.name,
+      slug: cat.slug,
+      image: cat.image || PRESET_CAR_IMAGES[0].url,
+      topCtaImage: cat.topCtaImage || "/supercars.webp",
+      carsCount: cat.carsCount !== undefined && cat.carsCount !== "" ? String(cat.carsCount) : String(getCarsCountForCategory(cat.name, cat.slug)),
+      featuredOnHome: cat.featuredOnHome !== false
+    });
+    setIsEditingCategory(true);
+    setIsCategoryModalOpen(true);
+    setCategorySaveMessage(null);
+  };
+
+  const handleCategoryImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const rawData = event.target?.result as string;
+      if (!rawData) return;
+
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 1200;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
+          setCategoryFormData((prev) => ({ ...prev, image: optimized }));
+        } else {
+          setCategoryFormData((prev) => ({ ...prev, image: rawData }));
+        }
+      };
+      img.src = rawData;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleCategoryTopCtaUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const rawData = event.target?.result as string;
+      if (!rawData) return;
+
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 1920;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
+          setCategoryFormData((prev) => ({ ...prev, topCtaImage: optimized }));
+        } else {
+          setCategoryFormData((prev) => ({ ...prev, topCtaImage: rawData }));
+        }
+      };
+      img.src = rawData;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingCategory(true);
+    setCategorySaveMessage(null);
+
+    const slug =
+      categoryFormData.slug.trim() ||
+      categoryFormData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+    const categoryCarImage =
+      categoryFormData.image.trim() ||
+      PRESET_CAR_IMAGES[0].url;
+
+    const categoryTopCtaBanner =
+      categoryFormData.topCtaImage.trim() ||
+      "/supercars.webp";
+
+    const payload = {
+      name: categoryFormData.name.trim(),
+      slug: slug,
+      image: categoryCarImage,
+      topCtaImage: categoryTopCtaBanner,
+      carsCount: categoryFormData.carsCount.trim(),
+      featuredOnHome: categoryFormData.featuredOnHome
+    };
+
+    try {
+      if (isEditingCategory && categoryFormData.id) {
+        const updated = await updateCategoryServerFn({
+          data: { id: categoryFormData.id, updates: payload }
+        });
+        if (updated) {
+          setCategories((prev) => {
+            const next = prev.map((c) => (c.id === updated.id || c.slug === updated.slug ? updated : c));
+            try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
+            return next;
+          });
+          setCategorySaveMessage({ type: "success", text: "Category updated successfully!" });
+        }
+      } else {
+        const created = await createCategoryServerFn({ data: payload });
+        if (created) {
+          setCategories((prev) => {
+            const next = [...prev, created];
+            try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
+            return next;
+          });
+          setCategorySaveMessage({ type: "success", text: "New category created and available for cars!" });
+        }
+      }
+      setTimeout(() => {
+        setIsCategoryModalOpen(false);
+        setCategorySaveMessage(null);
+      }, 900);
+    } catch (err: any) {
+      setCategorySaveMessage({ type: "error", text: `Failed to save: ${err?.message || "Server error"}` });
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to delete category "${name}"?`)) return;
+    try {
+      await deleteCategoryServerFn({ data: { id } });
+      setCategories((prev) => {
+        const next = prev.filter((c) => c.id !== id && c.slug !== id);
+        try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } catch {
+      setCategories((prev) => {
+        const next = prev.filter((c) => c.id !== id && c.slug !== id);
+        try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
+  };
+
+  // ==========================================
+  // BRANDS API & HANDLERS
+  // ==========================================
+
+  const fetchBrands = async () => {
+    setIsLoadingBrands(true);
+    try {
+      const list = await getBrandsServerFn();
+      if (list && list.length > 0) {
+        setBrands(list);
+      }
+    } catch {
+      setBrands(INITIAL_BRANDS);
+    } finally {
+      setIsLoadingBrands(false);
+    }
+  };
+
+  const handleOpenAddBrandModal = () => {
+    setBrandFormData(emptyBrandFormState);
+    setIsEditingBrand(false);
+    setIsBrandModalOpen(true);
+    setBrandSaveMessage(null);
+  };
+
+  const handleOpenEditBrandModal = (brand: BrandDocument) => {
+    setBrandFormData({
+      id: brand.id,
+      name: brand.name,
+      slug: brand.slug,
+      image: brand.image || brand.logo || PRESET_CAR_IMAGES[1].url,
+      carsCount: brand.carsCount !== undefined && brand.carsCount !== "" ? String(brand.carsCount) : String(getCarsCountForBrand(brand.name, brand.slug))
+    });
+    setIsEditingBrand(true);
+    setIsBrandModalOpen(true);
+    setBrandSaveMessage(null);
+  };
+
+  const handleBrandDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const rawData = event.target?.result as string;
+      if (!rawData) return;
+
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 800;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
+          setBrandFormData((prev) => ({ ...prev, image: optimized }));
+        } else {
+          setBrandFormData((prev) => ({ ...prev, image: rawData }));
+        }
+      };
+      img.src = rawData;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleSaveBrand = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingBrand(true);
+    setBrandSaveMessage(null);
+
+    const slug =
+      brandFormData.slug.trim() ||
+      brandFormData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+    const brandLogo = brandFormData.image.trim() || PRESET_CAR_IMAGES[1].url;
+
+    const payload = {
+      name: brandFormData.name.trim(),
+      slug: slug,
+      image: brandLogo,
+      logo: brandLogo,
+      carsCount: brandFormData.carsCount.trim()
+    };
+
+    try {
+      if (isEditingBrand && brandFormData.id) {
+        const updated = await updateBrandServerFn({
+          data: { id: brandFormData.id, updates: payload }
+        });
+        if (updated) {
+          setBrands((prev) =>
+            prev.map((b) => (b.id === updated.id || b.slug === updated.slug ? updated : b))
+          );
+          setBrandSaveMessage({ type: "success", text: "Brand updated successfully!" });
+        }
+      } else {
+        const created = await createBrandServerFn({ data: payload });
+        if (created) {
+          setBrands((prev) => [...prev, created]);
+          setBrandSaveMessage({ type: "success", text: "New brand created and ready for cars!" });
+        }
+      }
+      setTimeout(() => {
+        setIsBrandModalOpen(false);
+        setBrandSaveMessage(null);
+      }, 900);
+    } catch (err: any) {
+      setBrandSaveMessage({ type: "error", text: `Failed to save: ${err?.message || "Server error"}` });
+    } finally {
+      setIsSavingBrand(false);
+    }
+  };
+
+  const handleDeleteBrand = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to delete brand "${name}"?`)) return;
+    try {
+      await deleteBrandServerFn({ data: { id } });
+      setBrands((prev) => prev.filter((b) => b.id !== id && b.slug !== id));
+    } catch {
+      setBrands((prev) => prev.filter((b) => b.id !== id && b.slug !== id));
+    }
+  };
+
   // Filter cars
   const filteredCars = cars.filter((c) => {
     const matchesBrand = filterBrand === "ALL" || c.brand.toLowerCase() === filterBrand.toLowerCase();
@@ -567,79 +1127,82 @@ function AdminDashboardPage() {
     cars.reduce((sum, c) => sum + (c.dailyRate || 0), 0) / (cars.length || 1)
   );
 
-  // If not logged in, show Luxury Admin Login Screen
+  // Dynamic available categories and brands for Car form & filters
+  const categoryNames = Array.from(new Set(categories.map((c) => c.name).filter(Boolean)));
+  const brandNames = Array.from(new Set(brands.map((b) => b.name).filter(Boolean)));
+
+  // Count cars per category & brand
+  const getCarsCountForCategory = (catName: string, catSlug: string) => {
+    const norm = (catSlug || catName || "").toLowerCase().trim();
+    return cars.filter((c) => {
+      const cCat = (c.category || "").toLowerCase();
+      return cCat === norm || cCat === catName.toLowerCase() || cCat.includes(norm) || norm.includes(cCat);
+    }).length;
+  };
+
+  const getCarsCountForBrand = (brandName: string, brandSlug: string) => {
+    const norm = (brandSlug || brandName || "").toLowerCase().trim();
+    return cars.filter((c) => {
+      const cBrand = (c.brand || "").toLowerCase();
+      return cBrand === norm || cBrand === brandName.toLowerCase() || cBrand.includes(norm) || norm.includes(cBrand);
+    }).length;
+  };
+
+  // If not logged in, show Login Screen
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-neutral-100 text-neutral-900 flex flex-col justify-center items-center p-4 relative overflow-hidden">
+      <div className="min-h-screen bg-neutral-950 text-white flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
         {/* Back to website button */}
         <div className="absolute top-6 left-6 z-20">
           <Link
             to="/"
-            className="flex items-center gap-2 text-neutral-700 hover:text-black text-sm font-semibold transition-colors py-2 px-4 rounded-lg bg-white border border-neutral-300 hover:border-black shadow-xs"
+            className="flex items-center gap-2 text-neutral-400 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors py-2 px-4 rounded-none bg-neutral-900 border border-neutral-800 hover:border-[#FFE600]"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-[#FFE600]" />
             Back to Showroom
           </Link>
         </div>
 
-        {/* Admin Card */}
-        <div className="w-full max-w-md bg-white border border-neutral-300 rounded-2xl p-8 shadow-xl relative z-10">
+        {/* Admin Login Card */}
+        <div className="w-full max-w-md bg-[#12141c] border border-neutral-800 rounded-none p-8 shadow-2xl relative z-10">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-black text-white mb-3 shadow-md">
-              <KeyRound className="w-7 h-7" />
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-none bg-[#FFE600] text-black mb-3 shadow-lg font-black text-2xl font-poster">
+              L
             </div>
-            <h1 className="text-2xl font-black tracking-wide uppercase font-poster text-black">
-              Luxora Admin Portal
-            </h1>
-            <p className="text-xs text-neutral-500 mt-1 uppercase tracking-widest font-semibold">
-              Fleet Management &amp; Flash Sale Control
+            <h2 className="text-xl font-black text-white uppercase font-poster tracking-wide">
+              Luxora Fleet Admin
+            </h2>
+            <p className="text-xs text-neutral-400 mt-1">
+              Authorized Personnel Portal &bull; Fleet & Content Control
             </p>
-          </div>
 
-          {/* Demo Credentials Box */}
-          <div className="mb-6 p-4 rounded-xl bg-neutral-50 border border-neutral-200 text-xs text-neutral-800">
-            <div className="flex items-center justify-between font-bold text-black mb-2">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-black" /> Demo Credentials
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthEmail("admin@luxoradrive.com");
-                  setAuthPassword("admin123");
-                }}
-                className="text-[11px] underline font-bold text-black hover:text-neutral-600 cursor-pointer"
-              >
-                Auto-fill
-              </button>
-            </div>
-            <div className="space-y-1 text-neutral-700">
+            <div className="mt-4 p-3 bg-neutral-900/80 border border-neutral-800 text-left text-xs space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-neutral-500 font-medium">Email:</span>
-                <span className="font-mono text-black font-semibold">admin@luxoradrive.com</span>
+                <span className="text-neutral-500 font-medium">Demo Email:</span>
+                <span className="font-mono text-[#FFE600] font-semibold">admin@luxoradrive.com</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-neutral-500 font-medium">Password:</span>
-                <span className="font-mono text-black font-semibold">admin123</span>
+                <span className="font-mono text-white font-semibold">admin123</span>
               </div>
-              <div className="flex justify-between pt-1 border-t border-neutral-200">
+              <div className="flex justify-between pt-1 border-t border-neutral-800">
                 <span className="text-neutral-500 font-medium">Database:</span>
-                <span className="text-black font-bold flex items-center gap-1">
-                  <Database className="w-3 h-3 text-black" /> MongoDB Connected
+                <span className="text-white font-bold flex items-center gap-1">
+                  <Database className="w-3 h-3 text-[#FFE600]" /> MongoDB Connected
                 </span>
               </div>
             </div>
           </div>
 
           {loginError && (
-            <div className="mb-4 p-3 rounded-lg bg-neutral-100 border border-neutral-300 text-black text-xs text-center font-bold">
+            <div className="mb-4 p-3 rounded-none bg-rose-950/60 border border-rose-800 text-rose-300 text-xs text-center font-bold">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-black mb-1.5 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
                 Admin Email Address
               </label>
               <input
@@ -648,12 +1211,12 @@ function AdminDashboardPage() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="admin@luxoradrive.com"
-                className="w-full px-4 py-2.5 rounded-lg bg-neutral-50 border border-neutral-300 text-black text-sm focus:bg-white focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all placeholder:text-neutral-400"
+                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-black mb-1.5 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
                 Admin Password
               </label>
               <input
@@ -662,20 +1225,20 @@ function AdminDashboardPage() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="admin123"
-                className="w-full px-4 py-2.5 rounded-lg bg-neutral-50 border border-neutral-300 text-black text-sm focus:bg-white focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all placeholder:text-neutral-400"
+                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600"
               />
             </div>
 
             <Button
               type="submit"
               disabled={isLoggingIn}
-              className="w-full py-3 bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-wider text-xs rounded-lg transition-all shadow-md mt-2 cursor-pointer"
+              className="w-full py-3 bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase tracking-wider text-xs rounded-none transition-all shadow-md mt-2 cursor-pointer"
             >
               {isLoggingIn ? "Authenticating..." : "Sign In to Admin Panel"}
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-[11px] text-neutral-400 font-medium">
+          <div className="mt-6 text-center text-[11px] text-neutral-500 font-medium">
             Backend API: /backend &bull; MongoDB luxoradrive
           </div>
         </div>
@@ -685,53 +1248,115 @@ function AdminDashboardPage() {
 
   // Logged-in Admin Dashboard View
   return (
-    <div className="min-h-screen bg-neutral-100 text-neutral-900 flex flex-col font-sans selection:bg-black selection:text-white">
+    <div className="min-h-screen bg-[#07080b] text-neutral-200 flex flex-col font-sans selection:bg-[#FFE600] selection:text-black">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 border-b border-slate-200/80 backdrop-blur-md px-6 py-4 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center font-black text-xl shadow-xs">
+      <header className="sticky top-0 z-40 bg-[#0d0e15]/95 border-b border-neutral-800 backdrop-blur-md px-4 sm:px-8 lg:px-12 py-3.5 shadow-md">
+        <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          {/* Logo & Status */}
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-black text-lg shadow-sm font-poster">
               L
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-neutral-900 font-poster uppercase">
-                  Luxora Fleet Admin
+                <h1 className="text-base font-black tracking-tight text-white font-poster uppercase">
+                  Luxora Fleet Control
                 </h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-900 border border-neutral-300 uppercase tracking-widest">
-                  Live Control
+                <span className="px-1.5 py-0.5 rounded-none text-[9px] font-black bg-[#FFE600]/20 text-[#FFE600] border border-[#FFE600]/40 uppercase tracking-widest">
+                  Live
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-xs text-neutral-500">
-                <span className="flex items-center gap-1 text-black font-bold">
-                  <Database className="w-3 h-3 text-black" /> MongoDB Connected
+              <div className="flex items-center gap-2 text-[11px] text-neutral-400">
+                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                  <Database className="w-3 h-3 text-emerald-400" /> MongoDB Connected
                 </span>
                 <span>&bull;</span>
-                <span>Backend: backend/server.js</span>
+                <span className="text-neutral-500">Super Admin Mode</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Segmented Navigation Tabs */}
+          <div className="flex items-center bg-[#141622] p-1 border border-neutral-800 rounded-none self-start md:self-auto">
+            <button
+              onClick={() => setActiveTab("cars")}
+              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                activeTab === "cars"
+                  ? "bg-[#FFE600] text-black shadow-sm"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Car className="w-4 h-4" />
+              <span>Vehicles ({cars.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("categories")}
+              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                activeTab === "categories"
+                  ? "bg-[#FFE600] text-black shadow-sm"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              <span>Categories ({categories.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("brands")}
+              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                activeTab === "brands"
+                  ? "bg-[#FFE600] text-black shadow-sm"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Brands ({brands.length})</span>
+            </button>
+          </div>
+
+          {/* Right Action Buttons */}
+          <div className="flex items-center gap-2.5 self-end md:self-auto">
+            {activeTab === "cars" && (
+              <Button
+                onClick={handleOpenAddCarModal}
+                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" /> Add Vehicle
+              </Button>
+            )}
+
+            {activeTab === "categories" && (
+              <Button
+                onClick={handleOpenAddCategoryModal}
+                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" /> Add Category
+              </Button>
+            )}
+
+            {activeTab === "brands" && (
+              <Button
+                onClick={handleOpenAddBrandModal}
+                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" /> Add Brand
+              </Button>
+            )}
+
             <Link
               to="/"
-              className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-700 hover:text-black px-3 py-2 rounded-lg bg-white border border-neutral-300 hover:border-black shadow-xs transition-colors"
+              target="_blank"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-neutral-300 hover:text-white bg-[#141622] hover:bg-neutral-800 border border-neutral-800 rounded-none transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              View Live Storefront
+              <span className="hidden sm:inline">Storefront</span>
             </Link>
-
-            <Button
-              onClick={handleOpenAddModal}
-              className="bg-black hover:bg-neutral-800 text-white font-extrabold text-xs uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5 shadow-sm cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" /> Add New Car
-            </Button>
 
             <button
               onClick={handleLogout}
               title="Sign Out"
-              className="p-2 text-neutral-500 hover:text-black rounded-lg hover:bg-neutral-100 transition-colors border border-transparent hover:border-neutral-300 cursor-pointer"
+              className="p-2 text-neutral-400 hover:text-rose-400 rounded-none bg-[#141622] hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -739,484 +1364,568 @@ function AdminDashboardPage() {
         </div>
       </header>
 
-      {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
-            <div className="flex items-center justify-between text-neutral-500 text-xs font-semibold uppercase tracking-wider mb-2">
-              <span>Total Fleet Vehicles</span>
-              <Car className="w-4 h-4 text-black" />
-            </div>
-            <div className="text-3xl font-extrabold text-neutral-900 font-poster">
-              {totalVehicles} <span className="text-xs font-sans text-neutral-500 font-normal">Supercars</span>
-            </div>
-            <div className="mt-2 text-[11px] text-neutral-700 font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-black" /> Ready for immediate reservation
-            </div>
-          </div>
-
-          <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
-            <div className="flex items-center justify-between text-neutral-700 text-xs font-semibold uppercase tracking-wider mb-2">
-              <span className="flex items-center gap-1.5 font-bold text-black">
-                <Flame className="w-4 h-4 text-black" /> Active Flash Sales
-              </span>
-              <Zap className="w-4 h-4 text-black" />
-            </div>
-            <div className="text-3xl font-extrabold text-black font-poster">
-              {activeFlashSales} <span className="text-xs font-sans text-neutral-500 font-normal">Promotional</span>
-            </div>
-            <div className="mt-2 text-[11px] text-neutral-500 font-medium">
-              Active promotional discounts live on website
-            </div>
-          </div>
-
-          <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
-            <div className="flex items-center justify-between text-neutral-500 text-xs font-semibold uppercase tracking-wider mb-2">
-              <span>Home Showcase</span>
-              <Eye className="w-4 h-4 text-black" />
-            </div>
-            <div className="text-3xl font-extrabold text-neutral-900 font-poster">
-              {homeFeaturedCount} <span className="text-xs font-sans text-neutral-500 font-normal">Visible</span>
-            </div>
-            <div className="mt-2 text-[11px] text-neutral-500 font-medium">
-              Vehicles actively selected to display on Home Page
-            </div>
-          </div>
-
-          <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
-            <div className="flex items-center justify-between text-neutral-500 text-xs font-semibold uppercase tracking-wider mb-2">
-              <span>Avg Daily Rate</span>
-              <DollarSign className="w-4 h-4 text-black" />
-            </div>
-            <div className="text-3xl font-extrabold text-neutral-900 font-poster">
-              {avgDailyRate} <span className="text-xs font-sans text-neutral-500 font-normal">AED / Day</span>
-            </div>
-            <div className="mt-2 text-[11px] text-neutral-500 font-medium">
-              Fleet average across all categories
-            </div>
-          </div>
-        </div>
-
-        {/* Card Styling Visual Comparison Bar */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs mb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-black" />
-              <span className="font-bold text-neutral-900 uppercase tracking-wider">Storefront Card Color System</span>
-            </div>
-            <span className="text-neutral-500 text-[11px]">Vehicles configured with standard vs flash sale promotional styling</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Regular Card Demo */}
-            <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between">
-              <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-200 text-neutral-800 uppercase">
-                  Normal Vehicle Card
+      {/* Main Content Area */}
+      <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 py-6 space-y-6">
+        {/* ========================================================= */}
+        {/* TAB 1: VEHICLES MANAGEMENT                                */}
+        {/* ========================================================= */}
+        {activeTab === "cars" && (
+          <div className="space-y-6">
+            {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="bg-[#12141e] border border-neutral-800 p-4 rounded-none">
+                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-1">Total Fleet</span>
+                <div className="text-2xl font-black text-white font-poster">{totalVehicles}</div>
+                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1 mt-1">
+                  <CheckCircle2 className="w-3 h-3" /> Ready for rent
                 </span>
-                <div className="text-xs font-bold text-neutral-900 mt-1">Dark Luxury Theme (#12141c)</div>
-                <div className="text-[10px] text-neutral-500">Default elegant charcoal styling for standard fleet</div>
               </div>
-              <div className="text-right font-poster text-neutral-900 font-bold text-sm">AED 1,850/day</div>
-            </div>
 
-            {/* Flash Sale Card Demo */}
-            <div className="p-3 bg-neutral-900 text-white border-2 border-black rounded-lg flex items-center justify-between shadow-xs">
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-white text-black uppercase tracking-wider flex items-center gap-1">
-                    <Zap className="w-3 h-3 fill-black text-black" /> 25% FLASH SALE
-                  </span>
-                  <span className="text-[10px] text-neutral-300 font-bold uppercase">Special Offer</span>
-                </div>
-                <div className="text-xs font-bold text-white mt-1">Special Flash Styling with White Light Sweep</div>
-                <div className="text-[10px] text-neutral-400">Emits luminous white sweeping line across card</div>
+              <div className="bg-[#12141e] border border-neutral-800 p-4 rounded-none">
+                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-1">Active Flash Deals</span>
+                <div className="text-2xl font-black text-[#FFE600] font-poster">{activeFlashSales}</div>
+                <span className="text-[10px] text-neutral-400 font-semibold mt-1 block">Live discount promos</span>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] text-neutral-400 line-through mr-1.5">AED 2,400</span>
-                <span className="font-poster text-white font-black text-sm">AED 1,800/day</span>
+
+              <div className="bg-[#12141e] border border-neutral-800 p-4 rounded-none">
+                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-1">Home Showcase</span>
+                <div className="text-2xl font-black text-white font-poster">{homeFeaturedCount}</div>
+                <span className="text-[10px] text-neutral-400 font-semibold mt-1 block">Visible on home page</span>
+              </div>
+
+              <div className="bg-[#12141e] border border-neutral-800 p-4 rounded-none">
+                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-1">Avg Daily Price</span>
+                <div className="text-2xl font-black text-white font-poster">AED {avgDailyRate}</div>
+                <span className="text-[10px] text-neutral-400 font-semibold mt-1 block">Across all categories</span>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Filter and Search Bar */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="flex-1 relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by car name, brand, or location..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-neutral-50 border border-neutral-300 text-neutral-900 placeholder:text-neutral-400 text-xs focus:bg-white focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all"
-            />
-          </div>
+            {/* Filter and Search Bar */}
+            <div className="bg-[#12141e] border border-neutral-800 p-4 rounded-none flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3 top-3 text-neutral-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search vehicles by name, brand, or location..."
+                  className="w-full pl-9 pr-4 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs placeholder:text-neutral-500 focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Quick Home Page Toggle Filter */}
-            <button
-              type="button"
-              onClick={() => setFilterHomeOnly(!filterHomeOnly)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors border cursor-pointer ${
-                filterHomeOnly
-                  ? "bg-black text-white border-black shadow-xs"
-                  : "bg-white text-neutral-700 border-neutral-300 hover:text-black hover:bg-neutral-50"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" /> Home Page Only
-            </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Brand Filter */}
+                <select
+                  value={filterBrand}
+                  onChange={(e) => setFilterBrand(e.target.value)}
+                  className="px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
+                >
+                  <option value="ALL">All Brands ({brands.length})</option>
+                  {brandNames.map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
 
-            {/* Quick Flash Sale Filter */}
-            <button
-              type="button"
-              onClick={() => setFilterFlashOnly(!filterFlashOnly)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors border cursor-pointer ${
-                filterFlashOnly
-                  ? "bg-black text-white border-black shadow-xs"
-                  : "bg-white text-neutral-700 border-neutral-300 hover:text-black hover:bg-neutral-50"
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5" /> Flash Sales Only
-            </button>
+                {/* Category Filter */}
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  className="px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
+                >
+                  <option value="ALL">All Categories ({categories.length})</option>
+                  {categoryNames.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
 
-            {/* Brand Filter */}
-            <select
-              value={filterBrand}
-              onChange={(e) => setFilterBrand(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-800 text-xs focus:outline-none focus:border-black transition-colors shadow-xs"
-            >
-              <option value="ALL">All Brands ({BRAND_OPTIONS.length})</option>
-              {BRAND_OPTIONS.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
+                {/* Flash Deals Filter Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setFilterFlashOnly(!filterFlashOnly)}
+                  className={`px-3 py-2 rounded-none text-xs font-bold uppercase transition-colors cursor-pointer border ${
+                    filterFlashOnly
+                      ? "bg-[#FFE600] text-black border-[#FFE600]"
+                      : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white"
+                  }`}
+                >
+                  ⚡ Flash Deals Only
+                </button>
 
-            {/* Category Filter */}
-            <select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-800 text-xs focus:outline-none focus:border-black transition-colors shadow-xs"
-            >
-              <option value="ALL">All Categories</option>
-              {CATEGORY_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-
-            <Button
-              onClick={fetchCars}
-              variant="outline"
-              size="sm"
-              className="border-neutral-300 text-neutral-800 hover:bg-neutral-100 text-xs shadow-xs cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isLoadingCars ? "animate-spin" : ""}`} />
-              Reload
-            </Button>
-          </div>
-        </div>
-
-        {/* Cars Inventory Table */}
-        <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-xs">
-          <div className="px-6 py-4 border-b border-neutral-200 bg-neutral-50 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-black font-poster flex items-center gap-2">
-              <Car className="w-4 h-4 text-black" /> Fleet Inventory ({filteredCars.length})
-            </h2>
-            <span className="text-xs text-neutral-500 font-medium">
-              Click &quot;Show on Home&quot; or &quot;Flash Sale&quot; to toggle live storefront visibility
-            </span>
-          </div>
-
-          {filteredCars.length === 0 ? (
-            <div className="p-12 text-center text-neutral-400">
-              <Car className="w-12 h-12 mx-auto mb-3 opacity-30 text-neutral-400" />
-              <p className="text-sm font-semibold text-neutral-800">No vehicles found matching filters</p>
-              <p className="text-xs text-neutral-500 mt-1">Try resetting search filters or add a new supercar to MongoDB.</p>
-              <Button
-                onClick={handleOpenAddModal}
-                className="mt-4 bg-black text-white font-extrabold text-xs uppercase tracking-wider hover:bg-neutral-800 cursor-pointer"
-              >
-                + Add Car Now
-              </Button>
+                {/* Home Showcase Filter Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setFilterHomeOnly(!filterHomeOnly)}
+                  className={`px-3 py-2 rounded-none text-xs font-bold uppercase transition-colors cursor-pointer border ${
+                    filterHomeOnly
+                      ? "bg-[#FFE600] text-black border-[#FFE600]"
+                      : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white"
+                  }`}
+                >
+                  👁️ Home Only
+                </button>
+              </div>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-neutral-100 text-neutral-900 font-bold uppercase tracking-wider text-[10px] border-b border-neutral-200">
-                  <tr>
-                    <th className="py-3.5 px-4">Vehicle &amp; Images</th>
-                    <th className="py-3.5 px-4">Brand &amp; Category</th>
-                    <th className="py-3.5 px-4">Daily Rate</th>
-                    <th className="py-3.5 px-4">Home Showcase</th>
-                    <th className="py-3.5 px-4">Flash Sale Offer</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200">
-                  {filteredCars.map((car) => {
-                    const isFlash = Boolean(car.flashSale?.active);
-                    const isHome = car.featuredOnHome !== false;
 
-                    return (
-                      <tr
-                        key={car.id}
-                        className={`transition-colors ${
-                          isFlash
-                            ? "bg-neutral-50 border-l-4 border-l-black hover:bg-neutral-100/60"
-                            : "hover:bg-neutral-50/80"
-                        }`}
-                      >
-                        {/* Vehicle & Image */}
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-16 h-12 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden shrink-0 relative shadow-2xs">
-                              {car.images && car.images[0] ? (
-                                <img
-                                  src={car.images[0]}
-                                  alt={car.name}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-neutral-400">
-                                  <Car className="w-6 h-6" />
-                                </div>
-                              )}
-                              {car.images && car.images.length > 1 && (
-                                <span className="absolute bottom-1 right-1 bg-black text-white px-1 py-0.2 rounded text-[9px] font-bold">
-                                  +{car.images.length}
-                                </span>
-                              )}
-                            </div>
-                            <div>
-                              <div className="font-bold text-neutral-900 text-sm flex items-center gap-1.5">
-                                {car.name}
-                                {isFlash && (
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-black text-white uppercase tracking-wider flex items-center gap-0.5">
-                                    <Zap className="w-2.5 h-2.5 fill-white text-white" /> FLASH
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[11px] text-neutral-500 line-clamp-1 max-w-[200px]">
-                                {car.location} &bull; {car.specs?.engine || "V8"}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Brand & Category */}
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-100 text-black border border-neutral-300 mr-2 shadow-2xs">
-                            {car.brand}
-                          </span>
-                          <div className="text-[11px] text-neutral-600 font-medium mt-1">{car.category}</div>
-                        </td>
-
-                        {/* Daily Rate */}
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-neutral-900 text-sm font-poster">
-                            AED {car.dailyRate?.toLocaleString()}
-                          </div>
-                          {car.originalDailyRate && car.originalDailyRate > car.dailyRate && (
-                            <div className="text-[10px] text-neutral-400 line-through">
-                              AED {car.originalDailyRate?.toLocaleString()}
-                            </div>
-                          )}
-                        </td>
-
-                        {/* Home Showcase Toggle */}
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleFeaturedHome(car)}
-                            title="Click to toggle Home Page visibility"
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1.5 transition-all border shadow-2xs cursor-pointer ${
-                              isHome
-                                ? "bg-black text-white border-black hover:bg-neutral-800"
-                                : "bg-neutral-100 text-neutral-500 border-neutral-300 hover:bg-neutral-200 hover:text-black"
-                            }`}
-                          >
-                            {isHome ? (
-                              <>
-                                <Eye className="w-3.5 h-3.5 text-white" />
-                                <span>SHOW ON HOME</span>
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="w-3.5 h-3.5 text-neutral-400" />
-                                <span>HIDDEN FROM HOME</span>
-                              </>
-                            )}
-                          </button>
-                        </td>
-
-                        {/* Flash Sale Offer (Distinct Color) */}
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleFlashSale(car)}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                              isFlash
-                                ? "bg-black text-white border border-black shadow-xs hover:bg-neutral-800"
-                                : "bg-neutral-100 text-neutral-600 border border-neutral-300 hover:bg-neutral-200"
-                            }`}
-                          >
-                            <Zap className={`w-3 h-3 ${isFlash ? "fill-white text-white" : ""}`} />
-                            {isFlash ? "FLASH SALE ACTIVE" : "Regular (No Offer)"}
-                          </button>
-                          {isFlash && (
-                            <div className="text-[10px] text-black font-bold mt-1">
-                              {car.flashSale.discountPercent}% OFF &bull; Deal AED {car.flashSale.dealPrice}
-                            </div>
-                          )}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditModal(car)}
-                              title="Edit Vehicle"
-                              className="p-1.5 rounded-lg bg-white hover:bg-black hover:text-white text-neutral-700 border border-neutral-300 transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCar(car.id, car.name)}
-                              title="Delete Car from MongoDB"
-                              className="p-1.5 rounded-lg bg-white hover:bg-black hover:text-white text-neutral-700 border border-neutral-300 transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+            {/* Vehicles Table */}
+            <div className="bg-[#12141e] border border-neutral-800 rounded-none overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-neutral-300">
+                  <thead className="bg-[#0b0c12] text-neutral-400 uppercase text-[10px] tracking-wider border-b border-neutral-800">
+                    <tr>
+                      <th className="px-4 py-3.5">Vehicle</th>
+                      <th className="px-4 py-3.5">Brand & Category</th>
+                      <th className="px-4 py-3.5">Pricing (AED)</th>
+                      <th className="px-4 py-3.5 text-center">Home Showcase</th>
+                      <th className="px-4 py-3.5 text-center">Flash Deal</th>
+                      <th className="px-4 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-800/80">
+                    {filteredCars.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-12 text-center text-neutral-500">
+                          <Car className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                          <p className="font-bold uppercase text-xs">No vehicles match current search or filters</p>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    ) : (
+                      filteredCars.map((car) => {
+                        const isFlash = Boolean(car.flashSale?.active);
+                        const isFeatured = car.featuredOnHome !== false;
+
+                        return (
+                          <tr key={car.id} className="hover:bg-neutral-900/50 transition-colors">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-16 h-11 bg-neutral-900 border border-neutral-800 overflow-hidden shrink-0 relative">
+                                  <img
+                                    src={car.images?.[0] || PRESET_CAR_IMAGES[0].url}
+                                    alt={car.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div>
+                                  <Link
+                                    to="/cars/$carId"
+                                    params={{ carId: car.id }}
+                                    target="_blank"
+                                    className="font-bold text-white hover:text-[#FFE600] transition-colors flex items-center gap-1.5"
+                                  >
+                                    <span>{car.name}</span>
+                                    <ExternalLink className="w-3 h-3 text-neutral-500" />
+                                  </Link>
+                                  <span className="text-[10px] text-neutral-500 block">{car.location || "Dubai"}</span>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3">
+                              <span className="px-2 py-0.5 rounded-none text-[10px] font-bold bg-neutral-900 text-white border border-neutral-800 uppercase mr-1.5">
+                                {car.brand}
+                              </span>
+                              <span className="text-[10px] text-neutral-400 font-medium block mt-1">
+                                {car.category}
+                              </span>
+                            </td>
+
+                            <td className="px-4 py-3">
+                              <div className="font-poster font-black text-sm text-[#FFE600]">
+                                AED {car.dailyRate.toLocaleString()} <span className="text-[10px] text-neutral-500 font-sans font-normal">/day</span>
+                              </div>
+                              {car.originalDailyRate && car.originalDailyRate > car.dailyRate && (
+                                <div className="text-[10px] text-neutral-500 line-through">
+                                  AED {car.originalDailyRate.toLocaleString()}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleFeaturedHome(car)}
+                                className={`px-2.5 py-1 text-[10px] font-bold uppercase transition-colors cursor-pointer border ${
+                                  isFeatured
+                                    ? "bg-emerald-950 text-emerald-400 border-emerald-800"
+                                    : "bg-neutral-900 text-neutral-500 border-neutral-800"
+                                }`}
+                              >
+                                {isFeatured ? "Visible on Home" : "Hidden"}
+                              </button>
+                            </td>
+
+                            <td className="px-4 py-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleFlashSale(car)}
+                                className={`px-2.5 py-1 text-[10px] font-black uppercase transition-colors cursor-pointer border flex items-center justify-center gap-1 mx-auto ${
+                                  isFlash
+                                    ? "bg-[#FFE600] text-black border-[#FFE600]"
+                                    : "bg-neutral-900 text-neutral-500 border-neutral-800 hover:text-white"
+                                }`}
+                              >
+                                <Zap className={`w-3 h-3 ${isFlash ? "fill-black" : ""}`} />
+                                {isFlash ? "Flash Active" : "Off"}
+                              </button>
+                            </td>
+
+                            <td className="px-4 py-3 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditCarModal(car)}
+                                  className="p-1.5 text-neutral-400 hover:text-white rounded-none bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
+                                  title="Edit Vehicle"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCar(car.id, car.name)}
+                                  className="p-1.5 text-neutral-400 hover:text-rose-400 rounded-none bg-neutral-900 hover:bg-rose-950/60 border border-neutral-800 hover:border-rose-800 transition-colors cursor-pointer"
+                                  title="Delete Vehicle"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 2: CATEGORIES MANAGEMENT                              */}
+        {/* ========================================================= */}
+        {activeTab === "categories" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#12141e] border border-neutral-800 p-4">
+              <div>
+                <h2 className="text-base font-black text-white uppercase tracking-wider font-poster flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#FFE600]" /> Manage Fleet Categories ({categories.length})
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Create categories with custom car images to show on the homepage, and assign cars to them.
+                </p>
+              </div>
+              <Button
+                onClick={handleOpenAddCategoryModal}
+                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" /> Add New Category
+              </Button>
+            </div>
+
+            {/* Categories Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {categories.map((cat) => {
+                const count = getCarsCountForCategory(cat.name, cat.slug);
+
+                return (
+                  <div
+                    key={cat.id || cat.slug}
+                    className="bg-[#12141e] border border-neutral-800 p-4 rounded-none flex flex-col justify-between hover:border-neutral-700 transition-all group relative overflow-hidden"
+                  >
+                    {/* Yellow decorative accent */}
+                    <div className="absolute top-2 right-2 w-12 h-6 bg-[#FFE600]/20 -skew-x-12 pointer-events-none" />
+
+                    <div>
+                      {/* Category Image (Clickable to open category page) */}
+                      <a
+                        href={`/categories/${cat.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block cursor-pointer"
+                        title="Click to view live Category page"
+                      >
+                        <div className="w-full h-28 bg-[#0b0c12] border border-neutral-800/80 mb-3 flex items-center justify-center p-2 overflow-hidden relative group-hover:border-[#FFE600]/50 transition-colors">
+                          <img
+                            src={cat.image || PRESET_CAR_IMAGES[0].url}
+                            alt={cat.name}
+                            className="max-h-full max-w-full object-contain transition-transform group-hover:scale-105 duration-300"
+                          />
+                          <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-black/80 text-[9px] font-bold text-neutral-400 uppercase">
+                            Homepage Image
+                          </span>
+                        </div>
+                      </a>
+
+                      {/* Title & Slug (Clickable to open category page) */}
+                      <a
+                        href={`/categories/${cat.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block group-hover:text-[#FFE600] transition-colors cursor-pointer"
+                      >
+                        <h3 className="font-black text-white uppercase text-sm tracking-wide group-hover:text-[#FFE600] flex items-center gap-1.5">
+                          <span>{cat.name}</span>
+                          <ExternalLink className="w-3 h-3 text-[#FFE600] opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </h3>
+                      </a>
+                      <a
+                        href={`/categories/${cat.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] text-[#FFE600] hover:underline flex items-center gap-1 mt-0.5 font-mono cursor-pointer"
+                      >
+                        <span>/categories/{cat.slug}</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+
+                      {/* Description */}
+                      <p className="text-xs text-neutral-400 mt-2 line-clamp-2">
+                        {cat.description || cat.headline || "Exclusive luxury vehicle rental category in Dubai."}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-neutral-800 flex items-center justify-between">
+                      <span className="px-2 py-0.5 bg-neutral-900 border border-neutral-800 text-xs font-bold text-white uppercase">
+                        {cat.carsCount ? `${cat.carsCount} Cars` : `${count} Cars Assigned`}
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditCategoryModal(cat)}
+                          className="p-1.5 text-neutral-400 hover:text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
+                          title="Edit Category"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(cat.id, cat.name)}
+                          className="p-1.5 text-neutral-400 hover:text-rose-400 bg-neutral-900 hover:bg-rose-950/60 border border-neutral-800 hover:border-rose-800 transition-colors cursor-pointer"
+                          title="Delete Category"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 3: BRANDS MANAGEMENT                                  */}
+        {/* ========================================================= */}
+        {activeTab === "brands" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#12141e] border border-neutral-800 p-4">
+              <div>
+                <h2 className="text-base font-black text-white uppercase tracking-wider font-poster flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#FFE600]" /> Manage Fleet Brands ({brands.length})
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Create luxury brands with custom imagery, and assign cars to them.
+                </p>
+              </div>
+              <Button
+                onClick={handleOpenAddBrandModal}
+                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" /> Add New Brand
+              </Button>
+            </div>
+
+            {/* Brands Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {brands.map((brand) => {
+                const count = getCarsCountForBrand(brand.name, brand.slug);
+
+                return (
+                  <div
+                    key={brand.id || brand.slug}
+                    className="bg-[#12141e] border border-neutral-800 p-4 rounded-none flex flex-col justify-between hover:border-neutral-700 transition-all group relative overflow-hidden"
+                  >
+                    <div>
+                      {/* Brand Hero Image */}
+                      <div className="w-full h-24 bg-[#0b0c12] border border-neutral-800/80 mb-3 overflow-hidden relative">
+                        <img
+                          src={brand.image || PRESET_CAR_IMAGES[1].url}
+                          alt={brand.name}
+                          className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300"
+                        />
+                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/80 text-[9px] font-bold text-white uppercase">
+                          {brand.country || "Dubai, UAE"}
+                        </span>
+                      </div>
+
+                      {/* Brand Name & Slug */}
+                      <h3 className="font-black text-white uppercase text-sm tracking-wide group-hover:text-[#FFE600] transition-colors">
+                        {brand.name}
+                      </h3>
+                      <Link
+                        to="/brands/$brandSlug"
+                        params={{ brandSlug: brand.slug }}
+                        target="_blank"
+                        className="text-[11px] text-[#FFE600] hover:underline flex items-center gap-1 mt-0.5 font-mono"
+                      >
+                        <span>/brands/{brand.slug}</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </Link>
+
+                      <p className="text-xs text-neutral-400 mt-2 line-clamp-2">
+                        {brand.headline || `Official Dubai ${brand.name} fleet and hire.`}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-neutral-800 flex items-center justify-between">
+                      <span className="px-2 py-0.5 bg-neutral-900 border border-neutral-800 text-xs font-bold text-white uppercase">
+                        {brand.carsCount ? `${brand.carsCount} Cars` : `${count} Cars in Fleet`}
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditBrandModal(brand)}
+                          className="p-1.5 text-neutral-400 hover:text-white bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
+                          title="Edit Brand"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBrand(brand.id, brand.name)}
+                          className="p-1.5 text-neutral-400 hover:text-rose-400 bg-neutral-900 hover:bg-rose-950/60 border border-neutral-800 hover:border-rose-800 transition-colors cursor-pointer"
+                          title="Delete Brand"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </main>
 
-      {/* Comprehensive Add / Edit Car Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto text-slate-900">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
+      {/* ========================================================= */}
+      {/* MODAL 1: ADD / EDIT VEHICLE MODAL                         */}
+      {/* ========================================================= */}
+      {isCarModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto font-sans">
+          <div className="bg-[#12141e] border border-neutral-800 rounded-none w-full max-w-5xl xl:max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-white">
+            <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between bg-[#0b0c12]">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shadow-xs">
+                <div className="w-8 h-8 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-bold">
                   <Car className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-black uppercase font-poster text-base">
-                    {isEditing ? `Edit Vehicle: ${formData.name}` : "Add New Vehicle to MongoDB Fleet"}
+                  <h3 className="font-bold text-white uppercase font-poster text-sm">
+                    {isEditingCar ? `Edit Vehicle: ${carFormData.name}` : "Add New Vehicle to MongoDB Fleet"}
                   </h3>
-                  <p className="text-[11px] text-neutral-500 font-medium">
-                    Set pricing, Home Page visibility, and Flash Sale promotions
+                  <p className="text-[11px] text-neutral-400">
+                    Set pricing, choose brand and category, Freedom specifications, and features
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="text-neutral-400 hover:text-black p-1 rounded-lg hover:bg-neutral-200 transition-colors"
+                onClick={() => setIsCarModalOpen(false)}
+                className="text-neutral-400 hover:text-white p-1 text-lg font-bold"
               >
                 &times;
               </button>
             </div>
 
-            {/* Modal Form */}
             <form onSubmit={handleSaveCar} className="p-6 space-y-6 overflow-y-auto flex-1 text-xs">
-              {saveMessage && (
+              {carSaveMessage && (
                 <div
-                  className={`p-3 rounded-lg border text-xs font-semibold ${
-                    saveMessage.type === "success"
-                      ? "bg-neutral-100 border-neutral-400 text-black"
-                      : "bg-neutral-900 text-white border-neutral-700"
+                  className={`p-3 border text-xs font-bold ${
+                    carSaveMessage.type === "success"
+                      ? "bg-emerald-950/80 border-emerald-800 text-emerald-300"
+                      : "bg-rose-950/80 border-rose-800 text-rose-300"
                   }`}
                 >
-                  {saveMessage.text}
+                  {carSaveMessage.text}
                 </div>
               )}
 
-              {/* 1. Basic Information & Home Page Showcase Switch */}
+              {/* Basic Information */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5">
-                  <h4 className="text-black uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-black" /> 1. Vehicle Details & Showcase
-                  </h4>
-                </div>
+                <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-800 pb-1.5">
+                  <Info className="w-3.5 h-3.5 text-[#FFE600]" /> 1. Vehicle Details & Showcase
+                </h4>
 
-                {/* Home Page Showcase Toggle Box */}
-                <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-300 flex items-center justify-between shadow-2xs">
+                {/* Home Page Showcase Toggle */}
+                <div className="p-3 bg-neutral-900 border border-neutral-800 flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-black text-xs flex items-center gap-1.5">
-                      <Eye className="w-4 h-4 text-black" /> Show on Storefront Home Page
+                    <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                      <Eye className="w-4 h-4 text-[#FFE600]" /> Show on Storefront Home Page
                     </span>
-                    <p className="text-[11px] text-neutral-600 mt-0.5 font-medium">
-                      Enable this so visitors can see and rent this vehicle on the home page showcase grid
+                    <p className="text-[11px] text-neutral-400 mt-0.5">
+                      Enable this so visitors can see this car in &quot;OUR BEST RENTED&quot; showcase
                     </p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={formData.featuredOnHome}
-                      onChange={(e) => setFormData({ ...formData, featuredOnHome: e.target.checked })}
+                      checked={carFormData.featuredOnHome}
+                      onChange={(e) => setCarFormData({ ...carFormData, featuredOnHome: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-black shadow-2xs"></div>
+                    <div className="w-11 h-6 bg-neutral-800 peer-focus:outline-none rounded-none peer peer-checked:after:translate-x-full peer-checked:after:border-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FFE600]"></div>
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Car Title / Model Name</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Car Name / Model</label>
                     <input
                       type="text"
                       required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      value={carFormData.name}
+                      onChange={(e) => setCarFormData({ ...carFormData, name: e.target.value })}
                       placeholder="e.g. Porsche 911 GT3 RS"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
+                  {/* Dynamic Brand Dropdown */}
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Brand</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Brand (From Brands)</label>
                     <select
-                      value={formData.brand}
-                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.brand}
+                      onChange={(e) => setCarFormData({ ...carFormData, brand: e.target.value })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     >
-                      {BRAND_OPTIONS.map((b) => (
+                      {brandNames.map((b) => (
                         <option key={b} value={b}>{b}</option>
                       ))}
                     </select>
                   </div>
 
+                  {/* Dynamic Category Dropdown */}
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Category</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Category (From Categories)</label>
                     <select
-                      value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.category}
+                      onChange={(e) => setCarFormData({ ...carFormData, category: e.target.value })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     >
-                      {CATEGORY_OPTIONS.map((c) => (
+                      {categoryNames.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Location</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Location</label>
                     <select
-                      value={formData.location}
-                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.location}
+                      onChange={(e) => setCarFormData({ ...carFormData, location: e.target.value })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     >
                       {LOCATION_OPTIONS.map((loc) => (
                         <option key={loc} value={loc}>{loc}</option>
@@ -1226,356 +1935,277 @@ function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Description</label>
+                  <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Description</label>
                   <textarea
-                    rows={3}
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Enter detailed description, driving characteristics, and luxury amenities..."
-                    className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                    rows={2}
+                    value={carFormData.description}
+                    onChange={(e) => setCarFormData({ ...carFormData, description: e.target.value })}
+                    placeholder="Enter vehicle characteristics, twin-turbo specifications, and luxury amenities..."
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                   />
                 </div>
               </div>
 
-              {/* 2. Rates & Pricing (Daily, Weekly, Monthly) */}
+              {/* Pricing (AED) */}
               <div className="space-y-4">
-                <h4 className="text-black uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-200 pb-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-black" /> 2. Rental Pricing (AED)
+                <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-800 pb-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-[#FFE600]" /> 2. Rental Pricing (AED)
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Daily Price (AED/day)</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Daily Price (AED)</label>
                     <input
                       type="number"
                       required
                       min={0}
-                      value={formData.dailyRate}
-                      onChange={(e) => setFormData({ ...formData, dailyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.dailyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, dailyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Original Daily Price (Strike-through)</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price</label>
                     <input
                       type="number"
                       min={0}
-                      value={formData.originalDailyRate}
-                      onChange={(e) => setFormData({ ...formData, originalDailyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.originalDailyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, originalDailyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Weekly Price (AED/week)</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Weekly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
-                      value={formData.weeklyRate}
-                      onChange={(e) => setFormData({ ...formData, weeklyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.weeklyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, weeklyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Monthly Price (AED/month)</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Monthly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
-                      value={formData.monthlyRate}
-                      onChange={(e) => setFormData({ ...formData, monthlyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Original Monthly Price</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={formData.originalMonthlyRate}
-                      onChange={(e) => setFormData({ ...formData, originalMonthlyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      value={carFormData.monthlyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, monthlyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* 3. Flash Sale & Special Offers */}
-              <div className="space-y-4 bg-neutral-50 p-4 rounded-xl border border-neutral-300 shadow-xs">
+              {/* Flash Deal Toggle */}
+              <div className="p-4 bg-neutral-900 border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-black uppercase font-black tracking-wider text-[11px] flex items-center gap-1.5">
-                      <Zap className="w-4 h-4 fill-black text-black" /> 3. Flash Sale & Special Offers
+                    <h4 className="text-white uppercase font-black text-xs flex items-center gap-1.5">
+                      <Zap className="w-4 h-4 fill-[#FFE600] text-[#FFE600]" /> 3. Flash Sale Promotion
                     </h4>
-                    <span className="text-[10px] text-neutral-600 font-medium block mt-0.5">
-                      Card will be styled with high-contrast monochrome accent & moving light beam on storefront
+                    <span className="text-[10px] text-neutral-400">
+                      Card will be highlighted with red badge and flash sweep on storefront
                     </span>
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer bg-black hover:bg-neutral-800 text-white px-3 py-1.5 rounded-lg transition-colors shadow-2xs">
+                  <label className="flex items-center gap-2 cursor-pointer bg-neutral-800 hover:bg-neutral-700 text-white px-3 py-1.5 border border-neutral-700">
                     <input
                       type="checkbox"
-                      checked={formData.flashSale.active}
+                      checked={carFormData.flashSale.active}
                       onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          flashSale: { ...formData.flashSale, active: e.target.checked }
+                        setCarFormData({
+                          ...carFormData,
+                          flashSale: { ...carFormData.flashSale, active: e.target.checked }
                         })
                       }
                       className="w-4 h-4 rounded text-black focus:ring-0"
                     />
                     <span className="font-bold text-xs uppercase">
-                      {formData.flashSale.active ? "Flash Sale Enabled" : "Enable Flash Sale"}
+                      {carFormData.flashSale.active ? "Flash Active" : "Enable Flash"}
                     </span>
                   </label>
                 </div>
 
-                {formData.flashSale.active && (
-                  <div className="space-y-3 pt-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Discount Percentage (%)</label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={90}
-                          value={formData.flashSale.discountPercent}
-                          onChange={(e) => {
-                            const pct = Number(e.target.value);
-                            const deal = Math.round(formData.dailyRate * (1 - pct / 100));
-                            setFormData({
-                              ...formData,
-                              flashSale: {
-                                ...formData.flashSale,
-                                discountPercent: pct,
-                                dealPrice: deal,
-                                badgeText: `${pct}% FLASH SALE`
-                              }
-                            });
-                          }}
-                          className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Special Deal Price (AED)</label>
-                        <input
-                          type="number"
-                          value={formData.flashSale.dealPrice}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              flashSale: { ...formData.flashSale, dealPrice: Number(e.target.value) }
-                            })
-                          }
-                          className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Offer Badge Tag</label>
-                        <input
-                          type="text"
-                          value={formData.flashSale.badgeText}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              flashSale: { ...formData.flashSale, badgeText: e.target.value }
-                            })
-                          }
-                          placeholder="e.g. 25% FLASH SALE"
-                          className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                        />
-                      </div>
+                {carFormData.flashSale.active && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div>
+                      <label className="block text-neutral-300 mb-1 font-bold uppercase text-[10px]">Discount (%)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        value={carFormData.flashSale.discountPercent}
+                        onChange={(e) => {
+                          const pct = Number(e.target.value);
+                          const deal = Math.round(carFormData.dailyRate * (1 - pct / 100));
+                          setCarFormData({
+                            ...carFormData,
+                            flashSale: {
+                              ...carFormData.flashSale,
+                              discountPercent: pct,
+                              dealPrice: deal,
+                              badgeText: `${pct}% FLASH SALE`
+                            }
+                          });
+                        }}
+                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-neutral-300 mb-1 font-bold uppercase text-[10px]">Deal Price (AED)</label>
+                      <input
+                        type="number"
+                        value={carFormData.flashSale.dealPrice}
+                        onChange={(e) =>
+                          setCarFormData({
+                            ...carFormData,
+                            flashSale: { ...carFormData.flashSale, dealPrice: Number(e.target.value) }
+                          })
+                        }
+                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-neutral-300 mb-1 font-bold uppercase text-[10px]">Badge Text</label>
+                      <input
+                        type="text"
+                        value={carFormData.flashSale.badgeText}
+                        onChange={(e) =>
+                          setCarFormData({
+                            ...carFormData,
+                            flashSale: { ...carFormData.flashSale, badgeText: e.target.value }
+                          })
+                        }
+                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
+                      />
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* 4. Specifications */}
+              {/* Vehicle Specifications (Freedom / Custom Specs) */}
               <div className="space-y-4">
-                <h4 className="text-black uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-200 pb-1.5">
-                  <Gauge className="w-3.5 h-3.5 text-black" /> 4. Technical Specifications
-                </h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Engine</label>
-                    <input
-                      type="text"
-                      value={formData.specs.engine}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, engine: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 4.0L Twin-Turbo Flat-6"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
+                    <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5">
+                      <Gauge className="w-3.5 h-3.5 text-[#FFE600]" /> 4. Vehicle Specifications
+                    </h4>
+                    <p className="text-[10px] text-neutral-400 mt-0.5">
+                      Add any specifications freely. Click a preset chip or create any custom spec label.
+                    </p>
                   </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Power / HP</label>
-                    <input
-                      type="text"
-                      value={formData.specs.power}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, power: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 525 PS / 518 HP"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">0-100 km/h</label>
-                    <input
-                      type="text"
-                      value={formData.specs.accel}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, accel: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 3.2s"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Top Speed</label>
-                    <input
-                      type="text"
-                      value={formData.specs.speed}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, speed: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 330 km/h"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Transmission / Gearbox</label>
-                    <input
-                      type="text"
-                      value={formData.specs.gear}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, gear: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 8-Speed Dual-Clutch"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-700 mb-1 font-bold uppercase text-[11px]">Weight / Seats</label>
-                    <input
-                      type="text"
-                      value={formData.specs.weight}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          specs: { ...formData.specs, weight: e.target.value }
-                        })
-                      }
-                      placeholder="e.g. 1,450 kg / 2 Seats"
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAddCustomSpec("", "")}
+                    className="px-2.5 py-1 bg-[#FFE600] text-black font-bold text-[10px] uppercase cursor-pointer hover:bg-yellow-300"
+                  >
+                    + Add Specification
+                  </button>
                 </div>
+
+                {/* Quick Spec Presets */}
+                <div className="flex flex-wrap items-center gap-1.5 bg-neutral-900/60 p-2.5 border border-neutral-800/80">
+                  <span className="text-[10px] text-neutral-400 font-bold uppercase mr-1">Quick Add:</span>
+                  {[
+                    "Engine",
+                    "Power / HP",
+                    "0-100 km/h",
+                    "Top Speed",
+                    "Gearbox",
+                    "Torque",
+                    "Drive Type",
+                    "Doors",
+                    "Seats",
+                    "Fuel Type",
+                    "Weight"
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleAddCustomSpec(preset, "")}
+                      className="px-2 py-0.5 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-medium transition-colors cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Freedom Specifications List */}
+                {carFormData.customSpecs && carFormData.customSpecs.length > 0 ? (
+                  <div className="space-y-2 bg-neutral-900 p-3 border border-neutral-800">
+                    {carFormData.customSpecs.map((spec, sIdx) => (
+                      <div key={sIdx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={spec.label}
+                          onChange={(e) => handleUpdateCustomSpec(sIdx, "label", e.target.value)}
+                          placeholder="Spec Name (e.g. Engine, Torque, Doors)"
+                          className="w-1/3 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs font-semibold focus:border-[#FFE600] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={spec.value}
+                          onChange={(e) => handleUpdateCustomSpec(sIdx, "value", e.target.value)}
+                          placeholder="Spec Value (e.g. 4.0L Twin-Turbo V8, 710 HP, 2 Doors)"
+                          className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCustomSpec(sIdx)}
+                          className="text-neutral-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer"
+                          title="Remove Spec"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-4 text-center border border-dashed border-neutral-800 bg-neutral-950/40 text-neutral-500 text-xs">
+                    No specifications added. Click a preset above or "+ Add Specification" to start.
+                  </div>
+                )}
               </div>
 
-              {/* 5. Product Images */}
-              <div className="space-y-4">
-                <h4 className="text-black uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-200 pb-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-black" /> 5. Product Images & Gallery
+              {/* Product Images */}
+              <div className="space-y-3">
+                <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-800 pb-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-[#FFE600]" /> 5. Images & Gallery
                 </h4>
 
-                {/* Upload from Device or Image URL */}
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <label className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-black text-white hover:bg-neutral-800 text-xs font-bold cursor-pointer transition-colors shadow-2xs shrink-0">
-                    <Upload className="w-4 h-4" />
-                    <span>Upload from Device</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={handleDeviceUpload}
-                    />
+                  <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0">
+                    <Upload className="w-3.5 h-3.5" /> Upload Image
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleCarDeviceUpload} />
                   </label>
 
                   <div className="flex-1 flex gap-2">
                     <input
                       type="url"
-                      value={formData.newImageUrl}
-                      onChange={(e) => setFormData({ ...formData, newImageUrl: e.target.value })}
+                      value={carFormData.newImageUrl}
+                      onChange={(e) => setCarFormData({ ...carFormData, newImageUrl: e.target.value })}
                       placeholder="Or enter image URL (https://...)"
-                      className="flex-1 px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
+                      className="flex-1 px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs"
                     />
-                    <Button
-                      type="button"
-                      onClick={handleAddImage}
-                      variant="outline"
-                      className="border-neutral-300 text-black hover:bg-black hover:text-white shadow-2xs"
-                    >
+                    <Button type="button" onClick={handleAddCarImage} variant="outline" className="border-neutral-700 text-white text-xs">
                       + Add URL
                     </Button>
                   </div>
                 </div>
 
-                {/* Quick Presets */}
-                <div>
-                  <span className="text-[10px] text-neutral-500 font-semibold block mb-1.5 uppercase tracking-wider">
-                    Or select quick luxury preset image:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_CAR_IMAGES.map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() => {
-                          if (!formData.images.includes(preset.url)) {
-                            setFormData((prev) => ({
-                              ...prev,
-                              images: [...prev.images, preset.url]
-                            }));
-                          }
-                        }}
-                        className="px-2 py-1 rounded-md bg-neutral-100 hover:bg-black hover:text-white text-neutral-800 text-[10px] font-semibold border border-neutral-300 transition-colors shadow-2xs"
-                      >
-                        + {preset.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Current Image Thumbnails */}
-                {formData.images.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                    {formData.images.map((img, idx) => (
-                      <div
-                        key={idx}
-                        className="relative rounded-lg overflow-hidden border border-neutral-200 group aspect-video bg-neutral-100 shadow-2xs"
-                      >
-                        <img src={img} alt={`Car ${idx + 1}`} className="w-full h-full object-cover" />
+                {/* Thumbnails */}
+                {carFormData.images.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
+                    {carFormData.images.map((img, idx) => (
+                      <div key={idx} className="relative aspect-video bg-neutral-900 border border-neutral-800 group overflow-hidden">
+                        <img src={img} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
                         <button
                           type="button"
-                          onClick={() => handleRemoveImage(idx)}
-                          className="absolute top-1 right-1 p-1 rounded-full bg-black hover:bg-neutral-800 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                          onClick={() => handleRemoveCarImage(idx)}
+                          className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-rose-900 text-white opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -1585,65 +2215,586 @@ function AdminDashboardPage() {
                 )}
               </div>
 
-              {/* 6. Key Features */}
-              <div className="space-y-3">
-                <h4 className="text-black uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-200 pb-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-black" /> 6. Key Features
-                </h4>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={formData.newFeatureInput}
-                    onChange={(e) => setFormData({ ...formData, newFeatureInput: e.target.value })}
-                    placeholder="e.g. Ceramic Brakes, Carbon Aerodynamics, Apple CarPlay..."
-                    className="flex-1 px-3 py-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black shadow-2xs"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleAddFeature}
-                    variant="outline"
-                    className="border-neutral-300 text-black hover:bg-black hover:text-white shadow-2xs"
-                  >
-                    + Add Feature
-                  </Button>
+              {/* Categorized Features */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                  <div>
+                    <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#FFE600]" /> 6. Categorized Features
+                    </h4>
+                    <p className="text-[10px] text-neutral-400 mt-0.5">
+                      Write category headings (e.g. Technology, Comfort, Safety) and add bullet points under each.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {formData.features.map((feat, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2.5 py-1 rounded-full bg-neutral-100 border border-neutral-200 text-neutral-900 font-semibold text-[11px] flex items-center gap-1.5 shadow-2xs"
+                {/* Add Heading Row: Input to write heading + presets */}
+                <div className="bg-neutral-900/80 border border-neutral-800 p-3 space-y-2.5">
+                  <span className="text-[10px] uppercase font-bold text-neutral-300 block">
+                    Write / Add New Feature Category Heading:
+                  </span>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newHeadingInput}
+                      onChange={(e) => setNewHeadingInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (newHeadingInput.trim()) {
+                            handleAddFeatureGroup(newHeadingInput.trim());
+                            setNewHeadingInput("");
+                          }
+                        }
+                      }}
+                      placeholder="Type Category Heading Name (e.g. Technology, Comfort, Safety, Performance)..."
+                      className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs font-bold focus:border-[#FFE600] focus:outline-none"
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (newHeadingInput.trim()) {
+                          handleAddFeatureGroup(newHeadingInput.trim());
+                          setNewHeadingInput("");
+                        }
+                      }}
+                      className="bg-[#FFE600] hover:bg-yellow-300 text-black font-bold text-xs uppercase px-4 rounded-none cursor-pointer"
                     >
-                      {feat}
+                      + Add Heading
+                    </Button>
+                  </div>
+
+                  {/* Preset Heading Suggestions */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[10px] text-neutral-400 font-semibold mr-1">Suggestions:</span>
+                    {["Technology", "Comfort", "Safety", "Performance", "Entertainment", "Interior"].map((h) => (
                       <button
+                        key={h}
                         type="button"
-                        onClick={() => handleRemoveFeature(idx)}
-                        className="text-neutral-400 hover:text-black"
+                        onClick={() => handleAddFeatureGroup(h)}
+                        className="px-2 py-0.5 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-medium transition-colors cursor-pointer"
                       >
-                        &times;
+                        + {h}
                       </button>
-                    </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Feature Groups List */}
+                <div className="space-y-4">
+                  {carFormData.featureGroups.map((group, gIdx) => (
+                    <div key={gIdx} className="bg-neutral-900 border border-neutral-800 p-4 space-y-3">
+                      {/* Heading Row */}
+                      <div className="flex items-center gap-2 border-b border-neutral-800 pb-2">
+                        <span className="text-xs text-[#FFE600] font-bold">Category:</span>
+                        <input
+                          type="text"
+                          value={group.heading}
+                          onChange={(e) => handleUpdateGroupHeading(gIdx, e.target.value)}
+                          placeholder="Category Heading Name"
+                          className="flex-1 px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-white text-xs font-black focus:border-[#FFE600] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFeatureGroup(gIdx)}
+                          className="text-neutral-500 hover:text-rose-400 p-1 transition-colors cursor-pointer"
+                          title="Remove this entire category"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Common Preset Points suggestions based on heading */}
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] text-neutral-500 font-medium mr-1">Quick points:</span>
+                        {(/tech/i.test(group.heading)
+                          ? [
+                              "Android Auto",
+                              "Apple CarPlay",
+                              "Bluetooth Connectivity",
+                              "Navigation System",
+                              "Streaming Apps",
+                              "Touchscreen LCD Display",
+                              "USB Ports",
+                              "Voice Commands"
+                            ]
+                          : /comfort/i.test(group.heading)
+                          ? [
+                              "Electric Adjustable Seats",
+                              "Leather Upholstery",
+                              "Smart Key Integration",
+                              "Multi-Zone Climate Control",
+                              "Foldable Rear Seats",
+                              "Heated & Ventilated Seats"
+                            ]
+                          : /safe/i.test(group.heading)
+                          ? [
+                              "Anti-lock Braking System (ABS)",
+                              "Blind Spot Monitoring",
+                              "Emergency Brake Assist",
+                              "Lane Departure Warning",
+                              "Parking Sensors",
+                              "Surround View Cameras"
+                            ]
+                          : ["Carbon Fiber Accents", "Sport Exhaust System", "Adaptive Suspension", "Launch Control"]
+                        ).map((presetPt) => (
+                          <button
+                            key={presetPt}
+                            type="button"
+                            onClick={() => {
+                              if (!group.points.includes(presetPt)) {
+                                setCarFormData((prev) => {
+                                  const copy = [...prev.featureGroups];
+                                  copy[gIdx] = {
+                                    ...copy[gIdx],
+                                    points: [...copy[gIdx].points, presetPt]
+                                  };
+                                  return { ...prev, featureGroups: copy };
+                                });
+                              }
+                            }}
+                            className="px-1.5 py-0.5 bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 text-[10px] transition-colors cursor-pointer border border-neutral-800/60"
+                          >
+                            + {presetPt}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Display existing points with yellow arrow */}
+                      {group.points.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {group.points.map((pt, pIdx) => (
+                            <span
+                              key={pIdx}
+                              className="px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-neutral-200 text-xs flex items-center gap-1.5"
+                            >
+                              <span className="text-[#FFE600] font-black text-xs">➜</span>
+                              <span>{pt}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePointFromGroup(gIdx, pIdx)}
+                                className="text-neutral-400 hover:text-rose-400 font-bold ml-1.5 cursor-pointer"
+                              >
+                                &times;
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-neutral-500 italic">No bullet points added under this heading yet.</p>
+                      )}
+
+                      {/* Add Point Input */}
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={group.newPointInput || ""}
+                          onChange={(e) => handleUpdateGroupInput(gIdx, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddPointToGroup(gIdx);
+                            }
+                          }}
+                          placeholder={`Add bullet point under "${group.heading}" (Press Enter)...`}
+                          className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none"
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => handleAddPointToGroup(gIdx)}
+                          variant="outline"
+                          className="border-neutral-700 hover:bg-neutral-800 text-white text-xs px-3 rounded-none cursor-pointer"
+                        >
+                          + Add Point
+                        </Button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
 
               {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200 bg-neutral-50 -mx-6 -mb-6 px-6 py-4">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-800">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsModalOpen(false)}
-                  className="border-neutral-300 text-black hover:bg-neutral-100 shadow-xs"
+                  onClick={() => setIsCarModalOpen(false)}
+                  className="border-neutral-800 text-neutral-300 hover:text-white rounded-none"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSaving}
-                  className="bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-wider text-xs px-6 shadow-md"
+                  disabled={isSavingCar}
+                  className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer"
                 >
-                  {isSaving ? "Saving to MongoDB..." : isEditing ? "Update Vehicle" : "Create Vehicle"}
+                  {isSavingCar ? "Saving to MongoDB..." : isEditingCar ? "Update Vehicle" : "Create Vehicle"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL 2: ADD / EDIT CATEGORY MODAL                        */}
+      {/* Simplified: Category Name, Top CTA Image, Cars Count       */}
+      {/* ========================================================= */}
+      {isCategoryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto font-sans">
+          <div className="bg-[#12141e] border border-neutral-800 rounded-none w-full max-w-xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-white">
+            <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between bg-[#0b0c12]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-bold">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-white uppercase font-poster text-sm">
+                    {isEditingCategory ? `Edit Category: ${categoryFormData.name}` : "Create New Category"}
+                  </h3>
+                  <p className="text-[11px] text-neutral-400">
+                    Set category name, top CTA section image banner & number of cars
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCategoryModalOpen(false)}
+                className="text-neutral-400 hover:text-white p-1 text-lg font-bold"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCategory} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {categorySaveMessage && (
+                <div
+                  className={`p-3 border text-xs font-bold ${
+                    categorySaveMessage.type === "success"
+                      ? "bg-emerald-950/80 border-emerald-800 text-emerald-300"
+                      : "bg-rose-950/80 border-rose-800 text-rose-300"
+                  }`}
+                >
+                  {categorySaveMessage.text}
+                </div>
+              )}
+
+              {/* 1. Category Name */}
+              <div>
+                <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Category Name</label>
+                <input
+                  type="text"
+                  required
+                  value={categoryFormData.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                    setCategoryFormData({
+                      ...categoryFormData,
+                      name,
+                      slug: isEditingCategory ? categoryFormData.slug : slug
+                    });
+                  }}
+                  placeholder="e.g. Rent Supercars"
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
+
+              {/* 2. Category Car Image (Homepage Par Dikhane Ke Liye) */}
+              <div className="p-4 bg-neutral-900 border border-neutral-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-white font-bold uppercase text-xs flex items-center gap-1.5">
+                    <Car className="w-3.5 h-3.5 text-[#FFE600]" /> 2. Category Car Image (Home Page &amp; Cards)
+                  </label>
+                  <span className="text-[10px] text-neutral-400">
+                    Transparent / Cutout car shown on Homepage Categories grid
+                  </span>
+                </div>
+
+                {/* Preview Box */}
+                <div className="w-full h-28 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center relative overflow-hidden p-2">
+                  <img
+                    src={categoryFormData.image || PRESET_CAR_IMAGES[0].url}
+                    alt="Category Car Preview"
+                    className="h-full w-auto max-w-full object-contain"
+                  />
+                </div>
+
+                {/* Upload or URL */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0 hover:bg-yellow-300">
+                    <Upload className="w-3.5 h-3.5" /> Upload Car Image
+                    <input type="file" accept="image/*" className="hidden" onChange={handleCategoryImageUpload} />
+                  </label>
+                  <input
+                    type="url"
+                    value={categoryFormData.image}
+                    onChange={(e) =>
+                      setCategoryFormData({
+                        ...categoryFormData,
+                        image: e.target.value
+                      })
+                    }
+                    placeholder="Or paste car image URL (https://...)"
+                    className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs"
+                  />
+                </div>
+
+                {/* Quick Presets */}
+                <div>
+                  <span className="text-[10px] text-neutral-400 font-bold uppercase block mb-1">
+                    Or select quick car cutouts:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_CAR_IMAGES.map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() =>
+                          setCategoryFormData({
+                            ...categoryFormData,
+                            image: preset.url
+                          })
+                        }
+                        className="px-2 py-1 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-semibold border border-neutral-700 transition-colors cursor-pointer"
+                      >
+                        + {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Top CTA Section Banner Image (Category Page Open Karne Par Top Banner) */}
+              <div className="p-4 bg-neutral-900 border border-neutral-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-white font-bold uppercase text-xs flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#FFE600]" /> 3. Top CTA Section Image (Category Page Top Banner)
+                  </label>
+                  <span className="text-[10px] text-neutral-400">
+                    Full-width image banner shown when this category is opened
+                  </span>
+                </div>
+
+                {/* Banner Preview Box */}
+                <div className="w-full h-36 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center relative overflow-hidden">
+                  <img
+                    src={categoryFormData.topCtaImage || "/supercars.webp"}
+                    alt="Category Top CTA Banner Preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                {/* Upload or URL */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0 hover:bg-yellow-300">
+                    <Upload className="w-3.5 h-3.5" /> Upload Top CTA Banner
+                    <input type="file" accept="image/*" className="hidden" onChange={handleCategoryTopCtaUpload} />
+                  </label>
+                  <input
+                    type="url"
+                    value={categoryFormData.topCtaImage}
+                    onChange={(e) =>
+                      setCategoryFormData({
+                        ...categoryFormData,
+                        topCtaImage: e.target.value
+                      })
+                    }
+                    placeholder="Or paste Top CTA banner image URL (e.g. /supercars.webp or https://...)"
+                    className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs"
+                  />
+                </div>
+
+                {/* Banner Presets */}
+                <div>
+                  <span className="text-[10px] text-neutral-400 font-bold uppercase block mb-1">
+                    Or select luxury banner presets:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_TOP_CTA_BANNERS.map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() =>
+                          setCategoryFormData({
+                            ...categoryFormData,
+                            topCtaImage: preset.url
+                          })
+                        }
+                        className="px-2 py-1 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-semibold border border-neutral-700 transition-colors cursor-pointer"
+                      >
+                        + {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Number of Cars in this Category */}
+              <div>
+                <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">
+                  4. How Many Cars in this Category
+                </label>
+                <input
+                  type="text"
+                  value={categoryFormData.carsCount}
+                  onChange={(e) => setCategoryFormData({ ...categoryFormData, carsCount: e.target.value })}
+                  placeholder="e.g. 50 or 50 Cars"
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-800">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCategoryModalOpen(false)}
+                  className="border-neutral-800 text-neutral-300 hover:text-white rounded-none"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSavingCategory}
+                  className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer"
+                >
+                  {isSavingCategory ? "Saving..." : isEditingCategory ? "Update Category" : "Create Category"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL 3: ADD / EDIT BRAND MODAL                           */}
+      {/* Simplified: Brand Name, Brand Logo, Cars Count            */}
+      {/* ========================================================= */}
+      {isBrandModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto font-sans">
+          <div className="bg-[#12141e] border border-neutral-800 rounded-none w-full max-w-xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-white">
+            <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between bg-[#0b0c12]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-bold">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-white uppercase font-poster text-sm">
+                    {isEditingBrand ? `Edit Brand: ${brandFormData.name}` : "Create New Luxury Brand"}
+                  </h3>
+                  <p className="text-[11px] text-neutral-400">
+                    Set brand name, brand logo/image & number of cars in this brand
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBrandModalOpen(false)}
+                className="text-neutral-400 hover:text-white p-1 text-lg font-bold"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBrand} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {brandSaveMessage && (
+                <div
+                  className={`p-3 border text-xs font-bold ${
+                    brandSaveMessage.type === "success"
+                      ? "bg-emerald-950/80 border-emerald-800 text-emerald-300"
+                      : "bg-rose-950/80 border-rose-800 text-rose-300"
+                  }`}
+                >
+                  {brandSaveMessage.text}
+                </div>
+              )}
+
+              {/* 1. Brand Name */}
+              <div>
+                <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Brand Name</label>
+                <input
+                  type="text"
+                  required
+                  value={brandFormData.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                    setBrandFormData({
+                      ...brandFormData,
+                      name,
+                      slug: isEditingBrand ? brandFormData.slug : slug
+                    });
+                  }}
+                  placeholder="e.g. Bugatti"
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
+
+              {/* 2. Brand Logo / Image */}
+              <div className="p-4 bg-neutral-900 border border-neutral-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-white font-bold uppercase text-xs">
+                    Brand Logo / Image
+                  </label>
+                  <span className="text-[10px] text-neutral-400">
+                    Logo or showcase image for brand showroom
+                  </span>
+                </div>
+
+                <div className="w-full h-32 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center overflow-hidden">
+                  <img
+                    src={brandFormData.image || PRESET_CAR_IMAGES[1].url}
+                    alt="Brand Logo Preview"
+                    className="max-h-full max-w-full object-contain p-2"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0">
+                    <Upload className="w-3.5 h-3.5" /> Upload Logo
+                    <input type="file" accept="image/*" className="hidden" onChange={handleBrandDeviceUpload} />
+                  </label>
+                  <input
+                    type="url"
+                    value={brandFormData.image}
+                    onChange={(e) => setBrandFormData({ ...brandFormData, image: e.target.value })}
+                    placeholder="Or paste brand logo/image URL..."
+                    className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* 3. Number of Cars in this Brand */}
+              <div>
+                <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">
+                  How Many Cars in this Brand
+                </label>
+                <input
+                  type="text"
+                  value={brandFormData.carsCount}
+                  onChange={(e) => setBrandFormData({ ...brandFormData, carsCount: e.target.value })}
+                  placeholder="e.g. 28 or 28 Cars"
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-800">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsBrandModalOpen(false)}
+                  className="border-neutral-800 text-neutral-300 hover:text-white rounded-none"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSavingBrand}
+                  className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer"
+                >
+                  {isSavingBrand ? "Saving..." : isEditingBrand ? "Update Brand" : "Create Brand"}
                 </Button>
               </div>
             </form>
