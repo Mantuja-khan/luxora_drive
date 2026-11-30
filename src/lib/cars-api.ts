@@ -1,4 +1,3 @@
-import { createServerFn } from "@tanstack/react-start";
 import {
   getAllCars,
   createCar,
@@ -19,6 +18,27 @@ import {
   type BrandDocument
 } from "../types/car";
 
+// Universal server function / RPC builder for React & TanStack compatibility
+export function createServerFn(_opts?: any) {
+  let fnValidator: any = null;
+  const builder = {
+    validator: (v: any) => {
+      fnValidator = v;
+      return builder;
+    },
+    handler: (handlerFn: any) => {
+      return async (payload?: any) => {
+        let arg = payload;
+        if (fnValidator && payload?.data !== undefined) {
+          arg = { data: fnValidator(payload.data) };
+        }
+        return handlerFn(arg || {});
+      };
+    }
+  };
+  return builder;
+}
+
 const cleanJson = <T>(val: T): T => {
   if (val === null || val === undefined) return val;
   return JSON.parse(JSON.stringify(val));
@@ -26,10 +46,12 @@ const cleanJson = <T>(val: T): T => {
 
 // Target Backend API URL for luxoradrive.com production or local dev
 const BACKEND_URL =
-  process.env.VITE_BACKEND_URL ||
-  process.env.VITE_API_URL ||
-  process.env.BACKEND_URL ||
-  (process.env.NODE_ENV === "production" ? "https://api.luxoradrive.com" : "");
+  (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
+  (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
+  (typeof process !== "undefined" && (process.env.VITE_BACKEND_URL || process.env.VITE_API_URL || process.env.BACKEND_URL)) ||
+  (typeof window !== "undefined" && window.location.hostname === "localhost"
+    ? "http://localhost:4002"
+    : "https://api.luxoradrive.com");
 
 /**
  * Resilient fetch helper to query Backend Express API (if active)
@@ -85,6 +107,11 @@ export const getHomeFeaturedCarsServerFn = createServerFn({ method: "GET" }).han
 export const createCarServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<CarDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
+    // Attempt backend save
+    await fetchFromBackend("/api/cars", {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
     const newCar = await createCar(data);
     return cleanJson(newCar);
   });
@@ -93,6 +120,11 @@ export const createCarServerFn = createServerFn({ method: "POST" })
 export const updateCarServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<CarDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
+    // Attempt backend update
+    await fetchFromBackend(`/api/cars/${data.id}`, {
+      method: "PUT",
+      body: JSON.stringify(data.updates)
+    });
     const updated = await updateCar(data.id, data.updates);
     return cleanJson(updated);
   });
@@ -101,6 +133,10 @@ export const updateCarServerFn = createServerFn({ method: "POST" })
 export const toggleFeaturedHomeServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; featuredOnHome: boolean }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/cars/${data.id}/featured`, {
+      method: "PATCH",
+      body: JSON.stringify({ featuredOnHome: data.featuredOnHome })
+    });
     const updated = await updateCar(data.id, { featuredOnHome: data.featuredOnHome });
     return cleanJson(updated);
   });
@@ -115,6 +151,10 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
     badgeText?: string;
   }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/cars/${data.id}/flash-sale`, {
+      method: "PATCH",
+      body: JSON.stringify(data)
+    });
     const updated = await updateCar(data.id, {
       flashSale: {
         active: data.active,
@@ -130,6 +170,9 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
 export const deleteCarServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/cars/${data.id}`, {
+      method: "DELETE"
+    });
     const success = await deleteCar(data.id);
     return cleanJson({ success });
   });
@@ -189,6 +232,10 @@ export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(a
 export const createCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<CategoryDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend("/api/categories", {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
     const newCat = await createCategory(data);
     return cleanJson(newCat);
   });
@@ -196,6 +243,10 @@ export const createCategoryServerFn = createServerFn({ method: "POST" })
 export const updateCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<CategoryDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/categories/${data.id}`, {
+      method: "PUT",
+      body: JSON.stringify(data.updates)
+    });
     const updated = await updateCategory(data.id, data.updates);
     return cleanJson(updated);
   });
@@ -203,6 +254,9 @@ export const updateCategoryServerFn = createServerFn({ method: "POST" })
 export const deleteCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/categories/${data.id}`, {
+      method: "DELETE"
+    });
     const success = await deleteCategory(data.id);
     return cleanJson({ success });
   });
@@ -223,6 +277,10 @@ export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async
 export const createBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<BrandDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend("/api/brands", {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
     const newBrand = await createBrand(data);
     return cleanJson(newBrand);
   });
@@ -230,6 +288,10 @@ export const createBrandServerFn = createServerFn({ method: "POST" })
 export const updateBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<BrandDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/brands/${data.id}`, {
+      method: "PUT",
+      body: JSON.stringify(data.updates)
+    });
     const updated = await updateBrand(data.id, data.updates);
     return cleanJson(updated);
   });
@@ -237,6 +299,9 @@ export const updateBrandServerFn = createServerFn({ method: "POST" })
 export const deleteBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
+    await fetchFromBackend(`/api/brands/${data.id}`, {
+      method: "DELETE"
+    });
     const success = await deleteBrand(data.id);
     return cleanJson({ success });
   });

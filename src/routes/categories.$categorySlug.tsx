@@ -698,3 +698,5 @@ function CategoryDetailPage() {
     </div>
   );
 }
+
+export default CategoryDetailPage;

@@ -502,3 +502,5 @@ function FlashDealsPage() {
     </div>
   );
 }
+
+export default FlashDealsPage;

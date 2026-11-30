@@ -893,3 +893,5 @@ function BrandDetailPage() {
     </div>
   );
 }
+
+export default BrandDetailPage;

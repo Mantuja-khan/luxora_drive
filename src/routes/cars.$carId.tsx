@@ -1351,3 +1351,5 @@ function CarDetailPage() {
     </div>
   );
 }
+
+export default CarDetailPage;

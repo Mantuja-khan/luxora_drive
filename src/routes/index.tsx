@@ -3682,3 +3682,5 @@ function CarShowcasePage() {
     </main>
   );
 }
+
+export default CarShowcasePage;
