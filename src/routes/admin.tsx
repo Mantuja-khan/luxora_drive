@@ -1759,10 +1759,25 @@ function AdminDashboardPage() {
                         </span>
                       </div>
 
-                      {/* Brand Name & Slug */}
-                      <h3 className="font-black text-white uppercase text-sm tracking-wide group-hover:text-[#FFE600] transition-colors">
-                        {brand.name}
-                      </h3>
+                      {/* Brand Name with Logo on Left & Slug */}
+                      <div className="flex items-center gap-2 mb-1">
+                        {brand.logo || brand.image ? (
+                          <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
+                            <img
+                              src={brand.logo || brand.image}
+                              alt={brand.name}
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                            {brand.name[0]}
+                          </div>
+                        )}
+                        <h3 className="font-black text-white uppercase text-sm tracking-wide group-hover:text-[#FFE600] transition-colors truncate">
+                          {brand.name}
+                        </h3>
+                      </div>
                       <Link
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.slug }}
@@ -2538,30 +2553,6 @@ function AdminDashboardPage() {
                     placeholder="Or paste car image URL (https://...)"
                     className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs"
                   />
-                </div>
-
-                {/* Quick Presets */}
-                <div>
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase block mb-1">
-                    Or select quick car cutouts:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_CAR_IMAGES.map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() =>
-                          setCategoryFormData({
-                            ...categoryFormData,
-                            image: preset.url
-                          })
-                        }
-                        className="px-2 py-1 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-semibold border border-neutral-700 transition-colors cursor-pointer"
-                      >
-                        + {preset.name}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </div>
 

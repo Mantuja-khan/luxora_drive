@@ -1518,14 +1518,30 @@ function CarShowcasePage() {
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.id }}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex flex-col py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                        className="flex items-center gap-2 py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
-                        <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors">
-                          {brand.name}
-                        </span>
-                        <span className="text-[9px] text-neutral-500 font-normal">
-                          {brand.count}
-                        </span>
+                        {brand.logo ? (
+                          <div className="w-5 h-5 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
+                            <img
+                              src={brand.logo}
+                              alt={brand.name}
+                              className="max-h-full max-w-full object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[9px] font-black text-[#FFE600] shrink-0">
+                            {brand.name[0]}
+                          </div>
+                        )}
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors truncate">
+                            {brand.name}
+                          </span>
+                          <span className="text-[9px] text-neutral-500 font-normal">
+                            {brand.count}
+                          </span>
+                        </div>
                       </Link>
                     ))}
                   </div>
@@ -1788,14 +1804,30 @@ function CarShowcasePage() {
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.id }}
                         onClick={() => setIsBrandsDropdownOpen(false)}
-                        className="group flex flex-col py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                        className="group flex items-center gap-2.5 py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
-                        <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight">
-                          {brand.name}
-                        </span>
-                        <span className="text-[10px] text-neutral-500 font-normal">
-                          {brand.count}
-                        </span>
+                        {brand.logo ? (
+                          <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800/80 rounded-sm flex items-center justify-center shrink-0">
+                            <img
+                              src={brand.logo}
+                              alt={brand.name}
+                              className="max-h-full max-w-full object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                            {brand.name[0]}
+                          </div>
+                        )}
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight truncate">
+                            {brand.name}
+                          </span>
+                          <span className="text-[10px] text-neutral-500 font-normal">
+                            {brand.count}
+                          </span>
+                        </div>
                       </Link>
                     ))}
                   </div>

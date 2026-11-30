@@ -16,46 +16,47 @@ import brandRoutes from "./routes/brandRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Dynamic allowed origins for luxoradrive.com and local development
-const configuredOrigins = (process.env.FRONTEND_URL || "")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
+// Universal CORS & Preflight middleware (Resolves all CORS issues on luxoradrive.com)
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  } else {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  }
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, Pragma"
+  );
+  res.setHeader("Access-Control-Max-Age", "86400");
 
-const defaultAllowedOrigins = [
-  "https://luxoradrive.com",
-  "https://www.luxoradrive.com",
-  "http://localhost:8080",
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "http://localhost:4002",
-  "http://localhost:5000",
-  ...configuredOrigins
-];
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+  next();
+});
 
-// CORS Middleware with support for production domain luxoradrive.com
+// Also use cors() package with origin: true for full compatibility
 app.use(cors({
-  origin: (origin, callback) => {
-    // Allow non-browser requests (e.g. curl, server-to-server, postman)
-    if (!origin) return callback(null, true);
-    // Allow matching origins or any origin if wildcard configured or in dev
-    if (
-      defaultAllowedOrigins.includes(origin) ||
-      defaultAllowedOrigins.includes("*") ||
-      origin.endsWith(".luxoradrive.com") ||
-      origin.endsWith(".pages.dev") ||
-      origin.endsWith(".vercel.app") ||
-      process.env.NODE_ENV !== "production"
-    ) {
-      return callback(null, true);
-    }
-    // Safe fallback to allow request
-    return callback(null, true);
-  },
+  origin: true,
   credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"]
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+  allowedHeaders: ["Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "Cache-Control", "Pragma"]
 }));
+
+app.options("*", (req, res) => {
+  const origin = req.headers.origin || "*";
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, Pragma"
+  );
+  res.status(204).end();
+});
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
@@ -106,6 +107,11 @@ app.use("/api/brands", brandRoutes);
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error("[Backend Error]:", err);
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+  }
   res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
 });
 

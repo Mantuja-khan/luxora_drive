@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { ChevronDown, Phone, Menu, X, Check } from "lucide-react";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { allCarBrands as defaultBrands, categoryNameToSlug } from "@/data/cars";
-import { getCategoriesServerFn } from "@/lib/cars-api";
+import { getCategoriesServerFn, getBrandsServerFn } from "@/lib/cars-api";
 
 export type CurrencyCode = "AED" | "USD" | "EUR" | "GBP";
 
@@ -110,6 +110,22 @@ export function SiteNavbar({
       })
       .catch(() => {});
 
+    // Dynamic Brands with Logos from Server
+    getBrandsServerFn()
+      .then((serverBrands) => {
+        if (serverBrands && serverBrands.length > 0) {
+          setBrandsList(
+            serverBrands.map((b: any) => ({
+              id: b.slug || b.id,
+              name: (b.name || "").toUpperCase(),
+              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+              logo: b.logo || b.image,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
     // Sync localStorage brands if present
     if (typeof window !== "undefined") {
       try {
@@ -122,6 +138,7 @@ export function SiteNavbar({
                 id: b.slug || b.id,
                 name: (b.name || "").toUpperCase(),
                 count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+                logo: b.logo || b.image,
               }))
             );
           }
@@ -208,20 +225,38 @@ export function SiteNavbar({
                 </button>
                 {mobileOpenSection === "brands" && (
                   <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 animate-in fade-in duration-150">
-                    {brandsList.map((brand) => (
+                    {brandsList.map((brand: any) => (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.id }}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex flex-col py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                        className="flex items-center gap-2 py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
-                        <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors">
-                          {brand.name}
-                        </span>
-                        <span className="text-[9px] text-neutral-500 font-normal">
-                          {brand.count}
-                        </span>
+                        {/* Brand Logo on the Left */}
+                        {brand.logo ? (
+                          <div className="w-5 h-5 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
+                            <img
+                              src={brand.logo}
+                              alt={brand.name}
+                              className="max-h-full max-w-full object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[9px] font-black text-[#FFE600] shrink-0">
+                            {brand.name[0]}
+                          </div>
+                        )}
+
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors truncate">
+                            {brand.name}
+                          </span>
+                          <span className="text-[9px] text-neutral-500 font-normal">
+                            {brand.count}
+                          </span>
+                        </div>
                       </Link>
                     ))}
                   </div>
@@ -445,20 +480,38 @@ export function SiteNavbar({
                 onMouseLeave={() => setIsBrandsDropdownOpen(false)}
               >
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
-                  {brandsList.map((brand) => (
+                  {brandsList.map((brand: any) => (
                     <Link
                       key={brand.id}
                       to="/brands/$brandSlug"
                       params={{ brandSlug: brand.id }}
                       onClick={() => setIsBrandsDropdownOpen(false)}
-                      className="group flex flex-col py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                      className="group flex items-center gap-2.5 py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
                     >
-                      <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight">
-                        {brand.name}
-                      </span>
-                      <span className="text-[10px] text-neutral-500 font-normal">
-                        {brand.count}
-                      </span>
+                      {/* Brand Logo on the Left */}
+                      {brand.logo ? (
+                        <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800/80 rounded-sm flex items-center justify-center shrink-0">
+                          <img
+                            src={brand.logo}
+                            alt={brand.name}
+                            className="max-h-full max-w-full object-contain"
+                            loading="lazy"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                          {brand.name[0]}
+                        </div>
+                      )}
+
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight truncate">
+                          {brand.name}
+                        </span>
+                        <span className="text-[10px] text-neutral-500 font-normal">
+                          {brand.count}
+                        </span>
+                      </div>
                     </Link>
                   ))}
                 </div>

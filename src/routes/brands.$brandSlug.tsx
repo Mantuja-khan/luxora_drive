@@ -295,9 +295,20 @@ function BrandDetailPage() {
               <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600] block">
                 {brand.heroTag}
               </span>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
-                {brand.name} <span className="text-[#FFE600]">RENTAL DUBAI</span>
-              </h1>
+              <div className="flex items-center gap-3">
+                {((brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo) && (
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 bg-[#0f1118] border border-neutral-800 flex items-center justify-center shrink-0">
+                    <img
+                      src={(brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo}
+                      alt={brand.name}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                )}
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
+                  {brand.name} <span className="text-[#FFE600]">RENTAL DUBAI</span>
+                </h1>
+              </div>
               <p className="text-xs sm:text-sm text-neutral-400 font-normal leading-relaxed max-w-2xl">
                 {brand.description}
               </p>
@@ -317,7 +328,7 @@ function BrandDetailPage() {
             </div>
           </div>
 
-          {/* Quick Brand Switcher Tabs */}
+          {/* Quick Brand Switcher Tabs with Logo on Left */}
           <div className="pt-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {allCarBrands.slice(0, 14).map((tab) => {
               const isActive = tab.id === brandSlug;
@@ -326,13 +337,20 @@ function BrandDetailPage() {
                   key={tab.id}
                   to="/brands/$brandSlug"
                   params={{ brandSlug: tab.id }}
-                  className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider shrink-0 transition-all rounded-none border ${
+                  className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider shrink-0 transition-all rounded-none border flex items-center gap-2 ${
                     isActive
                       ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md"
                       : "bg-[#0f1118] text-neutral-300 hover:text-white hover:bg-[#161824] border-neutral-800"
                   }`}
                 >
-                  {tab.name}
+                  {tab.logo && (
+                    <img
+                      src={tab.logo}
+                      alt={tab.name}
+                      className="w-3.5 h-3.5 object-contain shrink-0"
+                    />
+                  )}
+                  <span>{tab.name}</span>
                 </Link>
               );
             })}
