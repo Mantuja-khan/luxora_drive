@@ -281,11 +281,11 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const getCarByIdServerFn = createServerFn({ method: "GET" })
-  .validator((data: { id: string }) => cleanJson(data))
+  .validator((data: { id: string; forceRefresh?: boolean }) => cleanJson(data))
   .handler(async ({ data }) => {
     const lower = (data.id || "").toLowerCase();
     const cached = getCachedCarByIdSync(data.id);
-    if (cached && fetchedFullCarIds.has(lower)) {
+    if (!data.forceRefresh && cached && fetchedFullCarIds.has(lower)) {
       return cleanJson(cached);
     }
 
@@ -324,6 +324,11 @@ export const createCarServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       invalidateFleetCache();
+      if (res.data.id) {
+        const key = res.data.id.toLowerCase();
+        memoryCarByIdCache.set(key, res.data);
+        fetchedFullCarIds.add(key);
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
@@ -343,6 +348,11 @@ export const updateCarServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       invalidateFleetCache();
+      if (res.data.id) {
+        const key = res.data.id.toLowerCase();
+        memoryCarByIdCache.set(key, res.data);
+        fetchedFullCarIds.add(key);
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
@@ -362,6 +372,11 @@ export const toggleFeaturedHomeServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       invalidateFleetCache();
+      if (res.data.id) {
+        const key = res.data.id.toLowerCase();
+        memoryCarByIdCache.set(key, res.data);
+        fetchedFullCarIds.add(key);
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
@@ -387,6 +402,11 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       invalidateFleetCache();
+      if (res.data.id) {
+        const key = res.data.id.toLowerCase();
+        memoryCarByIdCache.set(key, res.data);
+        fetchedFullCarIds.add(key);
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {

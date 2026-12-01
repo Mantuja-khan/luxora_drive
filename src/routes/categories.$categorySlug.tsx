@@ -203,7 +203,6 @@ function CategoryDetailPage() {
       }
 
       if (serverCars && serverCars.length > 0) {
-        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
         const norm = (categorySlug || "").toLowerCase().trim();
         const activeName = (resolvedCat?.name || norm).toLowerCase().trim();
         const activeSlug = (resolvedCat?.slug || norm).toLowerCase().trim();

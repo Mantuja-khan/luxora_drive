@@ -232,6 +232,7 @@ function AdminDashboardPage() {
   const [carFormData, setCarFormData] = useState<CarFormState>(emptyCarFormState);
   const [newHeadingInput, setNewHeadingInput] = useState<string>("");
   const [isSavingCar, setIsSavingCar] = useState<boolean>(false);
+  const [isLoadingEditImages, setIsLoadingEditImages] = useState<boolean>(false);
   const [carSaveMessage, setCarSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Category Modal State
@@ -350,6 +351,7 @@ function AdminDashboardPage() {
       category: defaultCategory,
       customSpecs: DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s }))
     });
+    setIsLoadingEditImages(false);
     setIsEditingCar(false);
     setIsCarModalOpen(true);
     setCarSaveMessage(null);
@@ -428,20 +430,21 @@ function AdminDashboardPage() {
     setIsCarModalOpen(true);
     setCarSaveMessage(null);
 
-    // Hydrate full gallery images from single-car endpoint when list was loaded in slim mode
-    if (!car.images || car.images.length <= 1) {
-      getCarByIdServerFn({ data: { id: car.id } })
-        .then((fullCar) => {
-          if (fullCar && Array.isArray(fullCar.images) && fullCar.images.length > 1) {
-            setCarFormData((prev) =>
-              prev.id === car.id && prev.images.length <= 1
-                ? { ...prev, images: [...fullCar.images] }
-                : prev
-            );
-          }
-        })
-        .catch(() => {});
-    }
+    // Always hydrate full gallery images from single-car endpoint before allowing update
+    setIsLoadingEditImages(true);
+    getCarByIdServerFn({ data: { id: car.id, forceRefresh: true } })
+      .then((fullCar) => {
+        if (fullCar && Array.isArray(fullCar.images) && fullCar.images.length > 0) {
+          setCarFormData((prev) => {
+            if (prev.id !== car.id) return prev;
+            const extraAdded = prev.images.slice(car.images.length);
+            const merged = [...fullCar.images, ...extraAdded.filter((img) => !fullCar.images.includes(img))];
+            return { ...prev, images: merged };
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsLoadingEditImages(false));
   };
 
   const handleAddCustomSpec = (label = "", value = "") => {
@@ -2389,6 +2392,12 @@ function AdminDashboardPage() {
                 </div>
 
                 {/* Thumbnails with Order # Badge & Reorder Controls */}
+                {isLoadingEditImages && (
+                  <div className="px-3 py-2 bg-neutral-900 border border-[#FFE600]/40 text-[#FFE600] text-[11px] font-bold flex items-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Loading all saved gallery images...</span>
+                  </div>
+                )}
                 {carFormData.images.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-1">
                     {carFormData.images.map((img, idx) => (
@@ -2655,10 +2664,16 @@ function AdminDashboardPage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSavingCar}
-                  className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer"
+                  disabled={isSavingCar || isLoadingEditImages}
+                  className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer disabled:opacity-50"
                 >
-                  {isSavingCar ? "Saving Vehicle..." : isEditingCar ? "Update Vehicle" : "Create Vehicle"}
+                  {isLoadingEditImages
+                    ? "Loading Images..."
+                    : isSavingCar
+                    ? "Saving Vehicle..."
+                    : isEditingCar
+                    ? "Update Vehicle"
+                    : "Create Vehicle"}
                 </Button>
               </div>
             </form>

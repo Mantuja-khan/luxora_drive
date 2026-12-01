@@ -49,7 +49,11 @@ export const getCars = async (req, res) => {
 // GET /api/cars/:id
 export const getCarById = async (req, res) => {
   try {
-    const car = await Car.findOne({ id: req.params.id }).lean();
+    const rawId = req.params.id || "";
+    const escapedId = rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const car =
+      (await Car.findOne({ id: rawId }).lean()) ||
+      (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }).lean());
     if (!car) {
       return res.status(404).json({ success: false, message: "Car not found" });
     }

@@ -187,7 +187,6 @@ function BrandDetailPage() {
       }
 
       if (serverCars && serverCars.length > 0) {
-        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
         const converted: ProductCar[] = serverCars.map((c) => ({
           id: c.id,
           name: c.name,
@@ -307,10 +306,10 @@ function BrandDetailPage() {
       <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
 
       {/* =========================================================================
-          BRAND HERO BANNER
+          CARS GRID FOR THIS BRAND
           ========================================================================= */}
-      <section className="w-full bg-gradient-to-b from-[#12141e] via-[#0d0f17] to-[#07080b] border-b border-neutral-800 pt-6 pb-10 sm:pb-12 px-4 sm:px-8 lg:px-12 relative overflow-hidden">
-        <div className="w-full max-w-[1720px] mx-auto space-y-4">
+      <section className="w-full bg-[#07080b] py-8 sm:py-12 px-4 sm:px-8 lg:px-12 relative z-20">
+        <div className="w-full max-w-[1720px] mx-auto space-y-6">
           {/* Breadcrumb Navigation */}
           <nav className="flex items-center gap-2 text-xs text-neutral-400 flex-wrap">
             <Link to="/" className="hover:text-[#FFE600] transition-colors">
@@ -322,82 +321,19 @@ function BrandDetailPage() {
             <span className="text-[#FFE600] font-bold">{brand.name}</span>
           </nav>
 
-          {/* Brand Header Info */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pt-2">
-            <div className="max-w-3xl space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600] block">
-                {brand.heroTag}
-              </span>
-              <div className="flex items-center gap-3">
-                {((brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo) && (
-                  <img
-                    src={(brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo}
-                    alt={brand.name}
-                    className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0"
-                  />
-                )}
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
-                  {brand.name} <span className="text-[#FFE600]">RENTAL DUBAI</span>
-                </h1>
-              </div>
-              <p className="text-xs sm:text-sm text-neutral-400 font-normal leading-relaxed max-w-2xl">
-                {brand.description}
-              </p>
-            </div>
-
-            {/* Quick Stats Pill */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="px-4 py-2.5 bg-[#0f1118] border border-neutral-800 shadow-md flex items-center gap-3">
-                <Car className="w-5 h-5 text-[#FFE600]" />
-                <div>
-                  <span className="text-xs font-black text-white block leading-tight">
-                    {brand.carsCount ? `${brand.carsCount} MODELS` : `${cars.length} ${brand.name} MODELS`}
-                  </span>
-                  <span className="text-[10px] text-neutral-400 font-medium">Available for Instant Booking</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Brand Switcher Tabs with Logo on Left */}
-          <div className="pt-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {brandsTabs.slice(0, 14).map((tab) => {
-              const isActive = tab.id === brandSlug || tab.id === brand.id;
-              return (
-                <Link
-                  key={tab.id}
-                  to="/brands/$brandSlug"
-                  params={{ brandSlug: tab.id }}
-                  className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider shrink-0 transition-all rounded-none border flex items-center gap-2 ${
-                    isActive
-                      ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md"
-                      : "bg-[#0f1118] text-neutral-300 hover:text-white hover:bg-[#161824] border-neutral-800"
-                  }`}
-                >
-                  {tab.logo && (
-                    <img
-                      src={tab.logo}
-                      alt={tab.name}
-                      className="w-3.5 h-3.5 object-contain shrink-0"
-                    />
-                  )}
-                  <span>{tab.name}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          CARS GRID FOR THIS BRAND
-          ========================================================================= */}
-      <section className="w-full bg-[#07080b] py-10 sm:py-14 px-4 sm:px-8 lg:px-12 relative z-20">
-        <div className="w-full max-w-[1720px] mx-auto space-y-6">
           <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-            <h2 className="text-xl sm:text-2xl font-black text-white font-cinzel uppercase">
-              {brand.name} <span className="text-[#FFE600]">FLEET</span>
-            </h2>
+            <div className="flex items-center gap-3">
+              {((brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo) && (
+                <img
+                  src={(brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo}
+                  alt={brand.name}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0"
+                />
+              )}
+              <h1 className="text-xl sm:text-2xl font-black text-white font-cinzel uppercase">
+                {brand.name} <span className="text-[#FFE600]">FLEET</span>
+              </h1>
+            </div>
             <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
               Showing {cars.length} Vehicles
             </span>

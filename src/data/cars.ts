@@ -302,31 +302,26 @@ export const getCarById = (id: string): ProductCar | undefined => {
 };
 
 /**
- * Returns related products from similar categories or brand (Admin cars only)
+ * Returns related products strictly from the SAME category as the open car
  */
 export const getRelatedCars = (currentCarId: string, limit = 4): ProductCar[] => {
   const all = getAllCars();
   const current = getCarById(currentCarId);
+  if (!current || !current.category) return [];
+
   const normalizedCurrentId = currentCarId.replace(/-card$/, "").toLowerCase();
+  const targetCat = current.category.toLowerCase().trim();
+  const targetCatSlug = categoryNameToSlug(current.category);
 
-  const otherCars = all.filter(
-    (car) => car.id.toLowerCase() !== normalizedCurrentId && car.id.toLowerCase() !== currentCarId.toLowerCase()
-  );
+  const sameCategoryCars = all.filter((car) => {
+    const cId = (car.id || "").toLowerCase();
+    if (cId === normalizedCurrentId || cId === currentCarId.toLowerCase()) return false;
+    const oCat = (car.category || "").toLowerCase().trim();
+    const oCatSlug = categoryNameToSlug(car.category || "");
+    return oCat === targetCat || (targetCatSlug !== "" && oCatSlug === targetCatSlug);
+  });
 
-  if (!current) {
-    return otherCars.slice(0, limit);
-  }
-
-  // Prioritize cars of the same brand or category
-  const sameCategoryOrBrand = otherCars.filter(
-    (car) => car.category === current.category || car.brand === current.brand
-  );
-
-  const rest = otherCars.filter(
-    (car) => car.category !== current.category && car.brand !== current.brand
-  );
-
-  return [...sameCategoryOrBrand, ...rest].slice(0, limit);
+  return sameCategoryCars.slice(0, limit);
 };
 
 export interface CategoryInfo {

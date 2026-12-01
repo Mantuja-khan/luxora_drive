@@ -143,6 +143,10 @@ function CarDetailPage() {
   const initialCar = useMemo(() => getCarById(carId), [carId]);
   const [car, setCar] = useState<ProductCar | undefined>(initialCar);
   const [isSearchingServer, setIsSearchingServer] = useState(!initialCar);
+  const [allFleetCars, setAllFleetCars] = useState<ProductCar[]>(() => {
+    const cached = getCachedCarsSync();
+    return cached && cached.length > 0 ? cached.map(docToProductCar) : [];
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -157,20 +161,20 @@ function CarDetailPage() {
       setIsSearchingServer(true);
     }
 
-    // Immediate related cars from cache if available
+    // Immediate related cars pool from cache if available
     const cachedList = getCachedCarsSync();
     if (cachedList && cachedList.length > 0) {
-      const others = cachedList
-        .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
-        .map(docToProductCar);
-      setRelatedCars(others.slice(0, 3));
+      setAllFleetCars(cachedList.map(docToProductCar));
     }
 
-    // Fast single-car fetch first (only downloads this 1 car instead of entire fleet)
-    getCarByIdServerFn({ data: { id: carId } })
+    let fullCarLoaded = false;
+
+    // Fast single-car fetch first (downloads ALL gallery images for this 1 car)
+    getCarByIdServerFn({ data: { id: carId, forceRefresh: true } })
       .then((singleDoc) => {
         if (!isMounted) return;
         if (singleDoc) {
+          fullCarLoaded = true;
           setCar(docToProductCar(singleDoc));
         }
       })
@@ -179,21 +183,24 @@ function CarDetailPage() {
         if (isMounted) setIsSearchingServer(false);
       });
 
-    // Hydrate/sync full list in background (uses 60s cache if already loaded from Home)
+    // Hydrate/sync related cars list in background (NEVER overwrite full-image car with slim 1-image list item)
     getCarsServerFn()
       .then((serverCars) => {
         if (!isMounted || !serverCars || serverCars.length === 0) return;
-        const found = serverCars.find(
-          (c) => c.id === carId || c.id?.toLowerCase() === carId?.toLowerCase()
-        );
-        if (found) {
-          setCar(docToProductCar(found));
+        if (!fullCarLoaded) {
+          const found = serverCars.find(
+            (c) => c.id === carId || c.id?.toLowerCase() === carId?.toLowerCase()
+          );
+          if (found) {
+            setCar((prev) =>
+              prev && prev.images && prev.images.length > (found.images?.length || 0)
+                ? prev
+                : docToProductCar(found)
+            );
+          }
         }
 
-        const others = serverCars
-          .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
-          .map(docToProductCar);
-        setRelatedCars(others.slice(0, 3));
+        setAllFleetCars(serverCars.map(docToProductCar));
       })
       .catch(() => {});
 
@@ -202,7 +209,23 @@ function CarDetailPage() {
     };
   }, [carId]);
 
-  const [relatedCars, setRelatedCars] = useState<ProductCar[]>(() => getRelatedCars(carId, 3));
+  // Show ONLY cars from the exact same category as the currently open vehicle
+  const relatedCars = useMemo(() => {
+    if (!car || !car.category) return [];
+    const targetCat = car.category.toLowerCase().trim();
+    const targetCatSlug = categoryNameToSlug(car.category);
+    const currentIdLower = (car.id || carId || "").toLowerCase();
+
+    return allFleetCars
+      .filter((other) => {
+        const oId = (other.id || "").toLowerCase();
+        if (oId === currentIdLower) return false;
+        const oCat = (other.category || "").toLowerCase().trim();
+        const oCatSlug = categoryNameToSlug(other.category || "");
+        return oCat === targetCat || (targetCatSlug !== "" && oCatSlug === targetCatSlug);
+      })
+      .slice(0, 3);
+  }, [car, carId, allFleetCars]);
 
   // Flash Deal Status: ONLY active if explicitly marked as flash sale in admin panel
   const isFlash = useMemo(() => {
@@ -585,15 +608,24 @@ function CarDetailPage() {
                 />
               </div>
 
-              {/* Image Counter Badge directly on top of image */}
+              {/* Image Counter Badge & View All Button directly on top of image */}
+              <button
+                type="button"
+                onClick={() => openLightbox(activeImageIndex)}
+                className="absolute bottom-3 left-3 z-30 text-[10px] font-black uppercase tracking-wider bg-black/80 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 hover:border-[#FFE600] px-2.5 py-1 rounded-none backdrop-blur-md shadow-md transition-colors cursor-pointer"
+                title="View All Photos in Popup Lightbox"
+              >
+                VIEW ALL ({carImages.length})
+              </button>
+
               <div className="absolute bottom-3 right-3 z-30 text-[10px] font-mono font-bold bg-black/80 border border-white/20 text-white px-2.5 py-1 rounded-none backdrop-blur-md shadow-md">
                 {activeImageIndex + 1} / {carImages.length}
               </div>
             </div>
 
-            {/* THUMBNAIL GALLERY STRIP (First added image shows first, in exact upload order) */}
-            <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
-              {carImages.slice(0, 4).map((imgSrc, idx) => (
+            {/* THUMBNAIL GALLERY STRIP (Shows ALL uploaded images in exact order, none removed) */}
+            <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 sm:gap-2.5">
+              {carImages.map((imgSrc, idx) => (
                 <button
                   key={idx}
                   type="button"
@@ -601,7 +633,7 @@ function CarDetailPage() {
                   className={`relative aspect-video rounded-none border p-0 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
                     activeImageIndex === idx
                       ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
-                      : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
+                      : "border-neutral-800 hover:border-neutral-600 opacity-75 hover:opacity-100"
                   }`}
                 >
                   <img
@@ -611,25 +643,6 @@ function CarDetailPage() {
                   />
                 </button>
               ))}
-
-              {/* VIEW ALL Overlay (Clicking opens fullscreen popup lightbox) */}
-              <button
-                type="button"
-                onClick={() => openLightbox(activeImageIndex)}
-                className="relative aspect-video rounded-none border border-neutral-700 bg-neutral-900 p-0.5 overflow-hidden flex flex-col items-center justify-center cursor-pointer group shadow-md hover:border-[#FFE600] transition-all"
-                title="View All Photos in Popup Lightbox"
-              >
-                <img
-                  src={carImages[4] || carImages[carImages.length - 1] || galleryItems[0]}
-                  alt="View All Photos"
-                  className="absolute inset-0 w-full h-full object-cover brightness-[0.35] group-hover:scale-105 transition-all"
-                />
-                <div className="relative z-10 text-center">
-                  <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-white drop-shadow-md">
-                    VIEW ALL
-                  </span>
-                </div>
-              </button>
             </div>
 
             {copiedLink && (
@@ -870,9 +883,10 @@ function CarDetailPage() {
         )}
 
         {/* =========================================================================
-            BOTTOM SECTION: RELATED PRODUCTS (EXACT SAME AS HOMEPAGE PRODUCT CARDS)
+            BOTTOM SECTION: RELATED PRODUCTS (ONLY SAME CATEGORY AS OPEN VEHICLE)
             ========================================================================= */}
-        <section className="pt-10 sm:pt-14 border-t border-neutral-800 space-y-6">
+        {relatedCars.length > 0 && (
+          <section className="pt-10 sm:pt-14 border-t border-neutral-800 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600]">
@@ -1093,6 +1107,7 @@ function CarDetailPage() {
             })}
           </div>
         </section>
+        )}
 
       </main>
 
