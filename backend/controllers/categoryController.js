@@ -3,7 +3,13 @@ import { Category } from "../models/Category.js";
 // GET /api/categories
 export const getCategories = async (req, res) => {
   try {
-    const categories = await Category.find({}).sort({ order: 1, createdAt: -1 });
+    const rawCategories = await Category.find({}).lean();
+    const categories = [...rawCategories].sort((a, b) => {
+      const oa = typeof a.order === "number" ? a.order : 9999;
+      const ob = typeof b.order === "number" ? b.order : 9999;
+      if (oa !== ob) return oa - ob;
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
     return res.json({ success: true, count: categories.length, data: categories });
   } catch (error) {
     console.error("[Get Categories Error]:", error);

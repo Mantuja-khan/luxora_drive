@@ -8,10 +8,10 @@ const sortCarsByOrder = (cars) =>
     return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
   });
 
-// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly)
+// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim)
 export const getCars = async (req, res) => {
   try {
-    const { brand, category, flashOnly, homeOnly, search } = req.query;
+    const { brand, category, flashOnly, homeOnly, search, slim } = req.query;
     const filter = {};
 
     if (brand && brand !== "ALL") {
@@ -34,7 +34,10 @@ export const getCars = async (req, res) => {
       ];
     }
 
-    const rawCars = await Car.find(filter).sort({ createdAt: -1 });
+    // IMPORTANT: Do NOT .sort() in MongoDB without index because large base64 image arrays exceed MongoDB's 32MB sort RAM limit (500 error).
+    // When slim=true, project only the 1st cover image ($slice: 1) for fast list/card loading.
+    const projection = slim === "true" ? { images: { $slice: 1 } } : {};
+    const rawCars = await Car.find(filter, projection).lean();
     const cars = sortCarsByOrder(rawCars);
     return res.json({ success: true, count: cars.length, data: cars });
   } catch (error) {
@@ -46,7 +49,7 @@ export const getCars = async (req, res) => {
 // GET /api/cars/:id
 export const getCarById = async (req, res) => {
   try {
-    const car = await Car.findOne({ id: req.params.id });
+    const car = await Car.findOne({ id: req.params.id }).lean();
     if (!car) {
       return res.status(404).json({ success: false, message: "Car not found" });
     }

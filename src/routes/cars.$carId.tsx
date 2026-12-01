@@ -34,7 +34,7 @@ import {
   Menu,
 } from "lucide-react";
 import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
-import { getCarsServerFn } from "@/lib/cars-api";
+import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
 
@@ -139,38 +139,67 @@ function CarDetailPage() {
   const navigate = useNavigate();
   const carId = params.carId;
 
-  // Retrieve car by ID (with fallback to live MongoDB server function for newly added admin cars)
+  // Retrieve car by ID (instant 0ms from in-memory cache; falls back to fast single-car endpoint)
   const initialCar = useMemo(() => getCarById(carId), [carId]);
   const [car, setCar] = useState<ProductCar | undefined>(initialCar);
   const [isSearchingServer, setIsSearchingServer] = useState(!initialCar);
 
   useEffect(() => {
-    // If car exists locally, initialize with it
+    let isMounted = true;
     const local = getCarById(carId);
     if (local) {
       setCar(local);
+      if (local.images && local.images.length > 1) {
+        setIsSearchingServer(false);
+      }
+    } else {
+      setCar(undefined);
+      setIsSearchingServer(true);
     }
 
-    // Always fetch latest from server / MongoDB
-    getCarsServerFn()
-      .then((serverCars) => {
-        if (serverCars && serverCars.length > 0) {
-          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
-          const found = serverCars.find(
-            (c) => c.id === carId || c.id?.toLowerCase() === carId?.toLowerCase()
-          );
-          if (found) {
-            setCar(docToProductCar(found));
-          }
+    // Immediate related cars from cache if available
+    const cachedList = getCachedCarsSync();
+    if (cachedList && cachedList.length > 0) {
+      const others = cachedList
+        .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
+        .map(docToProductCar);
+      setRelatedCars(others.slice(0, 3));
+    }
 
-          const others = serverCars
-            .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
-            .map(docToProductCar);
-          setRelatedCars(others.slice(0, 3));
+    // Fast single-car fetch first (only downloads this 1 car instead of entire fleet)
+    getCarByIdServerFn({ data: { id: carId } })
+      .then((singleDoc) => {
+        if (!isMounted) return;
+        if (singleDoc) {
+          setCar(docToProductCar(singleDoc));
         }
       })
       .catch(() => {})
-      .finally(() => setIsSearchingServer(false));
+      .finally(() => {
+        if (isMounted) setIsSearchingServer(false);
+      });
+
+    // Hydrate/sync full list in background (uses 60s cache if already loaded from Home)
+    getCarsServerFn()
+      .then((serverCars) => {
+        if (!isMounted || !serverCars || serverCars.length === 0) return;
+        const found = serverCars.find(
+          (c) => c.id === carId || c.id?.toLowerCase() === carId?.toLowerCase()
+        );
+        if (found) {
+          setCar(docToProductCar(found));
+        }
+
+        const others = serverCars
+          .filter((c) => c.id !== carId && c.id?.toLowerCase() !== carId?.toLowerCase())
+          .map(docToProductCar);
+        setRelatedCars(others.slice(0, 3));
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
   }, [carId]);
 
   const [relatedCars, setRelatedCars] = useState<ProductCar[]>(() => getRelatedCars(carId, 3));
@@ -302,9 +331,99 @@ function CarDetailPage() {
   if (!car) {
     if (isSearchingServer) {
       return (
-        <div className="min-h-screen bg-[#07080b] text-white flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-10 h-10 border-2 border-neutral-800 border-t-[#FFE600] animate-spin mb-4" />
-          <p className="text-xs uppercase font-bold tracking-widest text-neutral-400">Loading Supercar Details...</p>
+        <div className="min-h-screen bg-[#07080b] text-white font-sans flex flex-col">
+          <SiteNavbar />
+
+          <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 py-6 sm:py-8 space-y-10 sm:space-y-12">
+            {/* Breadcrumb Skeleton */}
+            <div className="flex items-center gap-2">
+              <div className="h-3 w-12 bg-neutral-800 animate-pulse" />
+              <div className="h-3 w-3 bg-neutral-800/60" />
+              <div className="h-3 w-24 bg-neutral-800 animate-pulse" />
+              <div className="h-3 w-3 bg-neutral-800/60" />
+              <div className="h-3 w-36 bg-neutral-700 animate-pulse" />
+            </div>
+
+            {/* Product Details Main 12-Col Grid Skeleton */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-10 items-start">
+              {/* Left Column: Main Image + 5 Thumbnails */}
+              <div className="lg:col-span-7 xl:col-span-7 space-y-3">
+                <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[480px] min-h-[260px] sm:min-h-[340px] bg-[#0c0e17] border border-neutral-800 animate-pulse">
+                  <div className="absolute bottom-3 right-3 h-6 w-14 bg-neutral-800" />
+                </div>
+
+                <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div
+                      key={`detail-thumb-skeleton-${idx}`}
+                      className="aspect-video bg-[#10121a] border border-neutral-800 animate-pulse"
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Column: Title, 3 Pricing Rows, 3 Action Buttons & Description */}
+              <div className="lg:col-span-5 xl:col-span-5 space-y-4">
+                <div className="space-y-2">
+                  <div className="h-3 w-28 bg-neutral-800 animate-pulse" />
+                  <div className="h-8 sm:h-10 w-4/5 bg-neutral-700/80 animate-pulse" />
+                </div>
+
+                {/* 3-Row Pricing Skeleton */}
+                <div className="bg-[#12141f] border border-neutral-800 p-2.5 sm:p-4 space-y-2">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={`price-row-skeleton-${idx}`}
+                      className="p-2.5 sm:p-3 bg-[#0f1118] border border-neutral-800 flex items-center justify-between"
+                    >
+                      <div className="h-5 w-20 bg-neutral-800 animate-pulse" />
+                      <div className="flex items-center gap-2">
+                        <div className="h-5 w-28 bg-neutral-700/80 animate-pulse" />
+                        <div className="h-4 w-16 bg-neutral-800 animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* 3 Action Buttons Skeleton */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                  <div className="h-10 bg-[#1E7E34]/30 border border-[#1E7E34]/40 animate-pulse" />
+                  <div className="h-10 bg-[#B30006]/30 border border-[#B30006]/40 animate-pulse" />
+                  <div className="h-10 bg-[#FFE600]/20 border border-[#FFE600]/30 animate-pulse" />
+                </div>
+
+                {/* Description Box Skeleton */}
+                <div className="relative p-4 bg-[#0f1118] border border-neutral-800 space-y-2.5">
+                  <div className="h-3.5 w-full bg-neutral-800 animate-pulse" />
+                  <div className="h-3.5 w-11/12 bg-neutral-800 animate-pulse" />
+                  <div className="h-3.5 w-4/5 bg-neutral-800 animate-pulse" />
+                  <div className="h-3.5 w-2/3 bg-neutral-800 animate-pulse" />
+                  <div className="absolute right-2.5 top-3.5 bottom-3.5 w-1 bg-[#FFE600]/40" />
+                </div>
+              </div>
+            </div>
+
+            {/* Features Section Skeleton */}
+            <section className="bg-[#0a0c14] border border-neutral-800 p-6 sm:p-10 lg:p-12 space-y-8">
+              <div>
+                <div className="h-4 w-24 bg-neutral-800 animate-pulse" />
+                <div className="w-10 h-1 bg-[#FFE600]/50 mt-2" />
+              </div>
+              <div className="space-y-4">
+                <div className="h-7 w-44 bg-neutral-800 animate-pulse" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-3 gap-x-8">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div
+                      key={`feat-skeleton-${idx}`}
+                      className="h-4 w-48 bg-neutral-800/80 animate-pulse"
+                    />
+                  ))}
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <SiteFooter />
         </div>
       );
     }

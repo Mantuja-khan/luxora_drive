@@ -1,4 +1,5 @@
 import mclaren765lt from "@/assets/mclaren-765lt.png";
+import { getCachedCarsSync, getCachedCarByIdSync } from "@/lib/cars-api";
 import bmwM5Cs from "@/assets/bmw-m5-cs.png";
 import audiRsQ8 from "@/assets/audi-rs-q8.png";
 import porscheGt3Rs from "@/assets/porsche-gt3-rs.png";
@@ -273,18 +274,9 @@ export function docToProductCar(c: any): ProductCar {
  * Excludes any hardcoded demo cars
  */
 export const getAllCars = (): ProductCar[] => {
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem("luxora_fleet_cars");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((c: any) => docToProductCar(c));
-        }
-      }
-    } catch {
-      // ignore
-    }
+  const cached = getCachedCarsSync();
+  if (cached && cached.length > 0) {
+    return cached.map((c: any) => docToProductCar(c));
   }
   return [];
 };
@@ -292,9 +284,13 @@ export const getAllCars = (): ProductCar[] => {
 export const productCars: ProductCar[] = [];
 
 /**
- * Finds a car by exact or normalized ID
+ * Finds a car by exact or normalized ID (instant memory cache first, then storage)
  */
 export const getCarById = (id: string): ProductCar | undefined => {
+  const fromCache = getCachedCarByIdSync(id);
+  if (fromCache) {
+    return docToProductCar(fromCache);
+  }
   const all = getAllCars();
   const normalizedId = id.replace(/-card$/, "").toLowerCase();
 

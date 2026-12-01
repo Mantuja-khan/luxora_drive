@@ -3,7 +3,13 @@ import { Brand } from "../models/Brand.js";
 // GET /api/brands
 export const getBrands = async (req, res) => {
   try {
-    const brands = await Brand.find({}).sort({ order: 1, name: 1 });
+    const rawBrands = await Brand.find({}).lean();
+    const brands = [...rawBrands].sort((a, b) => {
+      const oa = typeof a.order === "number" ? a.order : 9999;
+      const ob = typeof b.order === "number" ? b.order : 9999;
+      if (oa !== ob) return oa - ob;
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
     return res.json({ success: true, count: brands.length, data: brands });
   } catch (error) {
     console.error("[Get Brands Error]:", error);

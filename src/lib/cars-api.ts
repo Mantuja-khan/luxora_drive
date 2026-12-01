@@ -150,6 +150,21 @@ function isLocalhostEnv(): boolean {
   return typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 }
 
+const CACHE_TTL_MS = 60_000;
+let memoryCarsCache: CarDocument[] | null = null;
+let memoryCarsFetchedAt = 0;
+let inFlightCarsReq: Promise<CarDocument[]> | null = null;
+const memoryCarByIdCache = new Map<string, CarDocument>();
+const fetchedFullCarIds = new Set<string>();
+
+let memoryCategoriesCache: CategoryDocument[] | null = null;
+let memoryCategoriesFetchedAt = 0;
+let inFlightCategoriesReq: Promise<CategoryDocument[]> | null = null;
+
+let memoryBrandsCache: BrandDocument[] | null = null;
+let memoryBrandsFetchedAt = 0;
+let inFlightBrandsReq: Promise<BrandDocument[]> | null = null;
+
 export function sortCarsByOrder<T extends { order?: number; createdAt?: string }>(cars: T[]): T[] {
   return [...cars].sort((a, b) => {
     const oa = typeof a.order === "number" && a.order > 0 ? a.order : 999999;
@@ -159,20 +174,139 @@ export function sortCarsByOrder<T extends { order?: number; createdAt?: string }
   });
 }
 
+function persistCarsToStorage(cars: CarDocument[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem("luxora_fleet_cars", JSON.stringify(cars));
+  } catch {
+    // Fallback when base64 gallery images exceed 5MB localStorage quota: save cover image only
+    try {
+      const slimCars = cars.map((c) => ({
+        ...c,
+        images: Array.isArray(c.images) && c.images.length > 0 ? [c.images[0]] : []
+      }));
+      localStorage.setItem("luxora_fleet_cars", JSON.stringify(slimCars));
+    } catch {}
+  }
+}
+
+function updateCarsMemoryCache(cars: CarDocument[], isFullPayload = false) {
+  const sorted = sortCarsByOrder(cars);
+  memoryCarsCache = sorted;
+  memoryCarsFetchedAt = Date.now();
+  for (const c of sorted) {
+    if (!c.id) continue;
+    const key = c.id.toLowerCase();
+    // Preserve full multi-image document in memoryCarByIdCache if already fetched individually
+    if (isFullPayload || !fetchedFullCarIds.has(key)) {
+      memoryCarByIdCache.set(key, c);
+      if (isFullPayload) fetchedFullCarIds.add(key);
+    }
+  }
+  persistCarsToStorage(sorted);
+  return sorted;
+}
+
+export function invalidateFleetCache() {
+  memoryCarsCache = null;
+  memoryCarsFetchedAt = 0;
+  inFlightCarsReq = null;
+  fetchedFullCarIds.clear();
+}
+
+export function getCachedCarsSync(): CarDocument[] | null {
+  if (memoryCarsCache && memoryCarsCache.length > 0) {
+    return memoryCarsCache;
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem("luxora_fleet_cars");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return sortCarsByOrder(parsed);
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+export function getCachedCarByIdSync(id: string): CarDocument | undefined {
+  if (!id) return undefined;
+  const lower = id.toLowerCase();
+  const normalized = lower.replace(/-card$/, "");
+
+  const fromMap = memoryCarByIdCache.get(lower) || memoryCarByIdCache.get(normalized);
+  if (fromMap) return fromMap;
+
+  const list = getCachedCarsSync();
+  if (!list) return undefined;
+  return (
+    list.find((c) => c.id?.toLowerCase() === lower) ||
+    list.find((c) => c.id?.toLowerCase() === normalized)
+  );
+}
+
 // ==========================================
 // CAR SERVER FUNCTIONS
 // ==========================================
 
-export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const res = await callBackend<CarDocument[]>("/api/cars");
-  if (res.ok && Array.isArray(res.data)) {
-    return cleanJson(sortCarsByOrder(res.data));
+export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
+  const forceRefresh = Boolean(payload?.data?.forceRefresh);
+  const slim = payload?.data?.slim !== false;
+
+  if (!forceRefresh && memoryCarsCache && Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS) {
+    return cleanJson(memoryCarsCache);
   }
-  const cars = await getAllCars();
-  return cleanJson(sortCarsByOrder(cars));
+  if (!forceRefresh && inFlightCarsReq) {
+    return cleanJson(await inFlightCarsReq);
+  }
+
+  inFlightCarsReq = (async () => {
+    try {
+      const endpoint = slim ? "/api/cars?slim=true" : "/api/cars";
+      const res = await callBackend<CarDocument[]>(endpoint);
+      if (res.ok && Array.isArray(res.data)) {
+        return updateCarsMemoryCache(res.data, !slim);
+      }
+      const cars = await getAllCars();
+      return updateCarsMemoryCache(cars, true);
+    } finally {
+      inFlightCarsReq = null;
+    }
+  })();
+
+  return cleanJson(await inFlightCarsReq);
 });
 
+export const getCarByIdServerFn = createServerFn({ method: "GET" })
+  .validator((data: { id: string }) => cleanJson(data))
+  .handler(async ({ data }) => {
+    const lower = (data.id || "").toLowerCase();
+    const cached = getCachedCarByIdSync(data.id);
+    if (cached && fetchedFullCarIds.has(lower)) {
+      return cleanJson(cached);
+    }
+
+    const res = await callBackend<CarDocument>(`/api/cars/${encodeURIComponent(data.id)}`);
+    if (res.ok && res.data) {
+      if (res.data.id) {
+        const key = res.data.id.toLowerCase();
+        memoryCarByIdCache.set(key, res.data);
+        fetchedFullCarIds.add(key);
+      }
+      return cleanJson(res.data);
+    }
+    if (cached) return cleanJson(cached);
+    const cars = await getAllCars();
+    return cleanJson(cars.find((c) => c.id === data.id) || null);
+  });
+
 export const getHomeFeaturedCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
+  if (memoryCarsCache && Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS) {
+    return cleanJson(memoryCarsCache.filter((c) => c.featuredOnHome !== false));
+  }
   const res = await callBackend<CarDocument[]>("/api/cars?homeOnly=true");
   if (res.ok && Array.isArray(res.data)) {
     return cleanJson(sortCarsByOrder(res.data));
@@ -189,12 +323,14 @@ export const createCarServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data)
     });
     if (res.ok && res.data) {
+      invalidateFleetCache();
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to save car to backend database");
     }
     const newCar = await createCar(data);
+    invalidateFleetCache();
     return cleanJson(newCar);
   });
 
@@ -206,12 +342,14 @@ export const updateCarServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data.updates)
     });
     if (res.ok && res.data) {
+      invalidateFleetCache();
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update car in backend database");
     }
     const updated = await updateCar(data.id, data.updates);
+    invalidateFleetCache();
     return cleanJson(updated);
   });
 
@@ -223,12 +361,14 @@ export const toggleFeaturedHomeServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify({ featuredOnHome: data.featuredOnHome })
     });
     if (res.ok && res.data) {
+      invalidateFleetCache();
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update featured status in backend database");
     }
     const updated = await updateCar(data.id, { featuredOnHome: data.featuredOnHome });
+    invalidateFleetCache();
     return cleanJson(updated);
   });
 
@@ -246,6 +386,7 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data)
     });
     if (res.ok && res.data) {
+      invalidateFleetCache();
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
@@ -259,6 +400,7 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
         badgeText: data.badgeText ?? `${data.discountPercent ?? 25}% FLASH SALE`
       }
     });
+    invalidateFleetCache();
     return cleanJson(updated);
   });
 
@@ -269,12 +411,14 @@ export const deleteCarServerFn = createServerFn({ method: "POST" })
       method: "DELETE"
     });
     if (res.ok) {
+      invalidateFleetCache();
       return cleanJson({ success: true });
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to delete car from backend database");
     }
     const success = await deleteCar(data.id);
+    invalidateFleetCache();
     return cleanJson({ success });
   });
 
@@ -345,13 +489,33 @@ export const loginAdminServerFn = createServerFn({ method: "POST" })
 // CATEGORY SERVER FUNCTIONS
 // ==========================================
 
-export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const res = await callBackend<CategoryDocument[]>("/api/categories");
-  if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
-    return cleanJson(res.data);
+export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
+  const forceRefresh = Boolean(payload?.data?.forceRefresh);
+  if (!forceRefresh && memoryCategoriesCache && Date.now() - memoryCategoriesFetchedAt < CACHE_TTL_MS) {
+    return cleanJson(memoryCategoriesCache);
   }
-  const categories = await getAllCategories();
-  return cleanJson(categories);
+  if (!forceRefresh && inFlightCategoriesReq) {
+    return cleanJson(await inFlightCategoriesReq);
+  }
+
+  inFlightCategoriesReq = (async () => {
+    try {
+      const res = await callBackend<CategoryDocument[]>("/api/categories");
+      if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        memoryCategoriesCache = res.data;
+        memoryCategoriesFetchedAt = Date.now();
+        return res.data;
+      }
+      const categories = await getAllCategories();
+      memoryCategoriesCache = categories;
+      memoryCategoriesFetchedAt = Date.now();
+      return categories;
+    } finally {
+      inFlightCategoriesReq = null;
+    }
+  })();
+
+  return cleanJson(await inFlightCategoriesReq);
 });
 
 export const createCategoryServerFn = createServerFn({ method: "POST" })
@@ -362,12 +526,14 @@ export const createCategoryServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data)
     });
     if (res.ok && res.data) {
+      memoryCategoriesCache = null;
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to save category to backend database");
     }
     const newCat = await createCategory(data);
+    memoryCategoriesCache = null;
     return cleanJson(newCat);
   });
 
@@ -379,12 +545,14 @@ export const updateCategoryServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data.updates)
     });
     if (res.ok && res.data) {
+      memoryCategoriesCache = null;
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update category in backend database");
     }
     const updated = await updateCategory(data.id, data.updates);
+    memoryCategoriesCache = null;
     return cleanJson(updated);
   });
 
@@ -395,12 +563,14 @@ export const deleteCategoryServerFn = createServerFn({ method: "POST" })
       method: "DELETE"
     });
     if (res.ok) {
+      memoryCategoriesCache = null;
       return cleanJson({ success: true });
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to delete category from backend database");
     }
     const success = await deleteCategory(data.id);
+    memoryCategoriesCache = null;
     return cleanJson({ success });
   });
 
@@ -408,13 +578,33 @@ export const deleteCategoryServerFn = createServerFn({ method: "POST" })
 // BRAND SERVER FUNCTIONS
 // ==========================================
 
-export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const res = await callBackend<BrandDocument[]>("/api/brands");
-  if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
-    return cleanJson(res.data);
+export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
+  const forceRefresh = Boolean(payload?.data?.forceRefresh);
+  if (!forceRefresh && memoryBrandsCache && Date.now() - memoryBrandsFetchedAt < CACHE_TTL_MS) {
+    return cleanJson(memoryBrandsCache);
   }
-  const brands = await getAllBrands();
-  return cleanJson(brands);
+  if (!forceRefresh && inFlightBrandsReq) {
+    return cleanJson(await inFlightBrandsReq);
+  }
+
+  inFlightBrandsReq = (async () => {
+    try {
+      const res = await callBackend<BrandDocument[]>("/api/brands");
+      if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        memoryBrandsCache = res.data;
+        memoryBrandsFetchedAt = Date.now();
+        return res.data;
+      }
+      const brands = await getAllBrands();
+      memoryBrandsCache = brands;
+      memoryBrandsFetchedAt = Date.now();
+      return brands;
+    } finally {
+      inFlightBrandsReq = null;
+    }
+  })();
+
+  return cleanJson(await inFlightBrandsReq);
 });
 
 export const createBrandServerFn = createServerFn({ method: "POST" })
@@ -425,12 +615,14 @@ export const createBrandServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data)
     });
     if (res.ok && res.data) {
+      memoryBrandsCache = null;
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to save brand to backend database");
     }
     const newBrand = await createBrand(data);
+    memoryBrandsCache = null;
     return cleanJson(newBrand);
   });
 
@@ -442,12 +634,14 @@ export const updateBrandServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data.updates)
     });
     if (res.ok && res.data) {
+      memoryBrandsCache = null;
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update brand in backend database");
     }
     const updated = await updateBrand(data.id, data.updates);
+    memoryBrandsCache = null;
     return cleanJson(updated);
   });
 
@@ -458,11 +652,13 @@ export const deleteBrandServerFn = createServerFn({ method: "POST" })
       method: "DELETE"
     });
     if (res.ok) {
+      memoryBrandsCache = null;
       return cleanJson({ success: true });
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to delete brand from backend database");
     }
     const success = await deleteBrand(data.id);
+    memoryBrandsCache = null;
     return cleanJson({ success });
   });

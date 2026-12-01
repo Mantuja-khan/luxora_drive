@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync } from "@/lib/cars-api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -858,50 +858,46 @@ function CarShowcasePage() {
   });
 
   const [dynamicCars, setDynamicCars] = useState<PorscheProductCard[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = localStorage.getItem("luxora_fleet_cars");
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return sortCarsByOrder(parsed)
-              .map((c: any) => ({
-                id: c.id,
-                topBadge: c.brand?.toUpperCase(),
-                category: c.category,
-                name: c.name,
-                images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
-                dailyRate: c.dailyRate,
-                originalDailyRate: c.originalDailyRate || c.dailyRate,
-                dailyDiscount:
-                  c.originalDailyRate && c.originalDailyRate > c.dailyRate
-                    ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
-                    : "",
-                monthlyRate: c.monthlyRate || c.dailyRate * 22,
-                originalMonthlyRate:
-                  c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
-                monthlyDiscount: "SAVE 25%",
-                isFlashSale: Boolean(c.flashSale?.active),
-                flashSaleBadge:
-                  c.flashSale?.badgeText ||
-                  (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
-                featuredOnHome: c.featuredOnHome !== false,
-                specs: {
-                  engine: c.specs?.engine || "Twin-Turbo",
-                  power: c.specs?.power || "600 HP",
-                  speed: c.specs?.speed || "320 km/h",
-                  accel: c.specs?.accel || "3.2s",
-                  gear: c.specs?.gear || "Automatic",
-                  weight: c.specs?.weight || "1,500 kg",
-                },
-                features: c.features || [],
-                description: c.description || "",
-              }));
-          }
-        }
-      } catch {}
+    const cached = getCachedCarsSync();
+    if (cached && cached.length > 0) {
+      return sortCarsByOrder(cached).map((c: any) => ({
+        id: c.id,
+        topBadge: c.brand?.toUpperCase(),
+        category: c.category,
+        name: c.name,
+        images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+        dailyRate: c.dailyRate,
+        originalDailyRate: c.originalDailyRate || c.dailyRate,
+        dailyDiscount:
+          c.originalDailyRate && c.originalDailyRate > c.dailyRate
+            ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
+            : "",
+        monthlyRate: c.monthlyRate || c.dailyRate * 22,
+        originalMonthlyRate:
+          c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
+        monthlyDiscount: "SAVE 25%",
+        isFlashSale: Boolean(c.flashSale?.active),
+        flashSaleBadge:
+          c.flashSale?.badgeText ||
+          (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
+        featuredOnHome: c.featuredOnHome !== false,
+        specs: {
+          engine: c.specs?.engine || "Twin-Turbo",
+          power: c.specs?.power || "600 HP",
+          speed: c.specs?.speed || "320 km/h",
+          accel: c.specs?.accel || "3.2s",
+          gear: c.specs?.gear || "Automatic",
+          weight: c.specs?.weight || "1,500 kg",
+        },
+        features: c.features || [],
+        description: c.description || "",
+      }));
     }
     return [];
+  });
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => {
+    const cached = getCachedCarsSync();
+    return !(cached && cached.length > 0);
   });
 
   const [dynamicBrands, setDynamicBrands] = useState<CarBrandItem[]>(() => {
@@ -963,7 +959,6 @@ function CarShowcasePage() {
     getCarsServerFn()
       .then((serverCars) => {
         if (serverCars && serverCars.length > 0) {
-          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
           const converted: PorscheProductCard[] = serverCars.map((c) => {
             const origMonthly = c.originalMonthlyRate || (c.monthlyRate ? Math.round(c.monthlyRate * 1.3) : c.dailyRate * 30);
             const mRate = c.monthlyRate || c.dailyRate * 22;
@@ -1007,7 +1002,8 @@ function CarShowcasePage() {
           setDynamicCars([]);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingCars(false));
   }, []);
 
   // Filter dynamic cars on flash sale for the homepage flash deals section (only when Flash Deal is toggled active)
@@ -1730,7 +1726,7 @@ function CarShowcasePage() {
             loop
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             className="w-full h-full object-cover object-center lg:object-[50%_62%] xl:object-[50%_58%] 2xl:object-[50%_55%] scale-100 lg:scale-105 transition-all duration-700 opacity-85"
           >
             <source src={heroVideo} type="video/mp4" />
@@ -2378,10 +2374,56 @@ function CarShowcasePage() {
 
           {/* Product Cards Grid: 4 in a row, showing 4 initially, view more reveals the rest */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {dynamicCars
-              .filter((card) => card.featuredOnHome !== false)
-              .slice(0, visibleBestRentedCount)
-              .map((card) => {
+            {isLoadingCars && dynamicCars.filter((card) => card.featuredOnHome !== false).length === 0
+              ? Array.from({ length: 4 }).map((_, skIdx) => (
+                  <div
+                    key={`best-rented-skeleton-${skIdx}`}
+                    className="bg-[#12141c] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
+                  >
+                    {/* Card Image Section Skeleton */}
+                    <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                      <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
+                      <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
+                        <span className="w-5 h-2 bg-neutral-600/80" />
+                        <span className="w-2 h-2 rounded-full bg-neutral-700/80" />
+                        <span className="w-2 h-2 rounded-full bg-neutral-700/80" />
+                      </div>
+                    </div>
+
+                    {/* Card Body Skeleton */}
+                    <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="h-3 w-24 bg-neutral-800 animate-pulse" />
+                        <div className="h-5 w-3/4 bg-neutral-700/80 animate-pulse" />
+                      </div>
+
+                      <div className="space-y-2 pt-0.5">
+                        <div className="flex items-center justify-between">
+                          <div className="h-4 w-28 bg-neutral-700/80 animate-pulse" />
+                          <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <div className="h-4 w-32 bg-neutral-800 animate-pulse" />
+                          <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 pt-0.5">
+                        <div className="h-3 w-20 bg-neutral-800 animate-pulse" />
+                        <div className="h-3 w-28 bg-neutral-800 animate-pulse" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 pt-1">
+                        <div className="h-9 bg-emerald-950/50 border border-emerald-900/40 animate-pulse" />
+                        <div className="h-9 bg-[#FFE600]/20 border border-[#FFE600]/30 animate-pulse" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              : dynamicCars
+                  .filter((card) => card.featuredOnHome !== false)
+                  .slice(0, visibleBestRentedCount)
+                  .map((card) => {
                 const isFlash = Boolean(card.isFlashSale || card.hasFlashTimer);
 
                 return (

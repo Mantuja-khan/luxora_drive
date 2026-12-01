@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import {
   getCarsServerFn,
+  getCarByIdServerFn,
   createCarServerFn,
   updateCarServerFn,
   deleteCarServerFn,
@@ -328,11 +329,10 @@ function AdminDashboardPage() {
   const fetchCars = async () => {
     setIsLoadingCars(true);
     try {
-      const list = await getCarsServerFn();
+      const list = await getCarsServerFn({ data: { forceRefresh: true } });
       if (list && list.length > 0) {
         const sorted = sortCarsByOrder(list);
         setCars(sorted);
-        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(sorted)); } catch {}
       }
     } catch {
       setCars(sortCarsByOrder(INITIAL_FLEET));
@@ -427,6 +427,21 @@ function AdminDashboardPage() {
     setIsEditingCar(true);
     setIsCarModalOpen(true);
     setCarSaveMessage(null);
+
+    // Hydrate full gallery images from single-car endpoint when list was loaded in slim mode
+    if (!car.images || car.images.length <= 1) {
+      getCarByIdServerFn({ data: { id: car.id } })
+        .then((fullCar) => {
+          if (fullCar && Array.isArray(fullCar.images) && fullCar.images.length > 1) {
+            setCarFormData((prev) =>
+              prev.id === car.id && prev.images.length <= 1
+                ? { ...prev, images: [...fullCar.images] }
+                : prev
+            );
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const handleAddCustomSpec = (label = "", value = "") => {
@@ -590,7 +605,7 @@ function AdminDashboardPage() {
 
               const img = new window.Image();
               img.onload = () => {
-                const maxDim = 1200;
+                const maxDim = 1000;
                 let width = img.width;
                 let height = img.height;
 
@@ -610,8 +625,7 @@ function AdminDashboardPage() {
                 const ctx = canvas.getContext("2d");
                 if (ctx) {
                   ctx.drawImage(img, 0, 0, width, height);
-                  const optimized =
-                    canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/webp", 0.9) || rawData;
+                  const optimized = canvas.toDataURL("image/webp", 0.82) || rawData;
                   resolve(optimized);
                 } else {
                   resolve(rawData);
@@ -854,7 +868,7 @@ function AdminDashboardPage() {
   const fetchCategories = async () => {
     setIsLoadingCategories(true);
     try {
-      const list = await getCategoriesServerFn();
+      const list = await getCategoriesServerFn({ data: { forceRefresh: true } });
       if (list && list.length > 0) {
         setCategories(list);
         try { localStorage.setItem("luxora_admin_categories", JSON.stringify(list)); } catch {}
@@ -1053,7 +1067,7 @@ function AdminDashboardPage() {
   const fetchBrands = async () => {
     setIsLoadingBrands(true);
     try {
-      const list = await getBrandsServerFn();
+      const list = await getBrandsServerFn({ data: { forceRefresh: true } });
       if (list && list.length > 0) {
         setBrands(list);
         try { localStorage.setItem("luxora_admin_brands", JSON.stringify(list)); } catch {}

@@ -52,4 +52,7 @@ const CarSchema = new mongoose.Schema({
   strict: false
 });
 
+CarSchema.index({ createdAt: -1 });
+CarSchema.index({ order: 1, createdAt: -1 });
+
 export const Car = mongoose.model("Car", CarSchema);
