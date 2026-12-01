@@ -472,76 +472,28 @@ function CarDetailPage() {
               </div>
             </div>
 
-            {/* THUMBNAIL GALLERY STRIP (PLACED NICHE/BELOW, NO BORDER CURVE) */}
+            {/* THUMBNAIL GALLERY STRIP (First added image shows first, in exact upload order) */}
             <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
-              
-              {/* Slot 1: Front View */}
-              <button
-                type="button"
-                onClick={() => setActiveImageIndex(0)}
-                className={`relative aspect-video rounded-none border p-1 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
-                  activeImageIndex === 0
-                    ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
-                    : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
-                }`}
-              >
-                <img
-                  src={galleryItems[1]}
-                  alt="Thumbnail 2"
-                  className="w-full h-full object-contain pointer-events-none"
-                />
-              </button>
+              {carImages.slice(0, 4).map((imgSrc, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`relative aspect-video rounded-none border p-0 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
+                    activeImageIndex === idx
+                      ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
+                      : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={imgSrc}
+                    alt={`${car.name} view ${idx + 1}`}
+                    className="w-full h-full object-cover pointer-events-none"
+                  />
+                </button>
+              ))}
 
-              {/* Slot 3: Rear View */}
-              <button
-                type="button"
-                onClick={() => setActiveImageIndex(1 % carImages.length)}
-                className={`relative aspect-video rounded-none border p-1 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
-                  activeImageIndex === (1 % carImages.length)
-                    ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
-                    : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
-                }`}
-              >
-                <img
-                  src={galleryItems[2]}
-                  alt="Thumbnail 3"
-                  className="w-full h-full object-contain pointer-events-none"
-                />
-              </button>
-
-              {/* Slot 4: Interior Front Cockpit */}
-              <button
-                type="button"
-                onClick={() => setActiveImageIndex(2 % carImages.length)}
-                className={`relative aspect-video rounded-none border p-1 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
-                  activeImageIndex === (2 % carImages.length)
-                    ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
-                    : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
-                }`}
-              >
-                <img
-                  src={galleryItems[3]}
-                  alt="Thumbnail 4"
-                  className="w-full h-full object-contain pointer-events-none"
-                />
-              </button>
-              {/* Slot 5: Interior Passenger Cabin */}
-              <button
-                type="button"
-                onClick={() => setActiveImageIndex(Math.min(3, carImages.length - 1))}
-                className={`relative aspect-video rounded-none border p-1 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
-                  activeImageIndex === Math.min(3, carImages.length - 1)
-                    ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
-                    : "border-neutral-800 hover:border-neutral-600 opacity-70 hover:opacity-100"
-                }`}
-              >
-                <img
-                  src={galleryItems[4]}
-                  alt="Thumbnail 5"
-                  className="w-full h-full object-contain pointer-events-none"
-                />
-              </button>
-              {/* Slot 6: VIEW ALL Overlay (Clicking opens fullscreen popup lightbox) */}
+              {/* VIEW ALL Overlay (Clicking opens fullscreen popup lightbox) */}
               <button
                 type="button"
                 onClick={() => openLightbox(activeImageIndex)}
@@ -549,7 +501,7 @@ function CarDetailPage() {
                 title="View All Photos in Popup Lightbox"
               >
                 <img
-                  src={galleryItems[5]}
+                  src={carImages[4] || carImages[carImages.length - 1] || galleryItems[0]}
                   alt="View All Photos"
                   className="absolute inset-0 w-full h-full object-cover brightness-[0.35] group-hover:scale-105 transition-all"
                 />

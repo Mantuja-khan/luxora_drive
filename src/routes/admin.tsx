@@ -555,55 +555,91 @@ function AdminDashboardPage() {
     }
   };
 
-  const handleCarDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCarDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const rawData = event.target?.result as string;
-        if (!rawData) return;
-
-        const img = new window.Image();
-        img.onload = () => {
-          const maxDim = 1200;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            const optimized = canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/webp", 0.9) || rawData;
-            setCarFormData((prev) => ({
-              ...prev,
-              images: [...prev.images, optimized]
-            }));
-          } else {
-            setCarFormData((prev) => ({
-              ...prev,
-              images: [...prev.images, rawData]
-            }));
-          }
-        };
-        img.src = rawData;
-      };
-      reader.readAsDataURL(file);
-    });
+    const fileList = Array.from(files);
     e.target.value = "";
+
+    // Process files in parallel while preserving exact selection order
+    const processedImages = await Promise.all(
+      fileList.map(
+        (file) =>
+          new Promise<string | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const rawData = event.target?.result as string;
+              if (!rawData) {
+                resolve(null);
+                return;
+              }
+
+              const img = new window.Image();
+              img.onload = () => {
+                const maxDim = 1200;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > maxDim || height > maxDim) {
+                  if (width > height) {
+                    height = Math.round((height * maxDim) / width);
+                    width = maxDim;
+                  } else {
+                    width = Math.round((width * maxDim) / height);
+                    height = maxDim;
+                  }
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  ctx.drawImage(img, 0, 0, width, height);
+                  const optimized =
+                    canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/webp", 0.9) || rawData;
+                  resolve(optimized);
+                } else {
+                  resolve(rawData);
+                }
+              };
+              img.onerror = () => resolve(rawData);
+              img.src = rawData;
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    );
+
+    const validImages = processedImages.filter((src): src is string => Boolean(src));
+    if (validImages.length > 0) {
+      setCarFormData((prev) => ({
+        ...prev,
+        images: [...prev.images, ...validImages]
+      }));
+    }
+  };
+
+  const handleMoveCarImage = (index: number, direction: -1 | 1) => {
+    setCarFormData((prev) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= prev.images.length) return prev;
+      const copy = [...prev.images];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIndex, 0, moved);
+      return { ...prev, images: copy };
+    });
+  };
+
+  const handleSetFirstCarImage = (index: number) => {
+    if (index <= 0) return;
+    setCarFormData((prev) => {
+      const copy = [...prev.images];
+      const [selected] = copy.splice(index, 1);
+      return { ...prev, images: [selected, ...copy] };
+    });
   };
 
   const handleRemoveCarImage = (index: number) => {
@@ -618,10 +654,10 @@ function AdminDashboardPage() {
     setIsSavingCar(true);
     setCarSaveMessage(null);
 
-    const allPoints = carFormData.featureGroups.flatMap((g) => g.points);
     const cleanedGroups = carFormData.featureGroups
-      .filter((g) => g.heading.trim().length > 0)
+      .filter((g) => g.heading.trim().length > 0 && g.points.length > 0)
       .map((g) => ({ heading: g.heading.trim(), points: g.points }));
+    const allPoints = cleanedGroups.flatMap((g) => g.points);
 
     const parsedOrder = Number(carFormData.order);
     const normalizedOrder = Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999;
@@ -640,7 +676,7 @@ function AdminDashboardPage() {
       description: carFormData.description,
       specs: carFormData.specs,
       customSpecs: carFormData.customSpecs,
-      features: allPoints.length > 0 ? allPoints : carFormData.features,
+      features: allPoints,
       featureGroups: cleanedGroups,
       flashSale: {
         active: Boolean(carFormData.flashSale.active),
@@ -2265,9 +2301,14 @@ function AdminDashboardPage() {
 
               {/* Product Images */}
               <div className="space-y-3">
-                <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5 border-b border-neutral-800 pb-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-[#FFE600]" /> 5. Images & Gallery
-                </h4>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-neutral-800 pb-1.5 gap-1">
+                  <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#FFE600]" /> 5. Images & Gallery
+                  </h4>
+                  <span className="text-[10px] text-neutral-400">
+                    1st image (#1 COVER) displays first on Product Cards &amp; Details Gallery
+                  </span>
+                </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0">
@@ -2289,19 +2330,72 @@ function AdminDashboardPage() {
                   </div>
                 </div>
 
-                {/* Thumbnails */}
+                {/* Thumbnails with Order # Badge & Reorder Controls */}
                 {carFormData.images.length > 0 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-1">
                     {carFormData.images.map((img, idx) => (
-                      <div key={idx} className="relative aspect-video bg-neutral-900 border border-neutral-800 group overflow-hidden">
-                        <img src={img} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                      <div
+                        key={idx}
+                        className={`relative aspect-video bg-neutral-900 border group overflow-hidden ${
+                          idx === 0 ? "border-2 border-[#FFE600]" : "border-neutral-800"
+                        }`}
+                      >
+                        <img src={img} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+
+                        {/* Position Badge (#1 COVER for product card) */}
+                        <span
+                          className={`absolute top-1 left-1 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider ${
+                            idx === 0 ? "bg-[#FFE600] text-black" : "bg-black/80 text-white border border-neutral-700"
+                          }`}
+                        >
+                          {idx === 0 ? "#1 COVER" : `#${idx + 1}`}
+                        </span>
+
+                        {/* Delete Button */}
                         <button
                           type="button"
                           onClick={() => handleRemoveCarImage(idx)}
-                          className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-rose-900 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Remove Image"
+                          className="absolute top-1 right-1 p-1 bg-black/80 hover:bg-rose-900 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
+
+                        {/* Bottom Reorder Controls */}
+                        <div className="absolute bottom-1 inset-x-1 flex items-center justify-between gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-1">
+                            {idx > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleMoveCarImage(idx, -1)}
+                                title="Move Left"
+                                className="px-1.5 py-0.5 bg-black/85 hover:bg-neutral-800 text-white text-[10px] font-bold border border-neutral-700 cursor-pointer"
+                              >
+                                &larr;
+                              </button>
+                            )}
+                            {idx < carFormData.images.length - 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleMoveCarImage(idx, 1)}
+                                title="Move Right"
+                                className="px-1.5 py-0.5 bg-black/85 hover:bg-neutral-800 text-white text-[10px] font-bold border border-neutral-700 cursor-pointer"
+                              >
+                                &rarr;
+                              </button>
+                            )}
+                          </div>
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetFirstCarImage(idx)}
+                              title="Make #1 Cover / Card Image"
+                              className="px-1.5 py-0.5 bg-[#FFE600] hover:bg-yellow-300 text-black text-[9px] font-black uppercase cursor-pointer"
+                            >
+                              Set #1
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

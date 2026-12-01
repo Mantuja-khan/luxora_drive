@@ -525,12 +525,15 @@ export const DEFAULT_FEATURE_GROUPS: FeatureGroup[] = [
 ];
 
 export function getCarFeatureGroups(car: ProductCar): FeatureGroup[] {
-  if (car.featureGroups && car.featureGroups.length > 0) {
-    return car.featureGroups;
+  const validGroups = (car.featureGroups || []).filter(
+    (g) => g.heading?.trim() && Array.isArray(g.points) && g.points.length > 0
+  );
+  if (validGroups.length > 0) {
+    return validGroups;
   }
-  const feats = car.features || [];
+  const feats = (car.features || []).filter((f) => Boolean(f && f.trim()));
   if (feats.length === 0) {
-    return DEFAULT_FEATURE_GROUPS;
+    return [];
   }
 
   const tech = feats.filter((f) => /apple|android|display|screen|sound|audio|navigation|bluetooth|wireless|touch|cockpit|usb|voice|streaming/i.test(f));
