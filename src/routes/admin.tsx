@@ -117,6 +117,15 @@ interface CarFormState {
   order: string;
 }
 
+const DEFAULT_CAR_SPEC_ROWS: { label: string; value: string }[] = [
+  { label: "Make", value: "" },
+  { label: "Car Type", value: "" },
+  { label: "Door", value: "" },
+  { label: "Passengers", value: "" },
+  { label: "Gear", value: "" },
+  { label: "Luggages", value: "" }
+];
+
 const emptyCarFormState: CarFormState = {
   name: "",
   brand: "",
@@ -138,7 +147,7 @@ const emptyCarFormState: CarFormState = {
     gear: "",
     weight: ""
   },
-  customSpecs: [],
+  customSpecs: DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s })),
   features: [],
   newFeatureInput: "",
   featureGroups: [],
@@ -338,7 +347,8 @@ function AdminDashboardPage() {
     setCarFormData({
       ...emptyCarFormState,
       brand: defaultBrand,
-      category: defaultCategory
+      category: defaultCategory,
+      customSpecs: DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s }))
     });
     setIsEditingCar(false);
     setIsCarModalOpen(true);
@@ -385,6 +395,9 @@ function AdminDashboardPage() {
           initialCustomSpecs.push({ label: map[k] || k, value: v });
         }
       });
+    }
+    if (initialCustomSpecs.length === 0 && car.customSpecs === undefined) {
+      initialCustomSpecs = DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s }));
     }
 
     setCarFormData({
@@ -2242,59 +2255,90 @@ function AdminDashboardPage() {
                 )}
               </div>
 
-              {/* Vehicle Specifications (Freedom / Custom Specs) */}
+              {/* Vehicle Specifications (Permanent 6 Defaults + Freedom Custom Specs) */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
                   <div>
                     <h4 className="text-white uppercase font-bold tracking-wider text-[11px] flex items-center gap-1.5">
                       <Gauge className="w-3.5 h-3.5 text-[#FFE600]" /> 4. Vehicle Specifications
                     </h4>
                     <p className="text-[10px] text-neutral-400 mt-0.5">
-                      Add any vehicle specifications freely using the button on the right.
+                      Make, Car Type, Door, Passengers, Gear &amp; Luggages are pre-loaded — fill values, delete any you don&apos;t need, or add more.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleAddCustomSpec("", "")}
-                    className="px-2.5 py-1 bg-[#FFE600] text-black font-bold text-[10px] uppercase cursor-pointer hover:bg-yellow-300"
-                  >
-                    + Add Specification
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCarFormData((prev) => ({
+                          ...prev,
+                          customSpecs: DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s }))
+                        }))
+                      }
+                      className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-700 font-bold text-[10px] uppercase cursor-pointer"
+                    >
+                      Reset Default 6
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddCustomSpec("", "")}
+                      className="px-2.5 py-1 bg-[#FFE600] text-black font-bold text-[10px] uppercase cursor-pointer hover:bg-yellow-300"
+                    >
+                      + Add Specification
+                    </button>
+                  </div>
                 </div>
 
                 {/* Freedom Specifications List */}
                 {carFormData.customSpecs && carFormData.customSpecs.length > 0 ? (
                   <div className="space-y-2 bg-neutral-900 p-3 border border-neutral-800">
-                    {carFormData.customSpecs.map((spec, sIdx) => (
-                      <div key={sIdx} className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={spec.label}
-                          onChange={(e) => handleUpdateCustomSpec(sIdx, "label", e.target.value)}
-                          placeholder="Spec Name (e.g. Engine, Torque, Doors)"
-                          className="w-1/3 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs font-semibold focus:border-[#FFE600] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={spec.value}
-                          onChange={(e) => handleUpdateCustomSpec(sIdx, "value", e.target.value)}
-                          placeholder="Spec Value (e.g. 4.0L Twin-Turbo V8, 710 HP, 2 Doors)"
-                          className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCustomSpec(sIdx)}
-                          className="text-neutral-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer"
-                          title="Remove Spec"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                    {carFormData.customSpecs.map((spec, sIdx) => {
+                      const lowerLabel = (spec.label || "").toLowerCase();
+                      const valuePlaceholder = lowerLabel.includes("make")
+                        ? "e.g. Porsche, Ferrari, Lamborghini"
+                        : lowerLabel.includes("type")
+                        ? "e.g. Supercar, Luxury SUV, Convertible"
+                        : lowerLabel.includes("door")
+                        ? "e.g. 2 Doors, 4 Doors"
+                        : lowerLabel.includes("passenger")
+                        ? "e.g. 2, 4, 5"
+                        : lowerLabel.includes("gear")
+                        ? "e.g. Automatic, 7-Speed PDK"
+                        : lowerLabel.includes("luggage")
+                        ? "e.g. 2 Bags, 4 Suitcases"
+                        : "Spec Value (e.g. 4.0L Twin-Turbo V8, 710 HP)";
+
+                      return (
+                        <div key={sIdx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={spec.label}
+                            onChange={(e) => handleUpdateCustomSpec(sIdx, "label", e.target.value)}
+                            placeholder="Spec Name (e.g. Make, Car Type, Door)"
+                            className="w-1/3 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs font-semibold focus:border-[#FFE600] focus:outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={spec.value}
+                            onChange={(e) => handleUpdateCustomSpec(sIdx, "value", e.target.value)}
+                            placeholder={valuePlaceholder}
+                            className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCustomSpec(sIdx)}
+                            className="text-neutral-500 hover:text-rose-400 p-1.5 transition-colors cursor-pointer"
+                            title="Remove Spec"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="py-4 text-center border border-dashed border-neutral-800 bg-neutral-950/40 text-neutral-500 text-xs">
-                    No specifications added. Click "+ Add Specification" to start.
+                    No specifications added. Click &quot;Reset Default 6&quot; or &quot;+ Add Specification&quot; to add.
                   </div>
                 )}
               </div>

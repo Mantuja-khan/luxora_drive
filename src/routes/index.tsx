@@ -2244,7 +2244,7 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Car Preview Container */}
-                  <div className="relative w-full h-48 sm:h-52 bg-[#0b0c10] overflow-hidden select-none rounded-none border-0 border-none">
+                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none border-0 border-none">
                     {/* Discount Badge */}
                     <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
@@ -2266,7 +2266,7 @@ function CarShowcasePage() {
                       alt={item.name}
                       loading="lazy"
                       draggable={false}
-                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
+                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -2407,7 +2407,7 @@ function CarShowcasePage() {
 
                     {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
                     <div
-                      className={`relative w-full h-48 sm:h-52 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                      className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                         isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                       }`}
                       onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX)}
@@ -2474,7 +2474,7 @@ function CarShowcasePage() {
                     alt={`${card.name} - View ${(cardImageIndices[card.id] || 0) + 1}`}
                     loading="lazy"
                     draggable={false}
-                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
+                    className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                     key={`${card.id}-${cardImageIndices[card.id] || 0}`}
                   />
                 </div>

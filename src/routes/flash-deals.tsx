@@ -308,7 +308,7 @@ function FlashDealsPage() {
                 </div>
 
                 {/* Car Preview Box (Full bleed cover image) */}
-                <div className="relative w-full h-48 sm:h-52 bg-[#0b0c10] overflow-hidden select-none rounded-none">
+                <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none">
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
                     <Zap className="w-3 h-3 fill-white text-white" />
@@ -365,7 +365,7 @@ function FlashDealsPage() {
                     alt={car.name}
                     loading="lazy"
                     draggable={false}
-                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
+                    className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                   />
                 </div>
 

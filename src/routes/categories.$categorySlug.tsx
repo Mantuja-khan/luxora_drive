@@ -361,7 +361,7 @@ function CategoryDetailPage() {
 
                   {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
                   <div
-                    className={`relative w-full h-48 sm:h-52 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -421,7 +421,7 @@ function CategoryDetailPage() {
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
+                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>

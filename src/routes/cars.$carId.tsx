@@ -433,21 +433,21 @@ function CarDetailPage() {
                 </div>
               )}
               
-              {/* Previous Photo Button (Yellow Chevron Arrow `<`) directly over image */}
+              {/* Previous Photo Button (Clean Yellow Chevron Arrow `<` - no border/bg) */}
               <button
                 type="button"
                 onClick={handlePrevImage}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/15 rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-xl"
+                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-transparent border-none rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                 aria-label="Previous view"
               >
                 <ChevronLeft className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Next Photo Button (Yellow Chevron Arrow `>`) directly over image */}
+              {/* Next Photo Button (Clean Yellow Chevron Arrow `>` - no border/bg) */}
               <button
                 type="button"
                 onClick={handleNextImage}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/15 rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-xl"
+                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-transparent border-none rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                 aria-label="Next view"
               >
                 <ChevronRight className="w-8 h-8 stroke-[3]" />
@@ -830,7 +830,7 @@ function CarDetailPage() {
 
                   {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
                   <div
-                    className={`relative w-full h-48 sm:h-52 overflow-hidden select-none rounded-none ${
+                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden select-none rounded-none ${
                       isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                     }`}
                   >
@@ -885,7 +885,7 @@ function CarDetailPage() {
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
-                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
+                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -1016,16 +1016,16 @@ function CarDetailPage() {
             className="relative flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto min-h-0 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left Button (Overlay on left side) */}
+            {/* Left Button (Clean arrow without border/background) */}
             <button
               type="button"
               onClick={() =>
                 setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
               }
-              className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-black/75 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-30"
+              className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
               aria-label="Previous photo"
             >
-              <ChevronLeft className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />
+              <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
             </button>
 
             {/* Huge Centered Image - 100% visible, fully contained, perfectly centered on all screen sizes */}
@@ -1037,16 +1037,16 @@ function CarDetailPage() {
               />
             </div>
 
-            {/* Right Button (Overlay on right side) */}
+            {/* Right Button (Clean arrow without border/background) */}
             <button
               type="button"
               onClick={() =>
                 setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
               }
-              className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-black/75 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-2xl z-30"
+              className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
               aria-label="Next photo"
             >
-              <ChevronRight className="w-6 h-6 sm:w-8 sm:h-8 stroke-[3]" />
+              <ChevronRight className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
             </button>
           </div>
 
