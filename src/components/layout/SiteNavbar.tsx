@@ -114,6 +114,7 @@ export function SiteNavbar({
     getBrandsServerFn()
       .then((serverBrands) => {
         if (serverBrands && serverBrands.length > 0) {
+          try { localStorage.setItem("luxora_admin_brands", JSON.stringify(serverBrands)); } catch {}
           setBrandsList(
             serverBrands.map((b: any) => ({
               id: b.slug || b.id,

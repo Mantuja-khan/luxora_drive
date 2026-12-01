@@ -44,6 +44,7 @@ import {
   toggleFeaturedHomeServerFn,
   toggleFlashSaleServerFn,
   loginAdminServerFn,
+  verifyAdminSessionServerFn,
   getCategoriesServerFn,
   createCategoryServerFn,
   updateCategoryServerFn,
@@ -77,46 +78,6 @@ const LOCATION_OPTIONS = [
   "JBR (Jumeirah Beach)",
   "DIFC",
   "Deira & Old Dubai"
-];
-
-// Presets for Car Images & Category Showcase Images
-const PRESET_CAR_IMAGES = [
-  {
-    name: "Supercars Banner (Local)",
-    url: "/supercars.webp"
-  },
-  {
-    name: "Lamborghini Huracán STO",
-    url: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Porsche 911 GT3 RS",
-    url: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Ferrari F8 Tributo",
-    url: "https://images.unsplash.com/photo-1592198084033-aade902d1aae?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Mercedes-AMG G63 Brabus",
-    url: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Rolls-Royce Cullinan",
-    url: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "McLaren 720S",
-    url: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Range Rover Defender",
-    url: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=1200&q=80"
-  },
-  {
-    name: "Nissan Patrol VIP",
-    url: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80"
-  }
 ];
 
 interface CarFormState {
@@ -154,45 +115,6 @@ interface CarFormState {
   featuredOnHome: boolean;
 }
 
-const DEFAULT_ADMIN_FEATURE_GROUPS = [
-  {
-    heading: "Technology",
-    points: [
-      "Android Auto",
-      "Apple CarPlay",
-      "Bluetooth Connectivity",
-      "Navigation System",
-      "Streaming Apps",
-      "Touchscreen LCD Display",
-      "USB Ports",
-      "Voice Commands"
-    ],
-    newPointInput: ""
-  },
-  {
-    heading: "Comfort",
-    points: [
-      "Electric Adjustable Seats",
-      "Leather Upholstery",
-      "Smart Key Integration",
-      "Multi-Zone Climate Control",
-      "Foldable Rear Seats"
-    ],
-    newPointInput: ""
-  },
-  {
-    heading: "Safety",
-    points: [
-      "Anti-lock Braking System (ABS)",
-      "Blind Spot Monitoring",
-      "360-degree Parking Camera",
-      "Lane Departure Warning",
-      "Multiple Airbags Protection"
-    ],
-    newPointInput: ""
-  }
-];
-
 const emptyCarFormState: CarFormState = {
   name: "",
   brand: "",
@@ -217,7 +139,7 @@ const emptyCarFormState: CarFormState = {
   customSpecs: [],
   features: [],
   newFeatureInput: "",
-  featureGroups: DEFAULT_ADMIN_FEATURE_GROUPS.map((g) => ({ ...g, points: [...g.points] })),
+  featureGroups: [],
   flashSale: {
     active: false,
     discountPercent: 10,
@@ -237,19 +159,11 @@ interface CategoryFormState {
   featuredOnHome: boolean;
 }
 
-const PRESET_TOP_CTA_BANNERS = [
-  { name: "Supercars Banner", url: "/supercars.webp" },
-  { name: "Dubai Downtown Skyline", url: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80" },
-  { name: "Desert Highway", url: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1600&q=80" },
-  { name: "VIP Marina Runway", url: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1600&q=80" },
-  { name: "Royal Coastal Boulevard", url: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=1600&q=80" }
-];
-
 const emptyCategoryFormState: CategoryFormState = {
   name: "",
   slug: "",
-  image: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=600&q=80",
-  topCtaImage: "/supercars.webp",
+  image: "",
+  topCtaImage: "",
   carsCount: "",
   featuredOnHome: true
 };
@@ -265,7 +179,7 @@ interface BrandFormState {
 const emptyBrandFormState: BrandFormState = {
   name: "",
   slug: "",
-  image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=600&q=80",
+  image: "",
   carsCount: ""
 };
 
@@ -319,8 +233,17 @@ function AdminDashboardPage() {
   const [isSavingBrand, setIsSavingBrand] = useState<boolean>(false);
   const [brandSaveMessage, setBrandSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Check auth on mount (ensure real JWT in production; clear legacy fake tokens)
+  // Check & verify auth on mount + listen for session expiry
   useEffect(() => {
+    const handleAuthExpired = () => {
+      setIsAuthenticated(false);
+      setIsCarModalOpen(false);
+      setIsCategoryModalOpen(false);
+      setIsBrandModalOpen(false);
+      setLoginError("Your admin session expired or was invalid. Please sign in again.");
+    };
+    window.addEventListener("luxora:auth-expired", handleAuthExpired);
+
     const token = localStorage.getItem("luxora_admin_token");
     if (token) {
       const isLegacyFake =
@@ -330,11 +253,23 @@ function AdminDashboardPage() {
       if (isLegacyFake) {
         localStorage.removeItem("luxora_admin_token");
         setIsAuthenticated(false);
-        return;
+      } else {
+        setIsAuthenticated(true);
+        verifyAdminSessionServerFn().then((res) => {
+          if (!res.valid) {
+            handleAuthExpired();
+          } else {
+            fetchAllData();
+          }
+        }).catch(() => {
+          fetchAllData();
+        });
       }
-      setIsAuthenticated(true);
-      fetchAllData();
     }
+
+    return () => {
+      window.removeEventListener("luxora:auth-expired", handleAuthExpired);
+    };
   }, []);
 
   const fetchAllData = async () => {
@@ -424,7 +359,7 @@ function AdminDashboardPage() {
         groups = [{ heading: "Technology", points: [...car.features], newPointInput: "" }];
       }
     } else {
-      groups = DEFAULT_ADMIN_FEATURE_GROUPS.map((g) => ({ ...g, points: [...g.points] }));
+      groups = [];
     }
 
     let initialCustomSpecs: { label: string; value: string }[] = [];
@@ -641,7 +576,7 @@ function AdminDashboardPage() {
       weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
       monthlyRate: Number(carFormData.monthlyRate) || Number(carFormData.dailyRate) * 22,
       originalMonthlyRate: Number(carFormData.originalMonthlyRate) || Number(carFormData.dailyRate) * 30,
-      images: carFormData.images.length > 0 ? carFormData.images : [PRESET_CAR_IMAGES[0].url],
+      images: carFormData.images.length > 0 ? carFormData.images : ["/supercars.webp"],
       description: carFormData.description,
       specs: carFormData.specs,
       customSpecs: carFormData.customSpecs,
@@ -667,7 +602,7 @@ function AdminDashboardPage() {
             try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
             return next;
           });
-          setCarSaveMessage({ type: "success", text: "Vehicle updated successfully in MongoDB!" });
+          setCarSaveMessage({ type: "success", text: "Vehicle updated successfully!" });
         }
       } else {
         const created = await createCarServerFn({ data: payload });
@@ -677,7 +612,7 @@ function AdminDashboardPage() {
             try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
             return next;
           });
-          setCarSaveMessage({ type: "success", text: "New vehicle created and live on MongoDB fleet!" });
+          setCarSaveMessage({ type: "success", text: "New vehicle created and live on fleet!" });
         }
       }
       setTimeout(() => {
@@ -692,7 +627,7 @@ function AdminDashboardPage() {
   };
 
   const handleDeleteCar = async (id: string, name: string) => {
-    if (!window.confirm(`Are you sure you want to remove ${name} from MongoDB fleet?`)) return;
+    if (!window.confirm(`Are you sure you want to remove ${name} from the fleet?`)) return;
     try {
       await deleteCarServerFn({ data: { id } });
       setCars((prev) => {
@@ -772,6 +707,7 @@ function AdminDashboardPage() {
       const list = await getCategoriesServerFn();
       if (list && list.length > 0) {
         setCategories(list);
+        try { localStorage.setItem("luxora_admin_categories", JSON.stringify(list)); } catch {}
       }
     } catch {
       setCategories(INITIAL_CATEGORIES);
@@ -792,8 +728,8 @@ function AdminDashboardPage() {
       id: cat.id,
       name: cat.name,
       slug: cat.slug,
-      image: cat.image || PRESET_CAR_IMAGES[0].url,
-      topCtaImage: cat.topCtaImage || "/supercars.webp",
+      image: cat.image || "",
+      topCtaImage: cat.topCtaImage || "",
       carsCount: cat.carsCount !== undefined && cat.carsCount !== "" ? String(cat.carsCount) : String(getCarsCountForCategory(cat.name, cat.slug)),
       featuredOnHome: cat.featuredOnHome !== false
     });
@@ -895,10 +831,11 @@ function AdminDashboardPage() {
 
     const categoryCarImage =
       categoryFormData.image.trim() ||
-      PRESET_CAR_IMAGES[0].url;
+      "/supercars.webp";
 
     const categoryTopCtaBanner =
       categoryFormData.topCtaImage.trim() ||
+      categoryCarImage ||
       "/supercars.webp";
 
     const payload = {
@@ -954,12 +891,8 @@ function AdminDashboardPage() {
         try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
         return next;
       });
-    } catch {
-      setCategories((prev) => {
-        const next = prev.filter((c) => c.id !== id && c.slug !== id);
-        try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
-        return next;
-      });
+    } catch (err: any) {
+      alert(`Failed to delete category: ${err?.message || "Please login again"}`);
     }
   };
 
@@ -973,6 +906,7 @@ function AdminDashboardPage() {
       const list = await getBrandsServerFn();
       if (list && list.length > 0) {
         setBrands(list);
+        try { localStorage.setItem("luxora_admin_brands", JSON.stringify(list)); } catch {}
       }
     } catch {
       setBrands(INITIAL_BRANDS);
@@ -993,7 +927,7 @@ function AdminDashboardPage() {
       id: brand.id,
       name: brand.name,
       slug: brand.slug,
-      image: brand.image || brand.logo || PRESET_CAR_IMAGES[1].url,
+      image: brand.image || brand.logo || "",
       carsCount: brand.carsCount !== undefined && brand.carsCount !== "" ? String(brand.carsCount) : String(getCarsCountForBrand(brand.name, brand.slug))
     });
     setIsEditingBrand(true);
@@ -1051,7 +985,7 @@ function AdminDashboardPage() {
       brandFormData.slug.trim() ||
       brandFormData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-    const brandLogo = brandFormData.image.trim() || PRESET_CAR_IMAGES[1].url;
+    const brandLogo = brandFormData.image.trim() || "/supercars.webp";
 
     const payload = {
       name: brandFormData.name.trim(),
@@ -1067,15 +1001,21 @@ function AdminDashboardPage() {
           data: { id: brandFormData.id, updates: payload }
         });
         if (updated) {
-          setBrands((prev) =>
-            prev.map((b) => (b.id === updated.id || b.slug === updated.slug ? updated : b))
-          );
+          setBrands((prev) => {
+            const next = prev.map((b) => (b.id === updated.id || b.slug === updated.slug ? updated : b));
+            try { localStorage.setItem("luxora_admin_brands", JSON.stringify(next)); } catch {}
+            return next;
+          });
           setBrandSaveMessage({ type: "success", text: "Brand updated successfully!" });
         }
       } else {
         const created = await createBrandServerFn({ data: payload });
         if (created) {
-          setBrands((prev) => [...prev, created]);
+          setBrands((prev) => {
+            const next = [...prev, created];
+            try { localStorage.setItem("luxora_admin_brands", JSON.stringify(next)); } catch {}
+            return next;
+          });
           setBrandSaveMessage({ type: "success", text: "New brand created and ready for cars!" });
         }
       }
@@ -1094,9 +1034,13 @@ function AdminDashboardPage() {
     if (!window.confirm(`Are you sure you want to delete brand "${name}"?`)) return;
     try {
       await deleteBrandServerFn({ data: { id } });
-      setBrands((prev) => prev.filter((b) => b.id !== id && b.slug !== id));
-    } catch {
-      setBrands((prev) => prev.filter((b) => b.id !== id && b.slug !== id));
+      setBrands((prev) => {
+        const next = prev.filter((b) => b.id !== id && b.slug !== id);
+        try { localStorage.setItem("luxora_admin_brands", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } catch (err: any) {
+      alert(`Failed to delete brand: ${err?.message || "Please login again"}`);
     }
   };
 
@@ -1179,9 +1123,9 @@ function AdminDashboardPage() {
                 <span className="font-mono text-white font-semibold">admin123</span>
               </div>
               <div className="flex justify-between pt-1 border-t border-neutral-800">
-                <span className="text-neutral-500 font-medium">Database:</span>
+                <span className="text-neutral-500 font-medium">Status:</span>
                 <span className="text-white font-bold flex items-center gap-1">
-                  <Database className="w-3 h-3 text-[#FFE600]" /> MongoDB Connected
+                  <Database className="w-3 h-3 text-[#FFE600]" /> System Ready
                 </span>
               </div>
             </div>
@@ -1232,7 +1176,7 @@ function AdminDashboardPage() {
           </form>
 
           <div className="mt-6 text-center text-[11px] text-neutral-500 font-medium">
-            Backend API: /backend &bull; MongoDB luxoradrive
+            Luxora Drive &bull; Fleet Administration Portal
           </div>
         </div>
       </div>
@@ -1261,7 +1205,7 @@ function AdminDashboardPage() {
               </div>
               <div className="flex items-center gap-2 text-[11px] text-neutral-400">
                 <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                  <Database className="w-3 h-3 text-emerald-400" /> MongoDB Connected
+                  <Database className="w-3 h-3 text-emerald-400" /> System Online
                 </span>
                 <span>&bull;</span>
                 <span className="text-neutral-500">Super Admin Mode</span>
@@ -1492,7 +1436,7 @@ function AdminDashboardPage() {
                               <div className="flex items-center gap-3">
                                 <div className="w-16 h-11 bg-neutral-900 border border-neutral-800 overflow-hidden shrink-0 relative">
                                   <img
-                                    src={car.images?.[0] || PRESET_CAR_IMAGES[0].url}
+                                    src={car.images?.[0] || "/supercars.webp"}
                                     alt={car.name}
                                     className="w-full h-full object-cover"
                                   />
@@ -1638,7 +1582,7 @@ function AdminDashboardPage() {
                       >
                         <div className="w-full h-28 bg-[#0b0c12] border border-neutral-800/80 mb-3 flex items-center justify-center p-2 overflow-hidden relative group-hover:border-[#FFE600]/50 transition-colors">
                           <img
-                            src={cat.image || PRESET_CAR_IMAGES[0].url}
+                            src={cat.image || "/supercars.webp"}
                             alt={cat.name}
                             className="max-h-full max-w-full object-contain transition-transform group-hover:scale-105 duration-300"
                           />
@@ -1743,7 +1687,7 @@ function AdminDashboardPage() {
                       {/* Brand Hero Image */}
                       <div className="w-full h-24 bg-[#0b0c12] border border-neutral-800/80 mb-3 overflow-hidden relative">
                         <img
-                          src={brand.image || PRESET_CAR_IMAGES[1].url}
+                          src={brand.image || brand.logo || "/supercars.webp"}
                           alt={brand.name}
                           className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300"
                         />
@@ -1831,7 +1775,7 @@ function AdminDashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-white uppercase font-poster text-sm">
-                    {isEditingCar ? `Edit Vehicle: ${carFormData.name}` : "Add New Vehicle to MongoDB Fleet"}
+                    {isEditingCar ? `Edit Vehicle: ${carFormData.name}` : "Add New Vehicle to Fleet"}
                   </h3>
                   <p className="text-[11px] text-neutral-400">
                     Set pricing, choose brand and category, Freedom specifications, and features
@@ -2102,7 +2046,7 @@ function AdminDashboardPage() {
                       <Gauge className="w-3.5 h-3.5 text-[#FFE600]" /> 4. Vehicle Specifications
                     </h4>
                     <p className="text-[10px] text-neutral-400 mt-0.5">
-                      Add any specifications freely. Click a preset chip or create any custom spec label.
+                      Add any vehicle specifications freely using the button on the right.
                     </p>
                   </div>
                   <button
@@ -2112,33 +2056,6 @@ function AdminDashboardPage() {
                   >
                     + Add Specification
                   </button>
-                </div>
-
-                {/* Quick Spec Presets */}
-                <div className="flex flex-wrap items-center gap-1.5 bg-neutral-900/60 p-2.5 border border-neutral-800/80">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase mr-1">Quick Add:</span>
-                  {[
-                    "Engine",
-                    "Power / HP",
-                    "0-100 km/h",
-                    "Top Speed",
-                    "Gearbox",
-                    "Torque",
-                    "Drive Type",
-                    "Doors",
-                    "Seats",
-                    "Fuel Type",
-                    "Weight"
-                  ].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => handleAddCustomSpec(preset, "")}
-                      className="px-2 py-0.5 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-medium transition-colors cursor-pointer"
-                    >
-                      + {preset}
-                    </button>
-                  ))}
                 </div>
 
                 {/* Freedom Specifications List */}
@@ -2173,7 +2090,7 @@ function AdminDashboardPage() {
                   </div>
                 ) : (
                   <div className="py-4 text-center border border-dashed border-neutral-800 bg-neutral-950/40 text-neutral-500 text-xs">
-                    No specifications added. Click a preset above or "+ Add Specification" to start.
+                    No specifications added. Click "+ Add Specification" to start.
                   </div>
                 )}
               </div>
@@ -2271,21 +2188,6 @@ function AdminDashboardPage() {
                       + Add Heading
                     </Button>
                   </div>
-
-                  {/* Preset Heading Suggestions */}
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[10px] text-neutral-400 font-semibold mr-1">Suggestions:</span>
-                    {["Technology", "Comfort", "Safety", "Performance", "Entertainment", "Interior"].map((h) => (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => handleAddFeatureGroup(h)}
-                        className="px-2 py-0.5 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-medium transition-colors cursor-pointer"
-                      >
-                        + {h}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* Feature Groups List */}
@@ -2310,62 +2212,6 @@ function AdminDashboardPage() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
-                      </div>
-
-                      {/* Common Preset Points suggestions based on heading */}
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] text-neutral-500 font-medium mr-1">Quick points:</span>
-                        {(/tech/i.test(group.heading)
-                          ? [
-                              "Android Auto",
-                              "Apple CarPlay",
-                              "Bluetooth Connectivity",
-                              "Navigation System",
-                              "Streaming Apps",
-                              "Touchscreen LCD Display",
-                              "USB Ports",
-                              "Voice Commands"
-                            ]
-                          : /comfort/i.test(group.heading)
-                          ? [
-                              "Electric Adjustable Seats",
-                              "Leather Upholstery",
-                              "Smart Key Integration",
-                              "Multi-Zone Climate Control",
-                              "Foldable Rear Seats",
-                              "Heated & Ventilated Seats"
-                            ]
-                          : /safe/i.test(group.heading)
-                          ? [
-                              "Anti-lock Braking System (ABS)",
-                              "Blind Spot Monitoring",
-                              "Emergency Brake Assist",
-                              "Lane Departure Warning",
-                              "Parking Sensors",
-                              "Surround View Cameras"
-                            ]
-                          : ["Carbon Fiber Accents", "Sport Exhaust System", "Adaptive Suspension", "Launch Control"]
-                        ).map((presetPt) => (
-                          <button
-                            key={presetPt}
-                            type="button"
-                            onClick={() => {
-                              if (!group.points.includes(presetPt)) {
-                                setCarFormData((prev) => {
-                                  const copy = [...prev.featureGroups];
-                                  copy[gIdx] = {
-                                    ...copy[gIdx],
-                                    points: [...copy[gIdx].points, presetPt]
-                                  };
-                                  return { ...prev, featureGroups: copy };
-                                });
-                              }
-                            }}
-                            className="px-1.5 py-0.5 bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 text-[10px] transition-colors cursor-pointer border border-neutral-800/60"
-                          >
-                            + {presetPt}
-                          </button>
-                        ))}
                       </div>
 
                       {/* Display existing points with yellow arrow */}
@@ -2436,7 +2282,7 @@ function AdminDashboardPage() {
                   disabled={isSavingCar}
                   className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase text-xs px-6 rounded-none cursor-pointer"
                 >
-                  {isSavingCar ? "Saving to MongoDB..." : isEditingCar ? "Update Vehicle" : "Create Vehicle"}
+                  {isSavingCar ? "Saving Vehicle..." : isEditingCar ? "Update Vehicle" : "Create Vehicle"}
                 </Button>
               </div>
             </form>
@@ -2521,11 +2367,15 @@ function AdminDashboardPage() {
 
                 {/* Preview Box */}
                 <div className="w-full h-28 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center relative overflow-hidden p-2">
-                  <img
-                    src={categoryFormData.image || PRESET_CAR_IMAGES[0].url}
-                    alt="Category Car Preview"
-                    className="h-full w-auto max-w-full object-contain"
-                  />
+                  {categoryFormData.image ? (
+                    <img
+                      src={categoryFormData.image}
+                      alt="Category Car Preview"
+                      className="h-full w-auto max-w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-neutral-500 text-xs">No category image uploaded yet</span>
+                  )}
                 </div>
 
                 {/* Upload or URL */}
@@ -2562,11 +2412,15 @@ function AdminDashboardPage() {
 
                 {/* Banner Preview Box */}
                 <div className="w-full h-36 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center relative overflow-hidden">
-                  <img
-                    src={categoryFormData.topCtaImage || "/supercars.webp"}
-                    alt="Category Top CTA Banner Preview"
-                    className="w-full h-full object-cover"
-                  />
+                  {categoryFormData.topCtaImage ? (
+                    <img
+                      src={categoryFormData.topCtaImage}
+                      alt="Category Top CTA Banner Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-neutral-500 text-xs">No top CTA banner image uploaded yet</span>
+                  )}
                 </div>
 
                 {/* Upload or URL */}
@@ -2584,33 +2438,9 @@ function AdminDashboardPage() {
                         topCtaImage: e.target.value
                       })
                     }
-                    placeholder="Or paste Top CTA banner image URL (e.g. /supercars.webp or https://...)"
+                    placeholder="Or paste Top CTA banner image URL (https://...)"
                     className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs"
                   />
-                </div>
-
-                {/* Banner Presets */}
-                <div>
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase block mb-1">
-                    Or select luxury banner presets:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_TOP_CTA_BANNERS.map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() =>
-                          setCategoryFormData({
-                            ...categoryFormData,
-                            topCtaImage: preset.url
-                          })
-                        }
-                        className="px-2 py-1 bg-neutral-800 hover:bg-[#FFE600] hover:text-black text-neutral-300 text-[10px] font-semibold border border-neutral-700 transition-colors cursor-pointer"
-                      >
-                        + {preset.name}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </div>
 
@@ -2727,11 +2557,15 @@ function AdminDashboardPage() {
                 </div>
 
                 <div className="w-full h-32 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center overflow-hidden">
-                  <img
-                    src={brandFormData.image || PRESET_CAR_IMAGES[1].url}
-                    alt="Brand Logo Preview"
-                    className="max-h-full max-w-full object-contain p-2"
-                  />
+                  {brandFormData.image ? (
+                    <img
+                      src={brandFormData.image}
+                      alt="Brand Logo Preview"
+                      className="max-h-full max-w-full object-contain p-2"
+                    />
+                  ) : (
+                    <span className="text-neutral-500 text-xs">No brand logo uploaded yet</span>
+                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">

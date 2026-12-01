@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Phone,
@@ -110,7 +110,7 @@ const dubaiLocations = [
 ];
 
 function BrandDetailPage() {
-  const { brandSlug } = Route.useParams();
+  const { brandSlug = "" } = useParams({ from: "/brands/$brandSlug" });
   const navigate = useNavigate();
 
   // Currency State
@@ -129,108 +129,141 @@ function BrandDetailPage() {
   // Multi-image indices for card carousels
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
 
-  // Brand Info & Cars with MongoDB / Backend Synchronization
+  // Brand Info, Switcher Tabs & Cars with Backend Synchronization
+  const [brandsTabs, setBrandsTabs] = useState(allCarBrands);
   const [brand, setBrand] = useState(() => getBrandBySlug(brandSlug));
   const [cars, setCars] = useState<ProductCar[]>(() => getCarsForBrand(brandSlug));
 
   useEffect(() => {
-    // Sync brand details from server / MongoDB
-    setBrand(getBrandBySlug(brandSlug));
+    const norm = (brandSlug || "").toLowerCase().trim();
+    const initialBrand = getBrandBySlug(brandSlug);
+    setBrand(initialBrand);
     setCars(getCarsForBrand(brandSlug));
 
-    getBrandsServerFn()
-      .then((serverBrands) => {
-        if (serverBrands && serverBrands.length > 0) {
-          const found = serverBrands.find(
-            (b) => b.slug === brandSlug || b.id === brandSlug || b.name.toLowerCase() === brandSlug.toLowerCase()
+    Promise.all([
+      getBrandsServerFn().catch(() => []),
+      getCarsServerFn().catch(() => [])
+    ]).then(([serverBrands, serverCars]) => {
+      let resolvedBrandName = initialBrand.name;
+
+      if (serverBrands && serverBrands.length > 0) {
+        try { localStorage.setItem("luxora_admin_brands", JSON.stringify(serverBrands)); } catch {}
+        setBrandsTabs(
+          serverBrands.map((b: any) => ({
+            id: b.slug || b.id,
+            name: (b.name || "").toUpperCase(),
+            count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+            logo: b.logo || b.image
+          }))
+        );
+
+        const found = serverBrands.find((b: any) => {
+          const bSlug = (b.slug || "").toLowerCase().trim();
+          const bId = (b.id || "").toLowerCase().trim();
+          const bName = (b.name || "").toLowerCase().trim();
+          const bNameSlug = bName.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          return (
+            bSlug === norm ||
+            bId === norm ||
+            bName === norm ||
+            bNameSlug === norm ||
+            bSlug.includes(norm) ||
+            norm.includes(bSlug)
           );
-          if (found) {
-            setBrand({
-              id: found.slug,
-              name: found.name,
-              headline: found.headline || `${found.name} Rental Dubai`,
-              description: found.description || "",
-              heroTag: found.heroTag || `OFFICIAL DUBAI ${found.name.toUpperCase()} FLEET`,
-              carsCount: found.carsCount
-            });
-          }
+        });
+        if (found) {
+          resolvedBrandName = found.name;
+          setBrand({
+            id: found.slug || found.id,
+            name: found.name,
+            headline: found.headline || `${found.name} Rental Dubai`,
+            description: found.description || initialBrand.description,
+            heroTag: found.heroTag || `OFFICIAL DUBAI ${found.name.toUpperCase()} FLEET`,
+            carsCount: found.carsCount,
+            logo: found.logo || found.image,
+            image: found.image || found.logo
+          } as any);
         }
-      })
-      .catch(() => {});
+      }
 
-    // Sync vehicles from MongoDB
-    getCarsServerFn()
-      .then((serverCars) => {
-        if (serverCars && serverCars.length > 0) {
-          const norm = (brandSlug || "").toLowerCase().trim();
-          const converted: ProductCar[] = serverCars.map((c) => ({
-            id: c.id,
-            name: c.name,
-            brand: c.brand,
-            model: c.name,
-            badge: c.brand?.toUpperCase(),
-            category: c.category,
-            tagline: c.description?.slice(0, 45) || "",
-            description: c.description || "",
-            images: c.images && c.images.length > 0 ? c.images : [c.images?.[0] || ""],
-            dailyRate: c.dailyRate,
-            originalDailyRate: c.originalDailyRate || c.dailyRate,
-            weeklyRate: c.weeklyRate || c.dailyRate * 6,
-            monthlyRate: c.monthlyRate || c.dailyRate * 22,
-            originalMonthlyRate: c.originalMonthlyRate || c.dailyRate * 30,
-            securityDeposit: 2000,
-            minAge: 21,
-            includedMileage: "250 km / day",
-            location: c.location || "Dubai",
-            themeColor: "#FFE600",
-            specs: {
-              engine: c.specs?.engine || "Twin-Turbo",
-              power: c.specs?.power || "600 HP",
-              speed: c.specs?.speed || "320 km/h",
-              accel: c.specs?.accel || "3.2s",
-              gear: c.specs?.gear || "Automatic",
-              weight: c.specs?.weight || "1,500 kg",
-              seats: 2
-            },
-            customSpecs: c.customSpecs,
-            practicalSpecs: {
-              doors: 2,
-              passengers: 2,
-              gear: "Automatic",
-              luggages: 2,
-              carType: c.category
-            },
-            features: c.features || [],
-            featureGroups: c.featureGroups,
-            flashSale: {
-              active: Boolean(c.flashSale?.active),
-              discountPercent: c.flashSale?.discountPercent || 0,
-              dealPrice: c.flashSale?.dealPrice || c.dailyRate,
-              badgeText: c.flashSale?.badgeText || "SPECIAL OFFER"
-            },
-            featuredOnHome: c.featuredOnHome !== false
-          }));
-          const matchedFromDb = converted.filter((c) => {
-            const b = (c.brand || "").toLowerCase();
-            const n = (c.name || "").toLowerCase();
-            return (
-              b === norm ||
-              b.includes(norm) ||
-              norm.includes(b) ||
-              n.includes(norm) ||
-              (norm === "mercedes" && (b.includes("mercedes") || n.includes("g63"))) ||
-              (norm === "lamborghini" && (b.includes("lambo") || n.includes("huracan"))) ||
-              (norm === "porsche" && (b.includes("porsche") || n.includes("911"))) ||
-              (norm === "ferrari" && (b.includes("ferrari") || n.includes("f8"))) ||
-              (norm === "nissan" && (b.includes("nissan") || n.includes("patrol"))) ||
-              (norm === "range-rover" && (b.includes("rover") || n.includes("defender")))
-            );
-          });
+      if (serverCars && serverCars.length > 0) {
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
+        const converted: ProductCar[] = serverCars.map((c) => ({
+          id: c.id,
+          name: c.name,
+          brand: c.brand,
+          model: c.name,
+          badge: c.brand?.toUpperCase(),
+          category: c.category,
+          tagline: c.description?.slice(0, 45) || "",
+          description: c.description || "",
+          images: c.images && c.images.length > 0 ? c.images : [c.images?.[0] || ""],
+          dailyRate: c.dailyRate,
+          originalDailyRate: c.originalDailyRate || c.dailyRate,
+          weeklyRate: c.weeklyRate || c.dailyRate * 6,
+          monthlyRate: c.monthlyRate || c.dailyRate * 22,
+          originalMonthlyRate: c.originalMonthlyRate || c.dailyRate * 30,
+          securityDeposit: 2000,
+          minAge: 21,
+          includedMileage: "250 km / day",
+          location: c.location || "Dubai",
+          themeColor: "#FFE600",
+          specs: {
+            engine: c.specs?.engine || "Twin-Turbo",
+            power: c.specs?.power || "600 HP",
+            speed: c.specs?.speed || "320 km/h",
+            accel: c.specs?.accel || "3.2s",
+            gear: c.specs?.gear || "Automatic",
+            weight: c.specs?.weight || "1,500 kg",
+            seats: 2
+          },
+          customSpecs: c.customSpecs,
+          practicalSpecs: {
+            doors: 2,
+            passengers: 2,
+            gear: "Automatic",
+            luggages: 2,
+            carType: c.category
+          },
+          features: c.features || [],
+          featureGroups: c.featureGroups,
+          flashSale: {
+            active: Boolean(c.flashSale?.active),
+            discountPercent: c.flashSale?.discountPercent || 0,
+            dealPrice: c.flashSale?.dealPrice || c.dailyRate,
+            badgeText: c.flashSale?.badgeText || "SPECIAL OFFER"
+          },
+          featuredOnHome: c.featuredOnHome !== false
+        }));
 
-          setCars(matchedFromDb);
-        }
-      })
-      .catch(() => {});
+        const targetName = (resolvedBrandName || "").toLowerCase().trim();
+        const targetSlug = targetName.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+        const matchedFromDb = converted.filter((c) => {
+          const b = (c.brand || "").toLowerCase().trim();
+          const bSlug = b.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          const n = (c.name || "").toLowerCase().trim();
+          return (
+            b === norm ||
+            bSlug === norm ||
+            b === targetName ||
+            bSlug === targetSlug ||
+            (b.length > 1 && (b.includes(norm) || norm.includes(b) || b.includes(targetName) || targetName.includes(b))) ||
+            n.includes(norm) ||
+            (norm === "mercedes" && (b.includes("mercedes") || n.includes("g63"))) ||
+            (norm === "lamborghini" && (b.includes("lambo") || n.includes("huracan"))) ||
+            (norm === "porsche" && (b.includes("porsche") || n.includes("911"))) ||
+            (norm === "ferrari" && (b.includes("ferrari") || n.includes("f8"))) ||
+            (norm === "nissan" && (b.includes("nissan") || n.includes("patrol"))) ||
+            (norm === "range-rover" && (b.includes("rover") || n.includes("defender")))
+          );
+        });
+
+        setCars(matchedFromDb);
+      } else {
+        setCars([]);
+      }
+    });
   }, [brandSlug]);
 
   const currentCurrencyConfig = useMemo(
@@ -330,8 +363,8 @@ function BrandDetailPage() {
 
           {/* Quick Brand Switcher Tabs with Logo on Left */}
           <div className="pt-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {allCarBrands.slice(0, 14).map((tab) => {
-              const isActive = tab.id === brandSlug;
+            {brandsTabs.slice(0, 14).map((tab) => {
+              const isActive = tab.id === brandSlug || tab.id === brand.id;
               return (
                 <Link
                   key={tab.id}

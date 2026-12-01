@@ -154,19 +154,13 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright & Admin Portal */}
+          {/* Bottom Bar: Copyright */}
           <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
             <div>
               © 2026 Faster Rent A Car LLC. All Rights Reserved.
             </div>
-            <div className="flex items-center gap-4">
-              <a
-                href="/admin"
-                className="flex items-center gap-1.5 text-white/60 hover:text-[#FFE600] transition-colors py-1 px-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#FFE600]/40"
-              >
-                <Key className="w-3.5 h-3.5 text-[#FFE600]" />
-                Admin Panel Login
-              </a>
+            <div className="text-neutral-500">
+              Luxury Supercar &amp; SUV Rental Dubai
             </div>
           </div>
         </div>

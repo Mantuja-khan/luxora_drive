@@ -67,7 +67,8 @@ export default function App() {
         {/* Flash Deals / Special Offers */}
         <Route path="/flash-deals" element={<FlashDealsPage />} />
 
-        {/* Admin Management Dashboard */}
+        {/* Admin Management Dashboard (Private Direct Access URL) */}
+        <Route path="/luxora-control" element={<AdminDashboardPage />} />
         <Route path="/admin" element={<AdminDashboardPage />} />
 
         {/* Catch-all 404 */}

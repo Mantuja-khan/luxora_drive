@@ -16,7 +16,7 @@ export const loginAdmin = async (req, res) => {
       const token = jwt.sign(
         { email: DEMO_EMAIL, role: "Super Admin" },
         JWT_SECRET,
-        { expiresIn: "7d" }
+        { expiresIn: "30d" }
       );
 
       return res.json({

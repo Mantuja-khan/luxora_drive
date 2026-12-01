@@ -113,9 +113,10 @@ async function callBackend<T>(endpoint: string, options: RequestInit = {}): Prom
     }
 
     if (res.status === 401 && typeof window !== "undefined" && !endpoint.includes("/auth/login")) {
-      // Clear stale/invalid token so admin re-authenticates cleanly
+      // Clear stale/invalid token and notify Admin UI so user gets prompted cleanly
       try {
         localStorage.removeItem("luxora_admin_token");
+        window.dispatchEvent(new Event("luxora:auth-expired"));
       } catch {}
     }
 
@@ -267,6 +268,19 @@ export const deleteCarServerFn = createServerFn({ method: "POST" })
     const success = await deleteCar(data.id);
     return cleanJson({ success });
   });
+
+// Server RPC to verify current Admin JWT token
+export const verifyAdminSessionServerFn = createServerFn({ method: "GET" }).handler(async () => {
+  const token = getAdminToken();
+  if (!token) {
+    return { valid: false };
+  }
+  const res = await callBackend<any>("/api/auth/verify", { method: "GET" });
+  if (res.status === 401) {
+    return { valid: false };
+  }
+  return { valid: true };
+});
 
 // Server RPC to authenticate Admin
 export const loginAdminServerFn = createServerFn({ method: "POST" })

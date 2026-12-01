@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { categoryNameToSlug } from "@/data/cars";
-import { getCategoriesServerFn, getCarsServerFn } from "@/lib/cars-api";
+import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn } from "@/lib/cars-api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -817,39 +817,10 @@ export interface CarBrandItem {
   id: string;
   name: string;
   count: string;
+  logo?: string;
 }
 
-const allCarBrands: CarBrandItem[] = [
-  { id: "nissan", name: "NISSAN", count: "54 CARS" },
-  { id: "chevrolet", name: "CHEVROLET", count: "30 CARS" },
-  { id: "ford", name: "FORD", count: "22 CARS" },
-  { id: "dodge", name: "DODGE", count: "17 CARS" },
-  { id: "mercedes", name: "MERCEDES", count: "60 CARS" },
-  { id: "mini-cooper", name: "MINI COOPER", count: "4 CARS" },
-  { id: "bmw", name: "BMW", count: "25 CARS" },
-  { id: "audi", name: "AUDI", count: "23 CARS" },
-  { id: "infiniti", name: "INFINITI", count: "5 CARS" },
-  { id: "range-rover", name: "RANGE ROVER", count: "34 CARS" },
-  { id: "lamborghini", name: "LAMBORGHINI", count: "28 CARS" },
-  { id: "ferrari", name: "FERRARI", count: "8 CARS" },
-  { id: "rolls-royce", name: "ROLLS ROYCE", count: "15 CARS" },
-  { id: "porsche", name: "PORSCHE", count: "7 CARS" },
-  { id: "bentley", name: "BENTLEY", count: "8 CARS" },
-  { id: "cadillac", name: "CADILLAC", count: "3 CARS" },
-  { id: "mclaren", name: "MCLAREN", count: "3 CARS" },
-  { id: "corvette", name: "CORVETTE", count: "5 CARS" },
-  { id: "chrysler", name: "CHRYSLER", count: "4 CARS" },
-  { id: "jeep", name: "JEEP", count: "6 CARS" },
-  { id: "jaguar", name: "JAGUAR", count: "9 CARS" },
-  { id: "gmc", name: "GMC", count: "9 CARS" },
-  { id: "maserati", name: "MASERATI", count: "3 CARS" },
-  { id: "kia", name: "KIA", count: "1 CARS" },
-  { id: "toyota", name: "TOYOTA", count: "1 CARS" },
-  { id: "tesla", name: "TESLA", count: "2 CARS" },
-  { id: "lincoln", name: "LINCOLN", count: "1 CARS" },
-  { id: "citroen", name: "CITROEN", count: "4 CARS" },
-  { id: "brabus", name: "BRABUS", count: "11 CARS" },
-];
+const allCarBrands: CarBrandItem[] = defaultBrands;
 
 function CarShowcasePage() {
   const navigate = useNavigate();
@@ -934,8 +905,28 @@ function CarShowcasePage() {
     return [];
   });
 
+  const [dynamicBrands, setDynamicBrands] = useState<CarBrandItem[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("luxora_admin_brands");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((b: any) => ({
+              id: b.slug || b.id,
+              name: (b.name || "").toUpperCase(),
+              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+              logo: b.logo || b.image
+            }));
+          }
+        }
+      } catch {}
+    }
+    return defaultBrands;
+  });
+
   useEffect(() => {
-    // Fetch live categories from MongoDB
+    // Fetch live categories from Backend API
     getCategoriesServerFn()
       .then((serverCats) => {
         if (serverCats && serverCats.length > 0) {
@@ -952,14 +943,33 @@ function CarShowcasePage() {
       })
       .catch(() => {});
 
-    // Fetch live cars from MongoDB
+    // Fetch live brands from Backend API
+    getBrandsServerFn()
+      .then((serverBrands) => {
+        if (serverBrands && serverBrands.length > 0) {
+          try { localStorage.setItem("luxora_admin_brands", JSON.stringify(serverBrands)); } catch {}
+          setDynamicBrands(
+            serverBrands.map((b: any) => ({
+              id: b.slug || b.id,
+              name: (b.name || "").toUpperCase(),
+              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+              logo: b.logo || b.image
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    // Fetch live cars from Backend API
     getCarsServerFn()
       .then((serverCars) => {
         if (serverCars && serverCars.length > 0) {
           try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
-          const converted: PorscheProductCard[] = serverCars
-            .filter((c) => c.featuredOnHome !== false)
-            .map((c) => ({
+          const converted: PorscheProductCard[] = serverCars.map((c) => {
+            const origMonthly = c.originalMonthlyRate || (c.monthlyRate ? Math.round(c.monthlyRate * 1.3) : c.dailyRate * 30);
+            const mRate = c.monthlyRate || c.dailyRate * 22;
+            const mPct = origMonthly > mRate ? Math.round(((origMonthly - mRate) / origMonthly) * 100) : 25;
+            return {
               id: c.id,
               topBadge: c.brand?.toUpperCase(),
               category: c.category,
@@ -971,10 +981,9 @@ function CarShowcasePage() {
                 c.originalDailyRate && c.originalDailyRate > c.dailyRate
                   ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
                   : "",
-              monthlyRate: c.monthlyRate || c.dailyRate * 22,
-              originalMonthlyRate:
-                c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
-              monthlyDiscount: "SAVE 25%",
+              monthlyRate: mRate,
+              originalMonthlyRate: origMonthly,
+              monthlyDiscount: `SAVE ${mPct}%`,
               isFlashSale: Boolean(c.flashSale?.active),
               flashSaleBadge:
                 c.flashSale?.badgeText ||
@@ -990,9 +999,10 @@ function CarShowcasePage() {
               },
               features: c.features || [],
               description: c.description || "",
-            }));
+            };
+          });
 
-          // Exclusively show cars from MongoDB / Admin Panel
+          // Exclusively show cars from Admin Panel / Backend API
           setDynamicCars(converted);
         } else {
           setDynamicCars([]);
@@ -1001,9 +1011,9 @@ function CarShowcasePage() {
       .catch(() => {});
   }, []);
 
-  // Filter dynamic cars on flash sale for the homepage flash deals section
+  // Filter dynamic cars on flash sale for the homepage flash deals section (only when Flash Deal is toggled active)
   const homeFlashCars = useMemo(() => {
-    return dynamicCars.filter((c) => c.isFlashSale || c.originalDailyRate > c.dailyRate * 1.05);
+    return dynamicCars.filter((c) => c.isFlashSale);
   }, [dynamicCars]);
 
   // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
@@ -1507,7 +1517,7 @@ function CarShowcasePage() {
                 </button>
                 {mobileOpenSection === "brands" && (
                   <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 animate-in fade-in duration-150">
-                    {allCarBrands.map((brand) => (
+                    {dynamicBrands.map((brand) => (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
@@ -1793,7 +1803,7 @@ function CarShowcasePage() {
                   onMouseLeave={() => setIsBrandsDropdownOpen(false)}
                 >
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
-                    {allCarBrands.map((brand) => (
+                    {dynamicBrands.map((brand) => (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
@@ -3255,19 +3265,13 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright & Admin Portal */}
+          {/* Bottom Bar: Copyright */}
           <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
             <div>
               © 2026 Faster Rent A Car LLC. All Rights Reserved.
             </div>
-            <div className="flex items-center gap-4">
-              <a
-                href="/admin"
-                className="flex items-center gap-1.5 text-white/60 hover:text-[#FFE600] transition-colors py-1 px-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#FFE600]/40"
-              >
-                <Key className="w-3.5 h-3.5 text-[#FFE600]" />
-                Admin Panel Login
-              </a>
+            <div className="text-neutral-500">
+              Luxury Supercar &amp; SUV Rental Dubai
             </div>
           </div>
         </div>
