@@ -1,11 +1,12 @@
 import jwt from "jsonwebtoken";
-
-const DEMO_EMAIL = process.env.ADMIN_EMAIL || "admin@luxoradrive.com";
-const DEMO_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
-const JWT_SECRET = process.env.JWT_SECRET || "luxora_super_secret_jwt_token_2026";
+import { getJwtSecret } from "../config/env.js";
 
 export const loginAdmin = async (req, res) => {
   try {
+    const DEMO_EMAIL = process.env.ADMIN_EMAIL || "admin@luxoradrive.com";
+    const DEMO_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+    const JWT_SECRET = getJwtSecret();
+
     const { email, password } = req.body;
 
     if (!email || !password) {
