@@ -413,12 +413,12 @@ export function SiteNavbar({
               </a>
 
               <a
-                href="tel:0000000000"
+                href="tel:9953255154"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-                <span>CONTACT US: 0000000000</span>
+                <span>CONTACT US: 9953255154</span>
               </a>
             </nav>
           </div>
@@ -652,7 +652,7 @@ export function SiteNavbar({
             BLOGS
           </a>
           <a
-            href="tel:0000000000"
+            href="tel:9953255154"
             className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
           >
             CONTACT US
@@ -711,11 +711,11 @@ export function SiteNavbar({
 
           {/* Phone Number CTA (Desktop) */}
           <a
-            href="tel:0000000000"
+            href="tel:9953255154"
             className="hidden sm:inline-flex items-center gap-1.5 text-xs font-normal tracking-wider text-white bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 shadow-xs transition-colors cursor-pointer"
           >
             <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-            <span>0000000000</span>
+            <span>9953255154</span>
           </a>
 
           {/* Mobile Hamburger Toggle */}

@@ -55,7 +55,7 @@ export function SiteFooter() {
                   { name: "Terms and Conditions", href: "/#faq" },
                   { name: "Privacy Policy", href: "/#faq" },
                   { name: "FAQ'S", href: "/#faq" },
-                  { name: "Contact Us", href: "tel:0000000000" },
+                  { name: "Contact Us", href: "tel:9953255154" },
                   { name: "Sitemap", href: "/" },
                 ].map((item) => (
                   <li key={item.name}>
@@ -134,14 +134,14 @@ export function SiteFooter() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="tel:0000000000" className="hover:text-[#FFE600] font-normal text-white">
-                    0000000000
+                  <a href="tel:9953255154" className="hover:text-[#FFE600] font-normal text-white">
+                    9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <MessageCircle className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="https://wa.me/0000000000" className="hover:text-[#FFE600] font-normal text-white">
-                    0000000000
+                  <a href="https://wa.me/9953255154" className="hover:text-[#FFE600] font-normal text-white">
+                    9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -174,7 +174,7 @@ export function SiteFooter() {
 
       {/* Floating WhatsApp Action Button in Bottom-Right Corner (Actual WhatsApp icon + Blinking Pulse) */}
       <a
-        href="https://wa.me/0000000000"
+        href="https://wa.me/9953255154"
         target="_blank"
         rel="noreferrer"
         aria-label="WhatsApp VIP Concierge"

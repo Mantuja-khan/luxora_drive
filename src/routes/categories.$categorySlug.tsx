@@ -159,82 +159,81 @@ function CategoryDetailPage() {
     setCategory(initialCat);
     setCars(getCarsForCategory(categorySlug));
 
-    // Live sync categories from server
-    getCategoriesServerFn()
-      .then((serverCats) => {
-        if (serverCats && serverCats.length > 0) {
-          const mapped: CategoryInfo[] = serverCats.map((c: any) => ({
-            slug: c.slug || categoryNameToSlug(c.name),
-            name: c.name,
-            headline: c.headline || `${c.name} in Dubai`,
-            description: c.description || `Browse our exclusive collection of ${c.name.toLowerCase()} in Dubai.`,
-            heroTag: c.heroTag || "EXCLUSIVE LUXURY FLEET",
-            topCtaImage: c.topCtaImage || c.image || supercarsImg,
-            image: c.image || c.topCtaImage || supercarsImg,
-            carsCount: c.carsCount
-          }));
-          setCategoriesList(mapped);
-          try { localStorage.setItem("luxora_admin_categories", JSON.stringify(serverCats)); } catch {}
+    // Live sync both categories and cars together so newly created/updated categories match accurately
+    Promise.all([
+      getCategoriesServerFn().catch(() => []),
+      getCarsServerFn().catch(() => [])
+    ]).then(([serverCats, serverCars]) => {
+      let resolvedCat = initialCat;
 
-          const norm = (categorySlug || "").toLowerCase().trim();
-          const found = mapped.find((c) => {
-            const s = (c.slug || "").toLowerCase().trim();
-            const nSlug = categoryNameToSlug(c.name || "");
-            const n = (c.name || "").toLowerCase().trim();
+      if (serverCats && serverCats.length > 0) {
+        const mapped: CategoryInfo[] = serverCats.map((c: any) => ({
+          slug: c.slug || categoryNameToSlug(c.name),
+          name: c.name,
+          headline: c.headline || `${c.name} in Dubai`,
+          description: c.description || `Browse our exclusive collection of ${c.name.toLowerCase()} in Dubai.`,
+          heroTag: c.heroTag || "EXCLUSIVE LUXURY FLEET",
+          topCtaImage: c.topCtaImage || c.image || supercarsImg,
+          image: c.image || c.topCtaImage || supercarsImg,
+          carsCount: c.carsCount
+        }));
+        setCategoriesList(mapped);
+        try { localStorage.setItem("luxora_admin_categories", JSON.stringify(serverCats)); } catch {}
+
+        const norm = (categorySlug || "").toLowerCase().trim();
+        const found = mapped.find((c) => {
+          const s = (c.slug || "").toLowerCase().trim();
+          const nSlug = categoryNameToSlug(c.name || "");
+          const n = (c.name || "").toLowerCase().trim();
+          return (
+            s === norm ||
+            nSlug === norm ||
+            s === `rent-${norm}` ||
+            norm === s.replace(/^rent-/, "") ||
+            n === norm.replace(/-/g, " ") ||
+            norm.replace(/-/g, " ") === n ||
+            s.includes(norm) ||
+            norm.includes(s)
+          );
+        });
+        if (found) {
+          resolvedCat = found;
+          setCategory(found);
+        }
+      }
+
+      if (serverCars && serverCars.length > 0) {
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
+        const norm = (categorySlug || "").toLowerCase().trim();
+        const activeName = (resolvedCat?.name || norm).toLowerCase().trim();
+        const activeSlug = (resolvedCat?.slug || norm).toLowerCase().trim();
+
+        const matched = serverCars
+          .filter((c) => {
+            const cat = (c.category || "").toLowerCase().trim();
+            const catSlug = categoryNameToSlug(cat);
             return (
-              s === norm ||
-              nSlug === norm ||
-              s === `rent-${norm}` ||
-              norm === s.replace(/^rent-/, "") ||
-              n === norm.replace(/-/g, " ") ||
-              norm.replace(/-/g, " ") === n ||
-              s.includes(norm) ||
-              norm.includes(s)
+              cat === norm ||
+              catSlug === norm ||
+              cat === activeName ||
+              catSlug === activeSlug ||
+              norm === catSlug.replace(/^rent-/, "") ||
+              catSlug === `rent-${norm}` ||
+              norm.includes(catSlug) ||
+              catSlug.includes(norm) ||
+              cat.includes(norm.replace(/-/g, " ")) ||
+              norm.replace(/-/g, " ").includes(cat) ||
+              cat.includes(activeName) ||
+              activeName.includes(cat)
             );
-          });
-          if (found) {
-            setCategory(found);
-          }
-        }
-      })
-      .catch(() => {});
+          })
+          .map(docToProductCar);
 
-    // Live sync cars from server
-    getCarsServerFn()
-      .then((serverCars) => {
-        if (serverCars && serverCars.length > 0) {
-          try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(serverCars)); } catch {}
-          const norm = (categorySlug || "").toLowerCase().trim();
-          const activeName = (initialCat?.name || norm).toLowerCase().trim();
-          const activeSlug = (initialCat?.slug || norm).toLowerCase().trim();
-
-          const matched = serverCars
-            .filter((c) => {
-              const cat = (c.category || "").toLowerCase().trim();
-              const catSlug = categoryNameToSlug(cat);
-              return (
-                cat === norm ||
-                catSlug === norm ||
-                cat === activeName ||
-                catSlug === activeSlug ||
-                norm === catSlug.replace(/^rent-/, "") ||
-                catSlug === `rent-${norm}` ||
-                norm.includes(catSlug) ||
-                catSlug.includes(norm) ||
-                cat.includes(norm.replace(/-/g, " ")) ||
-                norm.replace(/-/g, " ").includes(cat) ||
-                cat.includes(activeName) ||
-                activeName.includes(cat)
-              );
-            })
-            .map(docToProductCar);
-
-          setCars(matched);
-        } else {
-          setCars([]);
-        }
-      })
-      .catch(() => {});
+        setCars(matched);
+      } else {
+        setCars([]);
+      }
+    });
   }, [categorySlug]);
 
   // Display top CTA image provided by admin panel if available, otherwise fallback to supercarsImg
@@ -408,7 +407,7 @@ function CategoryDetailPage() {
 
                     {/* Call Now Button at top-right corner */}
                     <a
-                      href="tel:0000000000"
+                      href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-[#ffd900] text-black flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -644,7 +643,7 @@ function CategoryDetailPage() {
 
               {/* Direct Booking Phone CTA */}
               <a
-                href="tel:0000000000"
+                href="tel:9953255154"
                 className="w-full flex items-center justify-between p-3.5 bg-[#0a0c14] hover:bg-[#07080b] border border-neutral-800 transition-colors group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -654,7 +653,7 @@ function CategoryDetailPage() {
                   <div>
                     <span className="text-[10px] font-bold text-neutral-400 uppercase block">Call VIP Desk 24/7</span>
                     <span className="text-base sm:text-lg font-black text-white tracking-wide font-mono">
-                      0000000000
+                      9953255154
                     </span>
                   </div>
                 </div>

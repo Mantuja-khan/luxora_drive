@@ -391,7 +391,7 @@ function BrandDetailPage() {
             </a>
 
             <a
-              href="tel:+971500000000"
+              href="tel:9953255154"
               className="px-5 py-2.5 bg-[#B30006] hover:bg-[#8f0005] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md rounded-none"
             >
               <Phone className="w-4 h-4" />
@@ -544,7 +544,7 @@ function BrandDetailPage() {
 
                     {/* Call Now Button at top-right corner */}
                     <a
-                      href="tel:0000000000"
+                      href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-[#ffd900] text-black flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -754,7 +754,7 @@ function BrandDetailPage() {
 
               {/* Direct Booking Phone CTA */}
               <a
-                href="tel:0000000000"
+                href="tel:9953255154"
                 className="w-full flex items-center justify-between p-3.5 bg-[#0a0c14] hover:bg-[#07080b] border border-neutral-800 transition-colors group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -764,7 +764,7 @@ function BrandDetailPage() {
                   <div>
                     <span className="text-[10px] font-bold text-neutral-400 uppercase block">Call VIP Desk 24/7</span>
                     <span className="text-base sm:text-lg font-black text-white tracking-wide font-mono">
-                      0000000000
+                      9953255154
                     </span>
                   </div>
                 </div>

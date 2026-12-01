@@ -765,7 +765,7 @@ function CarDetailPage() {
 
               {/* Call Us Button (Red) */}
               <a
-                href="tel:+971500000000"
+                href="tel:9953255154"
                 className="bg-[#B30006] hover:bg-[#8f0005] text-white py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
                 <Phone className="w-4 h-4 shrink-0" />
@@ -974,7 +974,7 @@ function CarDetailPage() {
 
                     {/* Call Now Button at top-right corner */}
                     <a
-                      href="tel:+971500000000"
+                      href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="absolute right-3 top-3 w-8 h-8 rounded-none bg-[#B30006] hover:bg-[#8f0005] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"

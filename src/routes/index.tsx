@@ -1337,17 +1337,12 @@ function CarShowcasePage() {
               onClick={triggerPaperTear}
               className="fixed inset-0 z-[99998] bg-[#060709] flex flex-col items-center justify-center cursor-pointer select-none overflow-hidden"
             >
-              {/* Luxury Ambient Radial Glow & Horizon Line */}
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_52%,rgba(212,175,55,0.13)_0%,rgba(6,7,9,0.95)_65%,#060709_100%)] pointer-events-none" />
-              <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent translate-y-16 md:translate-y-24 pointer-events-none" />
+              {/* Solid Pure Black Background & Subtle Horizon Line (No surrounding lighting behind logo) */}
+              <div className="absolute inset-0 bg-[#060709] pointer-events-none" />
+              <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent translate-y-16 md:translate-y-24 pointer-events-none" />
 
               {/* Main Animated Stage Container */}
               <div className="relative w-full max-w-4xl px-4 flex flex-col items-center justify-center min-h-[380px] md:min-h-[460px]">
-                {/* Luminous Burst Flash during drawing */}
-                {introStage !== "driving" && (
-                  <div className="absolute w-64 h-64 md:w-96 md:h-96 rounded-full bg-gradient-to-r from-amber-400/30 via-white/50 to-amber-300/30 blur-3xl animate-intro-flash pointer-events-none z-10" />
-                )}
-
                 {/* Container for Car and Overlay Logo */}
                 <div className="relative w-full flex items-center justify-center">
                   {/* 1. Supercar Driving In from Right and then Car Fading Behind Logo */}
@@ -1376,14 +1371,14 @@ function CarShowcasePage() {
                     )}
                   </div>
 
-                  {/* 2. Logo Drawing directly on top of the car */}
+                  {/* 2. Logo Drawing directly on top of the car (Clean White Logo, NO surrounding lighting) */}
                   {introStage !== "driving" && (
                     <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
                       <div className="animate-intro-logo-draw flex items-center justify-center">
                         <img
                           src={luxoraLogoWhite}
                           alt="Luxora Logo"
-                          className="h-20 sm:h-28 md:h-36 w-auto object-contain brightness-110 drop-shadow-[0_0_35px_rgba(255,230,0,0.6)] drop-shadow-[0_0_15px_rgba(255,255,255,0.9)]"
+                          className="h-20 sm:h-28 md:h-36 w-auto object-contain"
                         />
                       </div>
                     </div>
@@ -1704,12 +1699,12 @@ function CarShowcasePage() {
               </a>
 
               <a
-                href="tel:0000000000"
+                href="tel:9953255154"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-                <span>CONTACT US: 0000000000</span>
+                <span>CONTACT US: 9953255154</span>
               </a>
             </nav>
           </div>
@@ -1972,7 +1967,7 @@ function CarShowcasePage() {
               BLOGS
             </a>
             <a
-              href="tel:0000000000"
+              href="tel:9953255154"
               className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
             >
               CONTACT US
@@ -2032,11 +2027,11 @@ function CarShowcasePage() {
 
             {/* Phone Number CTA (Desktop) */}
             <a
-              href="tel:0000000000"
+              href="tel:9953255154"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-normal tracking-wider text-white bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 shadow-xs transition-colors cursor-pointer"
             >
               <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-              <span>0000000000</span>
+              <span>9953255154</span>
             </a>
 
             {/* Mobile Hamburger Toggle */}
@@ -2263,7 +2258,7 @@ function CarShowcasePage() {
 
                     {/* Call Now Button with Phone Icon */}
                     <a
-                      href="tel:0000000000"
+                      href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="absolute top-2.5 right-3 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -2467,7 +2462,7 @@ function CarShowcasePage() {
 
                   {/* Call Now Button with only Phone Icon at top-right corner (with gentle blink) */}
                   <a
-                    href="tel:0000000000"
+                    href="tel:9953255154"
                     onClick={(e) => e.stopPropagation()}
                     className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-[#8f0005] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call Now"
@@ -2696,10 +2691,10 @@ function CarShowcasePage() {
                           Contact
                         </span>
                         <a
-                          href="tel:0000000000"
+                          href="tel:9953255154"
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
-                          0000000000
+                          9953255154
                         </a>
                         <span className="text-[9px] text-red-200 block">www.luxoradrive.com</span>
                       </div>
@@ -2776,10 +2771,10 @@ function CarShowcasePage() {
                           Hotline
                         </span>
                         <a
-                          href="tel:0000000000"
+                          href="tel:9953255154"
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
-                          0000000000
+                          9953255154
                         </a>
                         <span className="text-[9px] text-orange-200 block">
                           www.luxoradrive.com
@@ -2791,7 +2786,7 @@ function CarShowcasePage() {
                         onClick={() => setBookingCar(fleet[0])}
                         className="bg-neutral-950 hover:bg-neutral-800 text-white font-black text-[10px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-none border-0 border-none shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 w-full sm:w-auto"
                       >
-                        CLAIM 20% OFF
+                        RENT NOW
                       </Button>
                     </div>
                   </div>
@@ -3240,14 +3235,14 @@ function CarShowcasePage() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="tel:0000000000" className="hover:text-[#FFE600] font-normal text-white">
-                    0000000000
+                  <a href="tel:9953255154" className="hover:text-[#FFE600] font-normal text-white">
+                    9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <MessageCircle className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="https://wa.me/0000000000" className="hover:text-[#FFE600] font-normal text-white">
-                    0000000000
+                  <a href="https://wa.me/9953255154" className="hover:text-[#FFE600] font-normal text-white">
+                    9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -3279,7 +3274,7 @@ function CarShowcasePage() {
 
         {/* Floating WhatsApp Action Button in Bottom-Right Corner (Actual WhatsApp icon + Blinking Pulse) */}
         <a
-          href="https://wa.me/0000000000"
+          href="https://wa.me/9953255154"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"

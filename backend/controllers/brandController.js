@@ -56,16 +56,24 @@ export const createBrand = async (req, res) => {
 // PUT /api/brands/:id
 export const updateBrand = async (req, res) => {
   try {
-    const brand = await Brand.findOneAndUpdate(
+    let brand = await Brand.findOneAndUpdate(
       { $or: [{ id: req.params.id }, { slug: req.params.id }] },
       { $set: req.body },
       { new: true }
     );
     if (!brand) {
-      return res.status(404).json({ success: false, message: "Brand not found" });
+      // Upsert brand if it was an initial brand not yet persisted in MongoDB
+      const slug = req.body.slug || req.params.id;
+      brand = new Brand({
+        ...req.body,
+        id: req.params.id,
+        slug
+      });
+      await brand.save();
     }
     return res.json({ success: true, data: brand });
   } catch (error) {
+    console.error("[Update Brand Error]:", error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };

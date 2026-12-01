@@ -57,16 +57,25 @@ export const createCategory = async (req, res) => {
 // PUT /api/categories/:id
 export const updateCategory = async (req, res) => {
   try {
-    const category = await Category.findOneAndUpdate(
+    let category = await Category.findOneAndUpdate(
       { $or: [{ id: req.params.id }, { slug: req.params.id }] },
       { $set: req.body },
       { new: true }
     );
     if (!category) {
-      return res.status(404).json({ success: false, message: "Category not found" });
+      // Upsert category if it was an initial category not yet persisted in MongoDB
+      const slug = req.body.slug || req.params.id;
+      category = new Category({
+        ...req.body,
+        id: req.params.id,
+        slug,
+        featuredOnHome: req.body.featuredOnHome ?? true
+      });
+      await category.save();
     }
     return res.json({ success: true, data: category });
   } catch (error) {
+    console.error("[Update Category Error]:", error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };

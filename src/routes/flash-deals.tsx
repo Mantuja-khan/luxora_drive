@@ -253,7 +253,7 @@ function FlashDealsPage() {
       {/* =========================================================================
           FLASH DEAL CARDS GRID (ALL FLASH SALE CARS)
           ========================================================================= */}
-      <section className="w-full py-12 sm:py-16 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto">
+      <section className="w-full py-12 sm:py-16 px-4 sm:px-8 lg:px-12 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-8">
           <div>
             <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2.5">
@@ -297,24 +297,24 @@ function FlashDealsPage() {
                 {/* Full-card light shine sweeping from left to right */}
                 <div className="flash-card-full-shine" aria-hidden="true" />
 
-                {/* Top Flash Sale Ribbon Badge */}
-                <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-md shadow-red-950/60">
-                  <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce" />
-                  <span>{badgeText}</span>
-                </div>
-
-                {/* Live Countdown Bar */}
-                <div className="w-full bg-[#0e1015] px-3.5 py-1.5 pt-8 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
-                  <span className="flex items-center gap-1 text-[10px] text-neutral-400">
-                    <Clock className="w-3 h-3 text-[#FFE600]" /> EXPIRES IN
+                {/* Live Countdown Bar (Compact - matching Homepage Flash Sale card height) */}
+                <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
+                  <span className="flex items-center gap-1 text-[10px] text-[#FFE600] font-black">
+                    <Zap className="w-3 h-3 fill-[#FFE600] text-[#FFE600]" /> FLASH SALE
                   </span>
                   <span className="font-mono tracking-widest text-[11px] font-bold text-white">
                     {formatFlashTimer(countdownSeconds[car.id] ?? 7200)}
                   </span>
                 </div>
 
-                {/* Car Preview Box with 3-Image Slider */}
-                <div className="relative w-full h-48 sm:h-52 bg-gradient-to-b from-[#3a101d] to-[#180f1a] p-3 flex items-center justify-center overflow-hidden select-none rounded-none">
+                {/* Car Preview Box (Full bleed cover image matching homepage card height) */}
+                <div className="relative w-full h-44 sm:h-48 bg-[#0b0c10] overflow-hidden select-none rounded-none">
+                  {/* Top Left Flash Deal Discount Badge */}
+                  <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
+                    <Zap className="w-3 h-3 fill-white text-white" />
+                    <span>{badgeText}</span>
+                  </div>
+
                   {/* Left & Right Chevrons */}
                   {images.length > 1 && (
                     <>
@@ -322,7 +322,7 @@ function FlashDealsPage() {
                         type="button"
                         onClick={(e) => handleCardPrevImage(car.id, images.length, e)}
                         aria-label="Previous view"
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-300 hover:text-white font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                       >
                         &lt;
                       </button>
@@ -330,40 +330,33 @@ function FlashDealsPage() {
                         type="button"
                         onClick={(e) => handleCardNextImage(car.id, images.length, e)}
                         aria-label="Next view"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-300 hover:text-white font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                       >
                         &gt;
                       </button>
                     </>
                   )}
 
-                  {/* Brand Logo in bottom-left */}
-                  <div className="absolute left-3 bottom-2.5 z-10 pointer-events-none opacity-70">
-                    <div className="w-6 h-6 rounded-full border border-neutral-700 flex items-center justify-center text-[11px] font-bold text-neutral-400">
-                      {car.name.includes("Mercedes") ? "⨂" : "⚡"}
-                    </div>
-                  </div>
-
                   {/* Carousel Pagination Dots */}
-                  <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-10 pointer-events-none">
+                  <div className="absolute bottom-2.5 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
                     {images.slice(0, 3).map((_, dotIdx) => {
                       const isCurrent = currentImgIdx === dotIdx;
                       return isCurrent ? (
-                        <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600]" />
+                        <span key={dotIdx} className="w-5 h-1.5 rounded-none bg-[#FFE600] shadow" />
                       ) : (
-                        <span key={dotIdx} className="w-2 h-2 rounded-full bg-neutral-700" />
+                        <span key={dotIdx} className="w-1.5 h-1.5 rounded-full bg-white/60" />
                       );
                     })}
                   </div>
 
                   {/* Phone Call Icon Button */}
                   <a
-                    href="tel:0000000000"
+                    href="tel:9953255154"
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                    className="absolute right-3 top-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call VIP Desk"
                   >
-                    <Phone className="w-4 h-4 fill-black text-black" />
+                    <Phone className="w-3.5 h-3.5 fill-black text-black" />
                   </a>
 
                   {/* Circular Play Action Button */}
@@ -372,39 +365,39 @@ function FlashDealsPage() {
                       e.stopPropagation();
                       navigate({ to: "/cars/$carId", params: { carId: car.id } });
                     }}
-                    className="absolute right-3 bottom-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
+                    className="absolute right-3 bottom-2 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-yellow-400 text-black flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
                     title="View Car Details"
                   >
                     <Play className="w-3.5 h-3.5 fill-black text-black ml-0.5" />
                   </div>
 
-                  {/* Car Image with hover zoom */}
+                  {/* Car Image covering the entire area */}
                   <img
                     src={images[currentImgIdx] || images[0]}
                     alt={car.name}
                     loading="lazy"
                     draggable={false}
-                    className="max-h-36 sm:max-h-40 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
                   />
                 </div>
 
                 {/* Card Body */}
-                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between rounded-none text-white">
                   <div>
-                    <span className="text-xs text-neutral-400 font-medium block">
+                    <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
                       {car.category}
                     </span>
-                    <h3 className="text-base sm:text-lg font-black font-cinzel text-white leading-tight mt-1 line-clamp-1">
+                    <h3 className="text-base font-black text-white leading-snug mt-0.5 line-clamp-1">
                       {car.name}
                     </h3>
                   </div>
 
                   {/* Pricing Details */}
-                  <div className="space-y-1.5 pt-1">
+                  <div className="space-y-1 pt-1">
                     {/* Daily Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-base sm:text-lg font-black text-white leading-none">
+                        <span className="text-lg font-black text-white leading-none">
                           {formatPrice(car.dailyRate)}
                         </span>
                         <span className="text-xs text-neutral-400 font-normal">/ Day</span>
@@ -422,7 +415,7 @@ function FlashDealsPage() {
                     {/* Monthly Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-base sm:text-lg font-black text-white leading-none">
+                        <span className="text-sm font-black text-white leading-none">
                           {formatPrice(car.monthlyRate)}
                         </span>
                         <span className="text-xs text-neutral-400 font-normal">/ Monthly</span>
@@ -439,12 +432,12 @@ function FlashDealsPage() {
                   </div>
 
                   {/* Perks */}
-                  <div className="flex items-center gap-4 text-xs font-bold text-neutral-300 pt-1">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Free Delivery
+                  <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-1">
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Free Delivery
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Insurance Included
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Insurance Included
                     </span>
                   </div>
 

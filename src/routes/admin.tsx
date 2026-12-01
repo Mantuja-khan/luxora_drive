@@ -319,10 +319,19 @@ function AdminDashboardPage() {
   const [isSavingBrand, setIsSavingBrand] = useState<boolean>(false);
   const [brandSaveMessage, setBrandSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Check auth on mount
+  // Check auth on mount (ensure real JWT in production; clear legacy fake tokens)
   useEffect(() => {
     const token = localStorage.getItem("luxora_admin_token");
     if (token) {
+      const isLegacyFake =
+        token.startsWith("demo-token-") ||
+        token.startsWith("luxora-jwt-token-") ||
+        (window.location.hostname !== "localhost" && token.split(".").length !== 3);
+      if (isLegacyFake) {
+        localStorage.removeItem("luxora_admin_token");
+        setIsAuthenticated(false);
+        return;
+      }
       setIsAuthenticated(true);
       fetchAllData();
     }
@@ -351,15 +360,8 @@ function AdminDashboardPage() {
       } else {
         setLoginError(res.message || "Invalid credentials.");
       }
-    } catch {
-      // In-browser fallback for demo credentials
-      if (authEmail === "admin@luxoradrive.com" && authPassword === "admin123") {
-        localStorage.setItem("luxora_admin_token", "demo-token-" + Date.now());
-        setIsAuthenticated(true);
-        fetchAllData();
-      } else {
-        setLoginError("Invalid credentials. Please use admin@luxoradrive.com / admin123");
-      }
+    } catch (err: any) {
+      setLoginError(err?.message || "Unable to login. Please verify backend API connection.");
     } finally {
       setIsLoggingIn(false);
     }
@@ -693,9 +695,13 @@ function AdminDashboardPage() {
     if (!window.confirm(`Are you sure you want to remove ${name} from MongoDB fleet?`)) return;
     try {
       await deleteCarServerFn({ data: { id } });
-      setCars((prev) => prev.filter((c) => c.id !== id));
-    } catch {
-      setCars((prev) => prev.filter((c) => c.id !== id));
+      setCars((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } catch (err: any) {
+      alert(`Failed to delete car: ${err?.message || "Please login again"}`);
     }
   };
 
@@ -705,13 +711,13 @@ function AdminDashboardPage() {
       await toggleFeaturedHomeServerFn({
         data: { id: car.id, featuredOnHome: newStatus }
       });
-      setCars((prev) =>
-        prev.map((c) => (c.id === car.id ? { ...c, featuredOnHome: newStatus } : c))
-      );
-    } catch {
-      setCars((prev) =>
-        prev.map((c) => (c.id === car.id ? { ...c, featuredOnHome: newStatus } : c))
-      );
+      setCars((prev) => {
+        const next = prev.map((c) => (c.id === car.id ? { ...c, featuredOnHome: newStatus } : c));
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } catch (err: any) {
+      alert(`Failed to update featured status: ${err?.message || "Please login again"}`);
     }
   };
 
@@ -733,8 +739,8 @@ function AdminDashboardPage() {
           badgeText: badgeText
         }
       });
-      setCars((prev) =>
-        prev.map((c) =>
+      setCars((prev) => {
+        const next = prev.map((c) =>
           c.id === car.id
             ? {
                 ...c,
@@ -747,25 +753,12 @@ function AdminDashboardPage() {
                 }
               }
             : c
-        )
-      );
-    } catch {
-      setCars((prev) =>
-        prev.map((c) =>
-          c.id === car.id
-            ? {
-                ...c,
-                flashSale: {
-                  ...c.flashSale,
-                  active: updatedStatus,
-                  discountPercent: discount,
-                  dealPrice: dealPrice,
-                  badgeText: badgeText
-                }
-              }
-            : c
-        )
-      );
+        );
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } catch (err: any) {
+      alert(`Failed to toggle flash sale: ${err?.message || "Please login again"}`);
     }
   };
 

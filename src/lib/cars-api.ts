@@ -53,95 +53,175 @@ const BACKEND_URL =
     ? "http://localhost:4002"
     : "https://api.luxoradrive.com");
 
-/**
- * Resilient fetch helper to query Backend Express API (if active)
- */
-async function fetchFromBackend<T>(endpoint: string, options: RequestInit = {}): Promise<T | null> {
-  if (!BACKEND_URL) return null;
+function getAdminToken(): string | null {
+  if (typeof window === "undefined") return null;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(`${BACKEND_URL}${endpoint}`, {
-      ...options,
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...((options.headers as any) || {})
-      }
-    });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json?.data ?? json;
+    return localStorage.getItem("luxora_admin_token");
   } catch {
     return null;
   }
+}
+
+interface BackendResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  raw?: any;
+  message?: string;
+}
+
+/**
+ * Resilient fetch helper to query Backend Express API with Auth Token & no-cache
+ */
+async function callBackend<T>(endpoint: string, options: RequestInit = {}): Promise<BackendResult<T>> {
+  if (!BACKEND_URL) {
+    return { ok: false, status: 0, data: null, message: "No backend URL configured" };
+  }
+
+  const token = getAdminToken();
+  const method = (options.method || "GET").toUpperCase();
+  const timeoutMs = method === "GET" ? 15000 : 30000;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...((options.headers as Record<string, string>) || {})
+    };
+
+    if (token && !headers.Authorization) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${BACKEND_URL}${endpoint}`, {
+      ...options,
+      cache: "no-store",
+      signal: controller.signal,
+      headers
+    });
+
+    clearTimeout(timer);
+
+    let json: any = null;
+    try {
+      json = await res.json();
+    } catch {
+      json = null;
+    }
+
+    if (res.status === 401 && typeof window !== "undefined" && !endpoint.includes("/auth/login")) {
+      // Clear stale/invalid token so admin re-authenticates cleanly
+      try {
+        localStorage.removeItem("luxora_admin_token");
+      } catch {}
+    }
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        raw: json,
+        message: json?.message || `HTTP ${res.status}`
+      };
+    }
+
+    return {
+      ok: true,
+      status: res.status,
+      data: (json?.data ?? json) as T,
+      raw: json
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      message: err?.message || "Network unreachable"
+    };
+  }
+}
+
+function isLocalhostEnv(): boolean {
+  return typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 }
 
 // ==========================================
 // CAR SERVER FUNCTIONS
 // ==========================================
 
-// Server RPC to fetch all cars (Backend REST API -> MongoDB Atlas fallback)
 export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const backendCars = await fetchFromBackend<CarDocument[]>("/api/cars");
-  if (Array.isArray(backendCars) && backendCars.length > 0) {
-    return cleanJson(backendCars);
+  const res = await callBackend<CarDocument[]>("/api/cars");
+  if (res.ok && Array.isArray(res.data)) {
+    return cleanJson(res.data);
   }
   const cars = await getAllCars();
   return cleanJson(cars);
 });
 
-// Server RPC to fetch cars specifically featured on the storefront home page
 export const getHomeFeaturedCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const backendCars = await fetchFromBackend<CarDocument[]>("/api/cars?homeOnly=true");
-  if (Array.isArray(backendCars) && backendCars.length > 0) {
-    return cleanJson(backendCars);
+  const res = await callBackend<CarDocument[]>("/api/cars?homeOnly=true");
+  if (res.ok && Array.isArray(res.data)) {
+    return cleanJson(res.data);
   }
   const cars = await getAllCars();
   return cleanJson(cars.filter((c) => c.featuredOnHome !== false));
 });
 
-// Server RPC to create a new car in MongoDB
 export const createCarServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<CarDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
-    // Attempt backend save
-    await fetchFromBackend("/api/cars", {
+    const res = await callBackend<CarDocument>("/api/cars", {
       method: "POST",
       body: JSON.stringify(data)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to save car to backend database");
+    }
     const newCar = await createCar(data);
     return cleanJson(newCar);
   });
 
-// Server RPC to update a car in MongoDB
 export const updateCarServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<CarDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
-    // Attempt backend update
-    await fetchFromBackend(`/api/cars/${data.id}`, {
+    const res = await callBackend<CarDocument>(`/api/cars/${data.id}`, {
       method: "PUT",
       body: JSON.stringify(data.updates)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to update car in backend database");
+    }
     const updated = await updateCar(data.id, data.updates);
     return cleanJson(updated);
   });
 
-// Server RPC to toggle featured on home page
 export const toggleFeaturedHomeServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; featuredOnHome: boolean }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/cars/${data.id}/featured`, {
+    const res = await callBackend<CarDocument>(`/api/cars/${data.id}/featured`, {
       method: "PATCH",
       body: JSON.stringify({ featuredOnHome: data.featuredOnHome })
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to update featured status in backend database");
+    }
     const updated = await updateCar(data.id, { featuredOnHome: data.featuredOnHome });
     return cleanJson(updated);
   });
 
-// Server RPC to toggle / update flash sale
 export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
   .validator((data: {
     id: string;
@@ -151,10 +231,16 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
     badgeText?: string;
   }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/cars/${data.id}/flash-sale`, {
+    const res = await callBackend<CarDocument>(`/api/cars/${data.id}/flash-sale`, {
       method: "PATCH",
       body: JSON.stringify(data)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to update flash deal in backend database");
+    }
     const updated = await updateCar(data.id, {
       flashSale: {
         active: data.active,
@@ -166,13 +252,18 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
     return cleanJson(updated);
   });
 
-// Server RPC to delete a car from MongoDB
 export const deleteCarServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/cars/${data.id}`, {
+    const res = await callBackend(`/api/cars/${data.id}`, {
       method: "DELETE"
     });
+    if (res.ok) {
+      return cleanJson({ success: true });
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to delete car from backend database");
+    }
     const success = await deleteCar(data.id);
     return cleanJson({ success });
   });
@@ -181,25 +272,35 @@ export const deleteCarServerFn = createServerFn({ method: "POST" })
 export const loginAdminServerFn = createServerFn({ method: "POST" })
   .validator((data: { email: string; password: string }) => cleanJson(data))
   .handler(async ({ data }) => {
-    // 1. Try Backend REST API auth if online
-    const backendRes = await fetchFromBackend<{ token: string; user: any; success: boolean }>("/api/auth/login", {
+    // 1. Authenticate against Backend REST API to receive real signed JWT
+    const res = await callBackend<any>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(data)
     });
-    if (backendRes && backendRes.token) {
+
+    const token = res.raw?.token || res.data?.token;
+    if (res.ok && token) {
       return cleanJson({
         success: true,
-        user: backendRes.user || {
+        user: res.raw?.user || res.data?.user || {
           email: data.email,
           role: "Fleet Director & Super Admin",
           name: "Luxora Master Admin"
         },
-        token: backendRes.token
+        token
       });
     }
 
-    // 2. Direct fallback authentication
-    if (data.email === "admin@luxoradrive.com" && data.password === "admin123") {
+    // If backend explicitly rejected credentials (401/400), return the error
+    if (res.status > 0) {
+      return cleanJson({
+        success: false,
+        message: res.message || "Invalid credentials"
+      });
+    }
+
+    // Offline fallback ONLY on localhost when backend server isn't running
+    if (isLocalhostEnv() && data.email === "admin@luxoradrive.com" && data.password === "admin123") {
       return cleanJson({
         success: true,
         user: {
@@ -207,12 +308,13 @@ export const loginAdminServerFn = createServerFn({ method: "POST" })
           role: "Fleet Director & Super Admin",
           name: "Luxora Master Admin"
         },
-        token: `luxora-jwt-token-${Date.now()}`
+        token: `luxora-local-token-${Date.now()}`
       });
     }
+
     return cleanJson({
       success: false,
-      message: "Invalid credentials"
+      message: res.message || "Unable to connect to authentication server"
     });
   });
 
@@ -221,9 +323,9 @@ export const loginAdminServerFn = createServerFn({ method: "POST" })
 // ==========================================
 
 export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const backendCats = await fetchFromBackend<CategoryDocument[]>("/api/categories");
-  if (Array.isArray(backendCats) && backendCats.length > 0) {
-    return cleanJson(backendCats);
+  const res = await callBackend<CategoryDocument[]>("/api/categories");
+  if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+    return cleanJson(res.data);
   }
   const categories = await getAllCategories();
   return cleanJson(categories);
@@ -232,10 +334,16 @@ export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(a
 export const createCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<CategoryDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend("/api/categories", {
+    const res = await callBackend<CategoryDocument>("/api/categories", {
       method: "POST",
       body: JSON.stringify(data)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to save category to backend database");
+    }
     const newCat = await createCategory(data);
     return cleanJson(newCat);
   });
@@ -243,10 +351,16 @@ export const createCategoryServerFn = createServerFn({ method: "POST" })
 export const updateCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<CategoryDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/categories/${data.id}`, {
+    const res = await callBackend<CategoryDocument>(`/api/categories/${data.id}`, {
       method: "PUT",
       body: JSON.stringify(data.updates)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to update category in backend database");
+    }
     const updated = await updateCategory(data.id, data.updates);
     return cleanJson(updated);
   });
@@ -254,9 +368,15 @@ export const updateCategoryServerFn = createServerFn({ method: "POST" })
 export const deleteCategoryServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/categories/${data.id}`, {
+    const res = await callBackend(`/api/categories/${data.id}`, {
       method: "DELETE"
     });
+    if (res.ok) {
+      return cleanJson({ success: true });
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to delete category from backend database");
+    }
     const success = await deleteCategory(data.id);
     return cleanJson({ success });
   });
@@ -266,9 +386,9 @@ export const deleteCategoryServerFn = createServerFn({ method: "POST" })
 // ==========================================
 
 export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const backendBrands = await fetchFromBackend<BrandDocument[]>("/api/brands");
-  if (Array.isArray(backendBrands) && backendBrands.length > 0) {
-    return cleanJson(backendBrands);
+  const res = await callBackend<BrandDocument[]>("/api/brands");
+  if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+    return cleanJson(res.data);
   }
   const brands = await getAllBrands();
   return cleanJson(brands);
@@ -277,10 +397,16 @@ export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async
 export const createBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: Omit<BrandDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend("/api/brands", {
+    const res = await callBackend<BrandDocument>("/api/brands", {
       method: "POST",
       body: JSON.stringify(data)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to save brand to backend database");
+    }
     const newBrand = await createBrand(data);
     return cleanJson(newBrand);
   });
@@ -288,10 +414,16 @@ export const createBrandServerFn = createServerFn({ method: "POST" })
 export const updateBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string; updates: Partial<BrandDocument> }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/brands/${data.id}`, {
+    const res = await callBackend<BrandDocument>(`/api/brands/${data.id}`, {
       method: "PUT",
       body: JSON.stringify(data.updates)
     });
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to update brand in backend database");
+    }
     const updated = await updateBrand(data.id, data.updates);
     return cleanJson(updated);
   });
@@ -299,9 +431,15 @@ export const updateBrandServerFn = createServerFn({ method: "POST" })
 export const deleteBrandServerFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => cleanJson(data))
   .handler(async ({ data }) => {
-    await fetchFromBackend(`/api/brands/${data.id}`, {
+    const res = await callBackend(`/api/brands/${data.id}`, {
       method: "DELETE"
     });
+    if (res.ok) {
+      return cleanJson({ success: true });
+    }
+    if (res.status > 0 || !isLocalhostEnv()) {
+      throw new Error(res.message || "Failed to delete brand from backend database");
+    }
     const success = await deleteBrand(data.id);
     return cleanJson({ success });
   });
