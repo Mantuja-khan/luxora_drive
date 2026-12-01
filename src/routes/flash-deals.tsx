@@ -307,8 +307,8 @@ function FlashDealsPage() {
                   </span>
                 </div>
 
-                {/* Car Preview Box (Full bleed cover image, compact height) */}
-                <div className="relative w-full h-36 sm:h-40 bg-[#0b0c10] overflow-hidden select-none rounded-none">
+                {/* Car Preview Box (Full bleed cover image) */}
+                <div className="relative w-full h-48 sm:h-52 bg-[#0b0c10] overflow-hidden select-none rounded-none">
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
                     <Zap className="w-3 h-3 fill-white text-white" />
@@ -369,28 +369,28 @@ function FlashDealsPage() {
                   />
                 </div>
 
-                {/* Card Body (Compact) */}
-                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
+                {/* Card Body */}
+                <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                   <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
+                    <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider block">
                       {car.category}
                     </span>
-                    <h3 className="text-sm font-black text-white leading-snug mt-0.5 line-clamp-1">
+                    <h3 className="text-sm sm:text-base font-black text-white leading-snug mt-0.5 line-clamp-1">
                       {car.name}
                     </h3>
                   </div>
 
                   {/* Pricing Details */}
-                  <div className="space-y-0.5 pt-0.5">
+                  <div className="space-y-1 pt-0.5">
                     {/* Daily Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-xs sm:text-sm font-black text-white leading-none">
+                        <span className="text-sm sm:text-base font-black text-white leading-none">
                           {formatPrice(car.dailyRate)}
                         </span>
-                        <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Day</span>
+                        <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Day</span>
                       </div>
-                      <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                         <span className="text-neutral-500 line-through">
                           {formatPrice(car.originalDailyRate)}
                         </span>
@@ -406,9 +406,9 @@ function FlashDealsPage() {
                         <span className="text-xs sm:text-sm font-black text-white leading-none">
                           {formatPrice(car.monthlyRate)}
                         </span>
-                        <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Monthly</span>
+                        <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
                       </div>
-                      <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                         <span className="text-neutral-500 line-through">
                           {formatPrice(monthlyOriginalRate)}
                         </span>
@@ -420,23 +420,23 @@ function FlashDealsPage() {
                   </div>
 
                   {/* Perks */}
-                  <div className="flex items-center gap-2.5 text-[10px] font-bold text-neutral-300 pt-0.5">
+                  <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-0.5">
                     <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Free Delivery
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Free Delivery
                     </span>
                     <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Insurance Included
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Insurance Included
                     </span>
                   </div>
 
                   {/* Buttons */}
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <a
                       href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Deal%20for%20the%20${encodeURIComponent(car.name)}`}
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer text-center"
+                      className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer text-center"
                     >
                       <svg viewBox="0 0 32 32" className="w-3.5 h-3.5 fill-white shrink-0" xmlns="http://www.w3.org/2000/svg">
                         <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -449,9 +449,9 @@ function FlashDealsPage() {
                         e.stopPropagation();
                         navigate({ to: "/cars/$carId", params: { carId: car.id } });
                       }}
-                      className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-yellow-400 text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer text-center"
+                      className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer text-center"
                     >
-                      <Calendar className="w-3 h-3 text-black" /> Inquire Now
+                      <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                     </button>
                   </div>
                 </div>

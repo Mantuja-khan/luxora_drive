@@ -359,9 +359,9 @@ function CategoryDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider (Compact) */}
+                  {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
                   <div
-                    className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full h-48 sm:h-52 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -370,7 +370,7 @@ function CategoryDetailPage() {
                       type="button"
                       onClick={(e) => handleCardPrevImage(card.id, cardImgs.length, e)}
                       aria-label="Previous view"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-2xl leading-none text-[#FFE600] hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs transition-transform"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-2xl leading-none text-white hover:text-[#FFE600] hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] transition-transform"
                     >
                       &lt;
                     </button>
@@ -378,28 +378,28 @@ function CategoryDetailPage() {
                       type="button"
                       onClick={(e) => handleCardNextImage(card.id, cardImgs.length, e)}
                       aria-label="Next view"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 font-black text-2xl leading-none text-[#FFE600] hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs transition-transform"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 font-black text-2xl leading-none text-white hover:text-[#FFE600] hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] transition-transform"
                     >
                       &gt;
                     </button>
 
                     {/* Brand Logo in bottom-left */}
-                    <div className="absolute left-3 bottom-2.5 z-10 pointer-events-none opacity-70">
-                      <div className="w-6 h-6 rounded-none border border-neutral-700 text-neutral-300 bg-black/40 flex items-center justify-center text-[11px] font-bold">
+                    <div className="absolute left-3 bottom-2.5 z-20 pointer-events-none opacity-85">
+                      <div className="w-6 h-6 rounded-none border border-white/25 text-neutral-200 bg-black/50 flex items-center justify-center text-[11px] font-bold">
                         {card.name.includes("Mercedes") ? "⨂" : "⚡"}
                       </div>
                     </div>
 
                     {/* Carousel 3 Pagination Dots */}
-                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-10 pointer-events-none">
+                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
                       {[0, 1, 2].map((dotIdx) => {
                         const isCurrent = cardImageIndex === dotIdx;
                         return isCurrent ? (
-                          <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600]" />
+                          <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600] shadow" />
                         ) : (
                           <span
                             key={dotIdx}
-                            className="w-2 h-2 rounded-none bg-neutral-700"
+                            className="w-2 h-2 rounded-none bg-white/60"
                           />
                         );
                       })}
@@ -415,41 +415,41 @@ function CategoryDetailPage() {
                       <Phone className="w-4 h-4 fill-black" />
                     </a>
 
-                    {/* Car Image with smooth hover scale */}
+                    {/* Car Image covering full height & width */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="max-h-28 sm:max-h-32 object-contain transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10 drop-shadow-[0_12px_14px_rgba(0,0,0,0.4)]"
+                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>
 
-                  {/* Card Body (Compact) */}
-                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
+                  {/* Card Body */}
+                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-[10px] font-medium block uppercase text-neutral-400">
+                      <span className="text-[11px] font-medium block uppercase text-neutral-400">
                         {card.category}
                       </span>
-                      <h3 className="text-sm font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
+                      <h3 className="text-sm sm:text-base font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
 
-                    {/* Price Rows (Compact) */}
-                    <div className="space-y-0.5 pt-0.5">
+                    {/* Price Rows (Adjusted Font Sizes) */}
+                    <div className="space-y-1 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xs sm:text-sm font-black leading-none text-white">
+                          <span className="text-sm sm:text-base font-black leading-none text-white">
                             {formatPrice(card.dailyRate)}
                           </span>
-                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
+                          <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
                             / Day
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(card.originalDailyRate)}
                           </span>
@@ -465,11 +465,11 @@ function CategoryDetailPage() {
                           <span className="text-xs sm:text-sm font-black leading-none text-white">
                             {formatPrice(card.monthlyRate)}
                           </span>
-                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
+                          <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
                             / Monthly
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(monthlyOriginalRate)}
                           </span>
@@ -481,17 +481,17 @@ function CategoryDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-2.5 text-[10px] font-bold pt-0.5 text-neutral-300">
+                    <div className="flex items-center gap-3 text-[11px] font-bold pt-0.5 text-neutral-300">
                       <span className="flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Free Delivery
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Free Delivery
                       </span>
                       <span className="flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Insurance Included
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Insurance Included
                       </span>
                     </div>
 
                     {/* Action Buttons: WhatsApp & Inquire Now */}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(
                           card.name
@@ -499,7 +499,7 @@ function CategoryDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
@@ -516,9 +516,9 @@ function CategoryDetailPage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: card.id } });
                         }}
-                        className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-[#ffd900] text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
-                        <Calendar className="w-3 h-3 text-black" /> Inquire Now
+                        <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                       </button>
                     </div>
                   </div>

@@ -453,31 +453,6 @@ function CarDetailPage() {
                 <ChevronRight className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Action Buttons: Wishlist & Share in top-right directly over image */}
-              <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsWishlisted(!isWishlisted)}
-                  className={`w-9 h-9 rounded-none flex items-center justify-center border backdrop-blur-md transition-all cursor-pointer shadow-lg ${
-                    isWishlisted
-                      ? "bg-red-500/30 border-red-500 text-red-500 scale-105"
-                      : "bg-black/60 hover:bg-black/90 border-white/20 text-white"
-                  }`}
-                  title="Save to Wishlist"
-                >
-                  <Heart className={`w-4 h-4 ${isWishlisted ? "fill-red-500" : ""}`} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="w-9 h-9 rounded-none bg-black/60 hover:bg-black/90 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-lg"
-                  title="Share Vehicle"
-                >
-                  <Share2 className="w-4 h-4" />
-                </button>
-              </div>
-
               {/* Main Displayed Car Image (Edge-to-edge covering entire section) */}
               <div
                 className="w-full h-full flex items-center justify-center relative cursor-zoom-in overflow-hidden"
@@ -498,31 +473,9 @@ function CarDetailPage() {
             </div>
 
             {/* THUMBNAIL GALLERY STRIP (PLACED NICHE/BELOW, NO BORDER CURVE) */}
-            <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
+            <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
               
-              {/* Slot 1: WATCH VIDEO Thumbnail with dark tint + round play button */}
-              <button
-                type="button"
-                onClick={() => setIsVideoModalOpen(true)}
-                className="relative aspect-video rounded-none border border-neutral-700 bg-neutral-900 p-0.5 overflow-hidden flex flex-col items-center justify-center cursor-pointer group shadow-md hover:border-[#FFE600] transition-all"
-                title="Watch Video"
-              >
-                <img
-                  src={galleryItems[0]}
-                  alt="Watch Video Preview"
-                  className="absolute inset-0 w-full h-full object-cover brightness-[0.4] group-hover:brightness-50 group-hover:scale-105 transition-all"
-                />
-                <div className="relative z-10 flex flex-col items-center justify-center">
-                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-none bg-[#FFE600] text-black flex items-center justify-center shadow-md mb-0.5 group-hover:scale-110 transition-transform">
-                    <Play className="w-3 h-3 fill-black translate-x-0.5" />
-                  </div>
-                  <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-wider text-white drop-shadow-md">
-                    WATCH VIDEO
-                  </span>
-                </div>
-              </button>
-
-              {/* Slot 2: Front View */}
+              {/* Slot 1: Front View */}
               <button
                 type="button"
                 onClick={() => setActiveImageIndex(0)}
@@ -923,9 +876,9 @@ function CarDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider (Compact) */}
+                  {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
                   <div
-                    className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden select-none rounded-none ${
+                    className={`relative w-full h-48 sm:h-52 overflow-hidden select-none rounded-none ${
                       isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                     }`}
                   >
@@ -934,7 +887,7 @@ function CarDetailPage() {
                       type="button"
                       onClick={handlePrev}
                       aria-label="Previous view"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-300 hover:text-white font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &lt;
                     </button>
@@ -942,26 +895,26 @@ function CarDetailPage() {
                       type="button"
                       onClick={handleNext}
                       aria-label="Next view"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-300 hover:text-white font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-xs"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &gt;
                     </button>
 
                     {/* Brand Logo in bottom-left */}
-                    <div className="absolute left-3 bottom-2.5 z-10 pointer-events-none opacity-70">
-                      <div className="w-6 h-6 rounded-none border border-neutral-700 flex items-center justify-center text-[11px] font-bold text-neutral-400">
+                    <div className="absolute left-3 bottom-2.5 z-20 pointer-events-none opacity-85">
+                      <div className="w-6 h-6 rounded-none border border-white/25 bg-black/50 flex items-center justify-center text-[11px] font-bold text-neutral-200">
                         {card.name.includes("Mercedes") ? "⨂" : "⚡"}
                       </div>
                     </div>
 
                     {/* Carousel 3 Pagination Dots */}
-                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-10 pointer-events-none">
+                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
                       {[0, 1, 2].map((dotIdx) => {
                         const isCurrent = cardImageIndex === dotIdx;
                         return isCurrent ? (
-                          <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600]" />
+                          <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600] shadow" />
                         ) : (
-                          <span key={dotIdx} className="w-2 h-2 rounded-none bg-neutral-700" />
+                          <span key={dotIdx} className="w-2 h-2 rounded-none bg-white/60" />
                         );
                       })}
                     </div>
@@ -976,36 +929,36 @@ function CarDetailPage() {
                       <Phone className="w-4 h-4 fill-white" />
                     </a>
 
-                    {/* Car Image with smooth hover scale */}
+                    {/* Car Image covering full width & height */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
-                      className="max-h-28 sm:max-h-32 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                      className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none relative z-10"
                     />
                   </div>
 
-                  {/* Card Body (Compact) */}
-                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
+                  {/* Card Body */}
+                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-[10px] text-neutral-400 font-medium block uppercase">
+                      <span className="text-[11px] text-neutral-400 font-medium block uppercase">
                         {card.category}
                       </span>
-                      <h3 className="text-sm font-black text-white leading-tight mt-0.5 line-clamp-1">
+                      <h3 className="text-sm sm:text-base font-black text-white leading-tight mt-0.5 line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
 
-                    {/* Price Rows (Compact) */}
-                    <div className="space-y-0.5 pt-0.5">
+                    {/* Price Rows (Adjusted Font Sizes) */}
+                    <div className="space-y-1 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xs sm:text-sm font-black text-white leading-none">
+                          <span className="text-sm sm:text-base font-black text-white leading-none">
                             {formatCurrency(card.dailyRate)}
                           </span>
-                          <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Day</span>
+                          <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Day</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                           <span className="text-neutral-500 line-through">
                             {formatCurrency(card.originalDailyRate)}
                           </span>
@@ -1019,9 +972,9 @@ function CarDetailPage() {
                           <span className="text-xs sm:text-sm font-black text-white leading-none">
                             {formatCurrency(card.monthlyRate)}
                           </span>
-                          <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Monthly</span>
+                          <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
+                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                           <span className="text-neutral-500 line-through">
                             {formatCurrency(monthlyOriginalRate)}
                           </span>
@@ -1031,23 +984,23 @@ function CarDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-2.5 text-[10px] font-bold text-neutral-300 pt-0.5">
+                    <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-0.5">
                       <span className="flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
                       </span>
                       <span className="flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
                       </span>
                     </div>
 
                     {/* Action Buttons: WhatsApp & View Details */}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(card.name)}`}
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5 fill-white" />
                         <span>WhatsApp</span>
@@ -1058,9 +1011,9 @@ function CarDetailPage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: card.id } });
                         }}
-                        className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-yellow-400 text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
-                        <ArrowRight className="w-3 h-3" /> View Details
+                        <ArrowRight className="w-3.5 h-3.5" /> View Details
                       </button>
                     </div>
                   </div>
@@ -1209,124 +1162,135 @@ function CarDetailPage() {
           ========================================================================= */}
       {showBookingModal && (
         <div
-          className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setShowBookingModal(false)}
         >
           <div
-            className="bg-[#10121a] rounded-none p-6 sm:p-7 max-w-md w-full text-white space-y-4 shadow-2xl relative border border-neutral-800"
+            className="bg-[#10121a] rounded-none max-w-md w-full max-h-[92vh] overflow-y-auto text-white shadow-2xl relative border border-neutral-800 my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-              <div>
-                <h3 className="text-base font-extrabold uppercase font-poster text-white">
-                  Reserve {car.name}
-                </h3>
-                <p className="text-[11px] text-neutral-400 font-medium">
-                  {selectedPlan.toUpperCase()} Plan: {formatCurrency(currentRate)} / day
-                </p>
-              </div>
+            {/* Product First Image at the very top of Enquiry Popup */}
+            <div className="relative w-full h-40 sm:h-44 bg-[#0b0c10] overflow-hidden border-b border-neutral-800">
+              <img
+                src={carImages[0]}
+                alt={car.name}
+                className="w-full h-full object-cover object-center"
+              />
               <button
                 type="button"
                 onClick={() => setShowBookingModal(false)}
-                className="text-neutral-400 hover:text-white p-1"
+                className="absolute top-3 right-3 w-8 h-8 bg-black/75 hover:bg-black text-white border border-white/20 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Close popup"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {bookingSuccess ? (
-              <div className="py-8 text-center space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-[#FFE600] mx-auto" />
-                <h4 className="font-extrabold text-base text-white">Inquiry Received!</h4>
-                <p className="text-xs text-neutral-400">
-                  Our VIP Concierge will contact you within 15 minutes to confirm delivery at your hotel or villa in Dubai.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowBookingModal(false)}
-                  className="mt-4 px-6 py-2 bg-[#FFE600] text-black font-extrabold text-xs rounded-none"
-                >
-                  Close
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setBookingSuccess(true);
-                }}
-                className="space-y-3 text-xs"
-              >
-                <div>
-                  <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Your Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. John Doe"
-                    value={bookingFormData.name}
-                    onChange={(e) => setBookingFormData({ ...bookingFormData, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                  />
-                </div>
+            {/* Product Name & Selected Plan Header */}
+            <div className="px-5 sm:px-6 pt-4 pb-3 border-b border-neutral-800">
+              <h3 className="text-base sm:text-lg font-extrabold uppercase font-poster text-white leading-tight">
+                {car.name}
+              </h3>
+              <p className="text-[11px] text-[#FFE600] font-bold mt-0.5">
+                {selectedPlan.toUpperCase()} Plan: {formatCurrency(currentRate)} / day
+              </p>
+            </div>
 
-                <div>
-                  <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Mobile / WhatsApp Number</label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+971 50 123 4567"
-                    value={bookingFormData.phone}
-                    onChange={(e) => setBookingFormData({ ...bookingFormData, phone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Pickup Date</label>
-                    <input
-                      type="date"
-                      required
-                      value={bookingFormData.pickupDate}
-                      onChange={(e) => setBookingFormData({ ...bookingFormData, pickupDate: e.target.value })}
-                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Return Date</label>
-                    <input
-                      type="date"
-                      required
-                      value={bookingFormData.returnDate}
-                      onChange={(e) => setBookingFormData({ ...bookingFormData, returnDate: e.target.value })}
-                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Delivery Location in Dubai</label>
-                  <select
-                    value={bookingFormData.deliveryLocation}
-                    onChange={(e) => setBookingFormData({ ...bookingFormData, deliveryLocation: e.target.value })}
-                    className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+            <div className="p-5 sm:p-6">
+              {bookingSuccess ? (
+                <div className="py-6 text-center space-y-3">
+                  <CheckCircle2 className="w-12 h-12 text-[#FFE600] mx-auto" />
+                  <h4 className="font-extrabold text-base text-white">Inquiry Received!</h4>
+                  <p className="text-xs text-neutral-400">
+                    Our VIP Concierge will contact you within 15 minutes to confirm delivery at your hotel or villa in Dubai.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowBookingModal(false)}
+                    className="mt-4 px-6 py-2 bg-[#FFE600] text-black font-extrabold text-xs rounded-none cursor-pointer"
                   >
-                    <option value="Dubai Marina">Dubai Marina</option>
-                    <option value="Downtown Dubai & Burj Khalifa">Downtown Dubai &amp; Burj Khalifa</option>
-                    <option value="Palm Jumeirah">Palm Jumeirah</option>
-                    <option value="Dubai International Airport (DXB)">Dubai International Airport (DXB)</option>
-                    <option value="DIFC & Business Bay">DIFC &amp; Business Bay</option>
-                  </select>
+                    Close
+                  </button>
                 </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold uppercase text-xs tracking-wider rounded-none transition-colors mt-2"
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setBookingSuccess(true);
+                  }}
+                  className="space-y-3 text-xs"
                 >
-                  Confirm Reservation Inquiry
-                </button>
-              </form>
-            )}
+                  <div>
+                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Your Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. John Doe"
+                      value={bookingFormData.name}
+                      onChange={(e) => setBookingFormData({ ...bookingFormData, name: e.target.value })}
+                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Mobile / WhatsApp Number</label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="+971 50 123 4567"
+                      value={bookingFormData.phone}
+                      onChange={(e) => setBookingFormData({ ...bookingFormData, phone: e.target.value })}
+                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Pickup Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={bookingFormData.pickupDate}
+                        onChange={(e) => setBookingFormData({ ...bookingFormData, pickupDate: e.target.value })}
+                        className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Return Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={bookingFormData.returnDate}
+                        onChange={(e) => setBookingFormData({ ...bookingFormData, returnDate: e.target.value })}
+                        className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Delivery Location in Dubai</label>
+                    <select
+                      value={bookingFormData.deliveryLocation}
+                      onChange={(e) => setBookingFormData({ ...bookingFormData, deliveryLocation: e.target.value })}
+                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                    >
+                      <option value="Dubai Marina">Dubai Marina</option>
+                      <option value="Downtown Dubai & Burj Khalifa">Downtown Dubai &amp; Burj Khalifa</option>
+                      <option value="Palm Jumeirah">Palm Jumeirah</option>
+                      <option value="Dubai International Airport (DXB)">Dubai International Airport (DXB)</option>
+                      <option value="DIFC & Business Bay">DIFC &amp; Business Bay</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold uppercase text-xs tracking-wider rounded-none transition-colors mt-2 cursor-pointer"
+                  >
+                    Confirm Reservation Inquiry
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}
