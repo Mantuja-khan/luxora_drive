@@ -1,5 +1,13 @@
 import { Car } from "../models/Car.js";
 
+const sortCarsByOrder = (cars) =>
+  [...cars].sort((a, b) => {
+    const oa = typeof a.order === "number" && a.order > 0 ? a.order : 999999;
+    const ob = typeof b.order === "number" && b.order > 0 ? b.order : 999999;
+    if (oa !== ob) return oa - ob;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
+
 // GET /api/cars (Query filters: brand, category, flashOnly, homeOnly)
 export const getCars = async (req, res) => {
   try {
@@ -26,7 +34,8 @@ export const getCars = async (req, res) => {
       ];
     }
 
-    const cars = await Car.find(filter).sort({ createdAt: -1 });
+    const rawCars = await Car.find(filter).sort({ createdAt: -1 });
+    const cars = sortCarsByOrder(rawCars);
     return res.json({ success: true, count: cars.length, data: cars });
   } catch (error) {
     console.error("[Get Cars Error]:", error);
@@ -52,11 +61,13 @@ export const createCar = async (req, res) => {
   try {
     const carData = req.body;
     const newId = carData.id || `car-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const parsedOrder = Number(carData.order);
 
     const car = new Car({
       ...carData,
       id: newId,
-      featuredOnHome: carData.featuredOnHome ?? true
+      featuredOnHome: carData.featuredOnHome ?? true,
+      order: Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999
     });
 
     await car.save();
@@ -70,9 +81,15 @@ export const createCar = async (req, res) => {
 // PUT /api/cars/:id (Update car)
 export const updateCar = async (req, res) => {
   try {
+    const updates = { ...req.body };
+    if (updates.order !== undefined) {
+      const parsedOrder = Number(updates.order);
+      updates.order = Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999;
+    }
+
     const car = await Car.findOneAndUpdate(
       { id: req.params.id },
-      { $set: req.body },
+      { $set: updates },
       { new: true, runValidators: true }
     );
 

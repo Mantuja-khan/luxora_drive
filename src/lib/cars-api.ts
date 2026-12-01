@@ -150,6 +150,15 @@ function isLocalhostEnv(): boolean {
   return typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 }
 
+export function sortCarsByOrder<T extends { order?: number; createdAt?: string }>(cars: T[]): T[] {
+  return [...cars].sort((a, b) => {
+    const oa = typeof a.order === "number" && a.order > 0 ? a.order : 999999;
+    const ob = typeof b.order === "number" && b.order > 0 ? b.order : 999999;
+    if (oa !== ob) return oa - ob;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
+}
+
 // ==========================================
 // CAR SERVER FUNCTIONS
 // ==========================================
@@ -157,19 +166,19 @@ function isLocalhostEnv(): boolean {
 export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
   const res = await callBackend<CarDocument[]>("/api/cars");
   if (res.ok && Array.isArray(res.data)) {
-    return cleanJson(res.data);
+    return cleanJson(sortCarsByOrder(res.data));
   }
   const cars = await getAllCars();
-  return cleanJson(cars);
+  return cleanJson(sortCarsByOrder(cars));
 });
 
 export const getHomeFeaturedCarsServerFn = createServerFn({ method: "GET" }).handler(async () => {
   const res = await callBackend<CarDocument[]>("/api/cars?homeOnly=true");
   if (res.ok && Array.isArray(res.data)) {
-    return cleanJson(res.data);
+    return cleanJson(sortCarsByOrder(res.data));
   }
   const cars = await getAllCars();
-  return cleanJson(cars.filter((c) => c.featuredOnHome !== false));
+  return cleanJson(sortCarsByOrder(cars.filter((c) => c.featuredOnHome !== false)));
 });
 
 export const createCarServerFn = createServerFn({ method: "POST" })

@@ -640,34 +640,32 @@ function CarDetailPage() {
             </div>
 
             {/* 3-Row Tiered Pricing Box (Black Theme, Rounded None) */}
-            <div className="bg-[#12141f] border border-neutral-800 rounded-none p-3.5 sm:p-4 space-y-2.5 shadow-xl">
+            <div className="bg-[#12141f] border border-neutral-800 rounded-none p-2.5 sm:p-4 space-y-2 shadow-xl">
               
               {/* Row 1: DAILY RATE */}
               <div
                 onClick={() => setSelectedPlan("daily")}
-                className={`p-3 rounded-none flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
                   selectedPlan === "daily"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center shrink-0">
                   {dailySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
                       SAVE {dailySavePct}%
                     </span>
                   )}
-                  <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
-                    DAILY
-                  </span>
                 </div>
 
-                <div className="flex items-baseline gap-3">
-                  <span className="text-base sm:text-lg font-black text-white">
-                    {formatCurrency(car.dailyRate)} <span className="text-xs font-normal text-neutral-400">/ Day</span>
+                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
+                  <span className="text-sm sm:text-base font-black text-white">
+                    {formatCurrency(car.dailyRate)}{" "}
+                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Day</span>
                   </span>
                   {car.originalDailyRate > car.dailyRate && (
-                    <span className="text-xs text-neutral-500 line-through">
+                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
                       {formatCurrency(car.originalDailyRate)}
                     </span>
                   )}
@@ -677,29 +675,27 @@ function CarDetailPage() {
               {/* Row 2: WEEKLY RATE */}
               <div
                 onClick={() => setSelectedPlan("weekly")}
-                className={`p-3 rounded-none flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
                   selectedPlan === "weekly"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center shrink-0">
                   {weeklySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
                       SAVE {weeklySavePct}%
                     </span>
                   )}
-                  <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
-                    WEEKLY
-                  </span>
                 </div>
 
-                <div className="flex items-baseline gap-3">
-                  <span className="text-base sm:text-lg font-black text-white">
-                    {formatCurrency(car.weeklyRate)} <span className="text-xs font-normal text-neutral-400">/ Weekly</span>
+                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
+                  <span className="text-sm sm:text-base font-black text-white">
+                    {formatCurrency(car.weeklyRate)}{" "}
+                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Weekly</span>
                   </span>
                   {weeklyOriginal > car.weeklyRate && (
-                    <span className="text-xs text-neutral-500 line-through">
+                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
                       {formatCurrency(weeklyOriginal)}
                     </span>
                   )}
@@ -709,29 +705,27 @@ function CarDetailPage() {
               {/* Row 3: MONTHLY RATE */}
               <div
                 onClick={() => setSelectedPlan("monthly")}
-                className={`p-3 rounded-none flex items-center justify-between cursor-pointer transition-all ${
+                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
                   selectedPlan === "monthly"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center shrink-0">
                   {monthlySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[10px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
+                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
                       SAVE {monthlySavePct}%
                     </span>
                   )}
-                  <span className="text-xs font-bold text-neutral-300 tracking-wider uppercase">
-                    MONTHLY
-                  </span>
                 </div>
 
-                <div className="flex items-baseline gap-3">
-                  <span className="text-base sm:text-lg font-black text-white">
-                    {formatCurrency(car.monthlyRate)}
+                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
+                  <span className="text-sm sm:text-base font-black text-white">
+                    {formatCurrency(car.monthlyRate)}{" "}
+                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Monthly</span>
                   </span>
                   {monthlyOriginal > car.monthlyRate && (
-                    <span className="text-xs text-neutral-500 line-through">
+                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
                       {formatCurrency(monthlyOriginal)}
                     </span>
                   )}
@@ -929,9 +923,9 @@ function CarDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider */}
+                  {/* Car Preview Box with 3-Image Slider (Compact) */}
                   <div
-                    className={`relative w-full h-48 sm:h-52 p-3 flex items-center justify-center overflow-hidden select-none rounded-none ${
+                    className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden select-none rounded-none ${
                       isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                     }`}
                   >
@@ -982,48 +976,36 @@ function CarDetailPage() {
                       <Phone className="w-4 h-4 fill-white" />
                     </a>
 
-                    {/* Black Circular Play Action Button */}
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate({ to: "/cars/$carId", params: { carId: card.id } });
-                      }}
-                      className="absolute right-3 bottom-2.5 w-7 h-7 rounded-none bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-700 flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
-                      title="View Car Details"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
-                    </div>
-
                     {/* Car Image with smooth hover scale */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
-                      className="max-h-36 sm:max-h-40 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                      className="max-h-28 sm:max-h-32 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
                     />
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                  {/* Card Body (Compact) */}
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-xs text-neutral-400 font-medium block">
+                      <span className="text-[10px] text-neutral-400 font-medium block uppercase">
                         {card.category}
                       </span>
-                      <h3 className="text-base sm:text-lg font-black text-white leading-tight mt-1">
+                      <h3 className="text-sm font-black text-white leading-tight mt-0.5 line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
 
-                    {/* Price Rows */}
-                    <div className="space-y-1.5 pt-1">
+                    {/* Price Rows (Compact) */}
+                    <div className="space-y-0.5 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black text-white leading-none">
+                          <span className="text-xs sm:text-sm font-black text-white leading-none">
                             {formatCurrency(card.dailyRate)}
                           </span>
-                          <span className="text-xs text-neutral-400 font-normal">/ Day</span>
+                          <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Day</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatCurrency(card.originalDailyRate)}
                           </span>
@@ -1034,12 +1016,12 @@ function CarDetailPage() {
                       {/* Monthly Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black text-white leading-none">
+                          <span className="text-xs sm:text-sm font-black text-white leading-none">
                             {formatCurrency(card.monthlyRate)}
                           </span>
-                          <span className="text-xs text-neutral-400 font-normal">/ Monthly</span>
+                          <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Monthly</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatCurrency(monthlyOriginalRate)}
                           </span>
@@ -1049,25 +1031,25 @@ function CarDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-4 text-xs font-bold text-neutral-300 pt-1">
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
+                    <div className="flex items-center gap-2.5 text-[10px] font-bold text-neutral-300 pt-0.5">
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
                       </span>
                     </div>
 
                     {/* Action Buttons: WhatsApp & View Details */}
-                    <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(card.name)}`}
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
                       >
-                        <MessageCircle className="w-4 h-4 fill-white" />
+                        <MessageCircle className="w-3.5 h-3.5 fill-white" />
                         <span>WhatsApp</span>
                       </a>
                       <button
@@ -1076,9 +1058,9 @@ function CarDetailPage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: card.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-yellow-400 text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
                       >
-                        <ArrowRight className="w-3.5 h-3.5" /> View Details
+                        <ArrowRight className="w-3 h-3" /> View Details
                       </button>
                     </div>
                   </div>

@@ -46,6 +46,7 @@ const CarSchema = new mongoose.Schema({
   featureGroups: [FeatureGroupSchema],
   flashSale: { type: FlashSaleSchema, default: () => ({ active: false, discountPercent: 0 }) },
   featuredOnHome: { type: Boolean, default: true }, // Select whether to show on Home Page
+  order: { type: Number, default: 9999 }, // Display order number (1 = first, 2 = second, etc.)
 }, {
   timestamps: true,
   strict: false

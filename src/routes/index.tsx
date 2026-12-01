@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder } from "@/lib/cars-api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -777,7 +777,7 @@ export interface FaqItem {
 const faqList: FaqItem[] = [
   {
     q: "What Are The Benefits Of Monthly Car Rental?",
-    a: "For long-term monthly car rental service in Dubai, Faster Rent a Car offers more attractive and discounted per-day prices. Also, for your long trip to Dubai or a business stay here in the city, you will not have to depend on local transport. Additionally, our fully maintained car will not need any extra effort from you. It will be like owning the car for a month but minus all the maintenance requirements.",
+    a: "For long-term monthly car rental service in Dubai, LuxoraRent a Car offers more attractive and discounted per-day prices. Also, for your long trip to Dubai or a business stay here in the city, you will not have to depend on local transport. Additionally, our fully maintained car will not need any extra effort from you. It will be like owning the car for a month but minus all the maintenance requirements.",
   },
   {
     q: "Is There A Car Delivery Service Available In Dubai?",
@@ -864,8 +864,7 @@ function CarShowcasePage() {
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed
-              .filter((c: any) => c.featuredOnHome !== false)
+            return sortCarsByOrder(parsed)
               .map((c: any) => ({
                 id: c.id,
                 topBadge: c.brand?.toUpperCase(),
@@ -1526,18 +1525,16 @@ function CarShowcasePage() {
                         className="flex items-center gap-2 py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
                         {brand.logo ? (
-                          <div className="w-5 h-5 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
-                            <img
-                              src={brand.logo}
-                              alt={brand.name}
-                              className="max-h-full max-w-full object-contain"
-                              loading="lazy"
-                            />
-                          </div>
+                          <img
+                            src={brand.logo}
+                            alt={brand.name}
+                            className="w-5 h-5 object-contain shrink-0"
+                            loading="lazy"
+                          />
                         ) : (
-                          <div className="w-5 h-5 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[9px] font-black text-[#FFE600] shrink-0">
+                          <span className="w-5 text-center text-[10px] font-black text-[#FFE600] shrink-0">
                             {brand.name[0]}
-                          </div>
+                          </span>
                         )}
                         <div className="flex flex-col min-w-0">
                           <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors truncate">
@@ -1701,14 +1698,6 @@ function CarShowcasePage() {
               </a>
 
               <a
-                href="#blogs"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
-              >
-                BLOGS
-              </a>
-
-              <a
                 href="tel:9953255154"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -1798,38 +1787,36 @@ function CarShowcasePage() {
 
               {isBrandsDropdownOpen && (
                 <div
-                  className="absolute left-0 top-full mt-0 w-[640px] sm:w-[780px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
+                  className="absolute left-0 top-full mt-0 w-[760px] xl:w-[880px] 2xl:w-[960px] max-w-[calc(100vw-3rem)] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-5 px-5 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
                   onMouseEnter={() => setIsBrandsDropdownOpen(true)}
                   onMouseLeave={() => setIsBrandsDropdownOpen(false)}
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     {dynamicBrands.map((brand) => (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.id }}
                         onClick={() => setIsBrandsDropdownOpen(false)}
-                        className="group flex items-center gap-2.5 py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                        className="group flex flex-col items-center justify-center text-center gap-2 py-3 px-2 hover:bg-neutral-800/70 transition-colors border border-neutral-800/50 hover:border-neutral-700 cursor-pointer"
                       >
                         {brand.logo ? (
-                          <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800/80 rounded-sm flex items-center justify-center shrink-0">
-                            <img
-                              src={brand.logo}
-                              alt={brand.name}
-                              className="max-h-full max-w-full object-contain"
-                              loading="lazy"
-                            />
-                          </div>
+                          <img
+                            src={brand.logo}
+                            alt={brand.name}
+                            className="w-9 h-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-110"
+                            loading="lazy"
+                          />
                         ) : (
-                          <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                          <span className="h-9 flex items-center justify-center text-sm font-black text-[#FFE600] shrink-0">
                             {brand.name[0]}
-                          </div>
+                          </span>
                         )}
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight truncate">
+                        <div className="flex flex-col items-center min-w-0 w-full">
+                          <span className="font-semibold text-xs text-neutral-100 group-hover:text-[#FFE600] transition-colors tracking-tight leading-tight text-center break-words w-full">
                             {brand.name}
                           </span>
-                          <span className="text-[10px] text-neutral-500 font-normal">
+                          <span className="text-[10px] text-neutral-400 font-normal mt-0.5">
                             {brand.count}
                           </span>
                         </div>
@@ -1972,9 +1959,6 @@ function CarShowcasePage() {
             </div>
             <a href="#services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               SERVICES
-            </a>
-            <a href="#blogs" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-              BLOGS
             </a>
             <a
               href="tel:9953255154"
@@ -2260,9 +2244,9 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Car Preview Container */}
-                  <div className="relative w-full h-44 sm:h-48 bg-[#0b0c10] p-3 flex items-center justify-center overflow-hidden select-none rounded-none border-0 border-none">
+                  <div className="relative w-full h-36 sm:h-40 bg-[#0b0c10] p-2 flex items-center justify-center overflow-hidden select-none rounded-none border-0 border-none">
                     {/* Discount Badge */}
-                    <div className="absolute top-2.5 left-3 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-xs z-10">
+                    <div className="absolute top-2 left-2.5 bg-[#D1121E] text-white text-[9px] font-black uppercase px-1.5 py-0.5 rounded-none border-0 border-none shadow-xs z-10">
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
 
@@ -2270,10 +2254,10 @@ function CarShowcasePage() {
                     <a
                       href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute top-2.5 right-3 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      className="absolute top-2 right-2.5 w-6 h-6 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
                     >
-                      <Phone className="w-3.5 h-3.5 fill-white" />
+                      <Phone className="w-3 h-3 fill-white" />
                     </a>
 
                     {/* Car Image */}
@@ -2282,32 +2266,32 @@ function CarShowcasePage() {
                       alt={item.name}
                       loading="lazy"
                       draggable={false}
-                      className="max-h-32 object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                      className="max-h-28 sm:max-h-32 object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
                     />
                   </div>
 
                   {/* Card Body */}
-                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
                     <div>
                       <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
                         {item.category}
                       </span>
-                      <h3 className="text-base font-black text-white leading-snug mt-0.5">
+                      <h3 className="text-sm font-black text-white leading-snug mt-0.5 line-clamp-1">
                         {item.name}
                       </h3>
                     </div>
 
-                    {/* Price Row (Formatted with active currency) */}
-                    <div className="space-y-1 pt-1">
+                    {/* Price Row (Compact) */}
+                    <div className="space-y-0.5 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xl font-black text-white leading-none">
+                          <span className="text-xs sm:text-sm font-black text-white leading-none">
                             {formatPrice(item.dailyRate)}
                           </span>
-                          <span className="text-xs font-semibold text-neutral-400">/ Day</span>
+                          <span className="text-[9px] sm:text-[10px] font-semibold text-neutral-400">/ Day</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(item.originalDailyRate)}
                           </span>
@@ -2316,14 +2300,18 @@ function CarShowcasePage() {
                       </div>
 
                       {/* Monthly Rate */}
-                      <div className="flex items-baseline justify-between text-xs text-neutral-300 font-semibold">
-                        <span>Monthly Deal</span>
-                        <span className="text-white font-black">{formatPrice(item.monthlyRate)}</span>
+                      <div className="flex items-baseline justify-between">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-xs sm:text-sm font-black text-white leading-none">
+                            {formatPrice(item.monthlyRate)}
+                          </span>
+                          <span className="text-[9px] sm:text-[10px] font-semibold text-neutral-400">/ Monthly</span>
+                        </div>
                       </div>
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-2 border-0 border-none">
+                    <div className="flex items-center gap-2.5 text-[10px] font-bold text-neutral-300 pt-0.5 border-0 border-none">
                       <span className="flex items-center gap-1 text-emerald-400">
                         Free Delivery
                       </span>
@@ -2333,12 +2321,12 @@ function CarShowcasePage() {
                     </div>
 
                     {/* Action Buttons: WhatsApp & Claim Deal */}
-                    <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Sale%20deal%20for%20${encodeURIComponent(item.name)}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-[#075E54] text-white py-2 px-1 rounded-none border-0 border-none text-[11px] font-bold transition-colors cursor-pointer text-center"
+                        className="flex items-center justify-center gap-1 bg-[#128C7E] hover:bg-[#075E54] text-white py-1.5 px-1 rounded-none border-0 border-none text-[11px] font-bold transition-colors cursor-pointer text-center"
                       >
                         <svg
                           viewBox="0 0 32 32"
@@ -2355,7 +2343,7 @@ function CarShowcasePage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: item.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-2 px-1 rounded-none border-0 border-none text-[11px] font-black transition-colors cursor-pointer text-center"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-1.5 px-1 rounded-none border-0 border-none text-[11px] font-black transition-colors cursor-pointer text-center"
                       >
                         Claim Deal
                       </button>
@@ -2417,9 +2405,9 @@ function CarShowcasePage() {
                       </div>
                     )}
 
-                    {/* Car Preview Box with 3-Image Slider (Drag & Left/Right yellow arrow buttons) */}
+                    {/* Car Preview Box with 3-Image Slider (Compact) */}
                     <div
-                      className={`relative w-full h-48 sm:h-52 p-3 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                      className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                         isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                       }`}
                       onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX)}
@@ -2480,49 +2468,38 @@ function CarShowcasePage() {
                     <Phone className="w-4 h-4 fill-white" />
                   </a>
 
-                  {/* Black Circular Play Action Button with White Play Icon -> Opens Detailed Car Page */}
-                  <div
-                    onClick={(e) => {
-                      e.stopPropagation();
-                          navigate({ to: "/cars/$carId", params: { carId: card.id } });
-                    }}
-                    className="absolute right-3 bottom-2.5 w-7 h-7 rounded-full bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-700 flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
-                    title="View Car Details & Full Specs"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-white text-white ml-0.5" />
-                  </div>
                   {/* Car Image with smooth hover scale */}
                   <img
                     src={card.images[cardImageIndices[card.id] || 0]}
                     alt={`${card.name} - View ${(cardImageIndices[card.id] || 0) + 1}`}
                     loading="lazy"
                     draggable={false}
-                    className="max-h-36 sm:max-h-40 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
+                    className="max-h-28 sm:max-h-32 object-contain drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10"
                     key={`${card.id}-${cardImageIndices[card.id] || 0}`}
                   />
                 </div>
-                {/* Card Body with sharp square styling (no curved borders anywhere) */}
-                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                {/* Card Body (Compact size) */}
+                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
                   <div>
-                    <span className="text-xs text-neutral-400 font-medium block">
+                    <span className="text-[10px] text-neutral-400 font-medium block uppercase">
                       {card.category}
                     </span>
-                    <h3 className="text-base sm:text-lg font-black text-white leading-tight mt-1">
+                    <h3 className="text-sm font-black text-white leading-tight mt-0.5 line-clamp-1">
                       {card.name}
                     </h3>
                   </div>
 
-                  {/* Price Rows: Daily & Monthly Rates with strikethrough & discount */}
-                  <div className="space-y-1.5 pt-1">
+                  {/* Price Rows: Compact Daily & Monthly Rates */}
+                  <div className="space-y-0.5 pt-0.5">
                     {/* Daily Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-base sm:text-lg font-black text-white leading-none">
+                        <span className="text-xs sm:text-sm font-black text-white leading-none">
                           {formatPrice(card.dailyRate)}
                         </span>
-                        <span className="text-xs text-neutral-400 font-normal">/ Day</span>
+                        <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Day</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                         <span className="text-neutral-500 line-through">
                           {formatPrice(card.originalDailyRate)}
                         </span>
@@ -2532,12 +2509,12 @@ function CarShowcasePage() {
                     {/* Monthly Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-base sm:text-lg font-black text-white leading-none">
+                        <span className="text-xs sm:text-sm font-black text-white leading-none">
                           {formatPrice(card.monthlyRate)}
                         </span>
-                        <span className="text-xs text-neutral-400 font-normal">/ Monthly</span>
+                        <span className="text-[9px] sm:text-[10px] text-neutral-400 font-normal">/ Monthly</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                         <span className="text-neutral-500 line-through">
                           {formatPrice(card.originalMonthlyRate)}
                         </span>
@@ -2547,27 +2524,27 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Free Delivery & Insurance Included */}
-                  <div className="flex items-center gap-4 text-xs font-bold text-neutral-300 pt-1">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
+                  <div className="flex items-center gap-2.5 text-[10px] font-bold text-neutral-300 pt-0.5">
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-[#FFE600] fill-[#FFE600] text-black" /> Insurance Included
                     </span>
                   </div>
 
-                  {/* Action Buttons: WhatsApp & Inquire Now (sharp corners, Call Us moved to top-right phone icon) */}
-                  <div className="grid grid-cols-2 gap-2 pt-2">
+                  {/* Action Buttons: WhatsApp & Inquire Now */}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     <a
                       href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(card.name)}`}
                       target="_blank"
                       rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                      className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                      className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
                     >
                       <svg
                         viewBox="0 0 32 32"
-                        className="w-4 h-4 fill-white shrink-0"
+                        className="w-3.5 h-3.5 fill-white shrink-0"
                         xmlns="http://www.w3.org/2000/svg"
                       >
                         <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -2580,9 +2557,9 @@ function CarShowcasePage() {
                             e.stopPropagation();
                             navigate({ to: "/cars/$carId", params: { carId: card.id } });
                           }}
-                          className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2 rounded-none text-xs font-black transition-colors cursor-pointer"
+                          className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-yellow-400 text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
                     >
-                      <Calendar className="w-3.5 h-3.5" /> Inquire Now
+                      <Calendar className="w-3 h-3" /> Inquire Now
                     </button>
                   </div>
                 </div>
@@ -2838,7 +2815,7 @@ function CarShowcasePage() {
             </h2>
 
             <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Faster Rent a Car is a professional rent a car in Dubai service provider for all
+              LuxoraRent a Car is a professional rent a car in Dubai service provider for all
               requirements. We offer tailored rental plans and services for specific preferences.
               Our business, private, wedding, and desert safari car rental in Dubai services are
               available tailored to your requirements.{" "}
@@ -2924,7 +2901,7 @@ function CarShowcasePage() {
             Our <span className="text-[#FFE600] drop-shadow-xs" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.3)" }}>Premium Services</span>
           </h2>
           <p className="max-w-4xl text-center text-xs sm:text-sm text-neutral-300 leading-relaxed mb-8 sm:mb-12 font-normal">
-            At Faster Rent a Car, we specialize in fulfilling all{" "}
+            At LuxoraRent a Car, we specialize in fulfilling all{" "}
             <strong className="text-white italic font-bold">rent a car in Dubai</strong> requirements. Our
             clients can call us or request their car rental Dubai service any day of the week. We will
             ensure same-day delivery for private and business rent a car requirements. Also, chauffeur
@@ -2933,7 +2910,7 @@ function CarShowcasePage() {
             with same-day delivery or pickup.
           </p>
 
-          {/* 3-Car Showcase Lineup with Faster Car Rental Dubai Badge */}
+          {/* 3-Car Showcase Lineup with LuxoraCar Rental Dubai Badge */}
           <div className="relative w-full max-w-4xl flex flex-col items-center mb-12 sm:mb-16">
             <div className="flex items-end justify-center -space-x-6 sm:-space-x-12 w-full px-2">
               <div className="w-1/3 max-w-[280px] transition-transform duration-500 hover:scale-105 z-10">
@@ -3097,7 +3074,7 @@ function CarShowcasePage() {
               Our Locations
             </h2>
             <p className="text-sm sm:text-base text-neutral-300 leading-relaxed font-normal max-w-lg">
-              Partnered with the major car hire companies, Faster Rent A Car is your one-stop-solution to find a cheap car rental facility anywhere in Dubai.
+              Partnered with the major car hire companies, LuxoraRent A Car is your one-stop-solution to find a cheap car rental facility anywhere in Dubai.
             </p>
           </div>
 
@@ -3128,7 +3105,7 @@ function CarShowcasePage() {
         <div className="hidden lg:block absolute -right-10 bottom-6 w-72 xl:w-80 pointer-events-none select-none opacity-90 z-0">
           <img
             src={porscheRed}
-            alt="Faster Luxury Fleet"
+            alt="LuxoraLuxury Fleet"
             className="w-full h-auto object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.8)]"
           />
         </div>
@@ -3146,7 +3123,7 @@ function CarShowcasePage() {
                 />
               </div>
               <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed font-normal">
-                Faster Luxury Car Rental Dubai professional Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
+                LuxoraLuxury Car Rental Dubai professional Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
               </p>
               <a
                 href="#tailor-dubai"
@@ -3268,7 +3245,7 @@ function CarShowcasePage() {
           {/* Bottom Bar: Copyright */}
           <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
             <div>
-              © 2026 Faster Rent A Car LLC. All Rights Reserved.
+              © 2026 LuxoraRent A Car LLC. All Rights Reserved.
             </div>
             <div className="text-neutral-500">
               Luxury Supercar &amp; SUV Rental Dubai

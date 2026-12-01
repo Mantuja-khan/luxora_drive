@@ -44,6 +44,7 @@ export interface CarDocument {
   featureGroups?: FeatureGroup[];
   flashSale: FlashSaleOffer;
   featuredOnHome: boolean; // Flag to select whether car shows on the storefront Home Page
+  order?: number; // Display position number (1 = first, 2 = second, etc.)
   createdAt: string;
   updatedAt: string;
 }

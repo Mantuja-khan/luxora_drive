@@ -330,13 +330,11 @@ function BrandDetailPage() {
               </span>
               <div className="flex items-center gap-3">
                 {((brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo) && (
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 bg-[#0f1118] border border-neutral-800 flex items-center justify-center shrink-0">
-                    <img
-                      src={(brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo}
-                      alt={brand.name}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
+                  <img
+                    src={(brand as any)?.logo || (brand as any)?.image || allCarBrands.find((b) => b.id.toLowerCase() === (brandSlug || "").toLowerCase())?.logo}
+                    alt={brand.name}
+                    className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0"
+                  />
                 )}
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
                   {brand.name} <span className="text-[#FFE600]">RENTAL DUBAI</span>
@@ -387,61 +385,6 @@ function BrandDetailPage() {
                 </Link>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          TOP VIP CONCIERGE CTA SECTION
-          ========================================================================= */}
-      <section className="w-full bg-[#0d0f17] border-y border-neutral-800 py-6 px-4 sm:px-8 lg:px-12 relative overflow-hidden">
-        <div className="w-full max-w-[1720px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="space-y-1.5 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[#FFE600]/10 border border-[#FFE600]/40 text-[#FFE600] text-[10px] font-black uppercase tracking-widest">
-              <Sparkles className="w-3 h-3" />
-              <span>OFFICIAL VIP {brand.name} FLEET CONCIERGE</span>
-            </div>
-            <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white font-cinzel tracking-tight uppercase">
-              NEED INSTANT 30-MINUTE {brand.name} DELIVERY IN DUBAI?
-            </h2>
-            <p className="text-xs text-neutral-400 max-w-2xl font-normal">
-              Zero security deposit options &bull; Comprehensive VIP insurance included &bull; 24/7 dedicated concierge service across DXB Airport, Dubai Marina, Downtown, and Palm Jumeirah.
-            </p>
-          </div>
-
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-            <a
-              href={`https://wa.me/?text=Hello%20Luxora%20Drive%2C%20I%20want%20to%20inquire%20about%20${encodeURIComponent(brand.name)}%20rental%20in%20Dubai`}
-              target="_blank"
-              rel="noreferrer"
-              className="px-5 py-2.5 bg-[#1E7E34] hover:bg-[#186429] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md rounded-none"
-            >
-              <svg viewBox="0 0 32 32" className="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
-                <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-              </svg>
-              <span>WhatsApp Concierge</span>
-            </a>
-
-            <a
-              href="tel:9953255154"
-              className="px-5 py-2.5 bg-[#B30006] hover:bg-[#8f0005] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md rounded-none"
-            >
-              <Phone className="w-4 h-4" />
-              <span>Call VIP Desk</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => {
-                setInquiryCarName(brand.name);
-                setIsInquiryModalOpen(true);
-              }}
-              className="px-5 py-2.5 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md rounded-none cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Fast VIP Inquiry</span>
-            </button>
           </div>
         </div>
       </section>
@@ -529,9 +472,9 @@ function BrandDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider */}
+                  {/* Car Preview Box with 3-Image Slider (Compact) */}
                   <div
-                    className={`relative w-full h-48 sm:h-52 p-3 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -585,53 +528,41 @@ function BrandDetailPage() {
                       <Phone className="w-4 h-4 fill-black" />
                     </a>
 
-                    {/* Circular Play Action Button */}
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate({ to: "/cars/$carId", params: { carId: card.id } });
-                      }}
-                      className="absolute right-3 bottom-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-[#ffd900] text-black flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
-                      title="View Car Details"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-black text-black ml-0.5" />
-                    </div>
-
                     {/* Car Image with smooth hover scale */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="max-h-36 sm:max-h-40 object-contain transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10 drop-shadow-[0_12px_14px_rgba(0,0,0,0.4)]"
+                      className="max-h-28 sm:max-h-32 object-contain transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10 drop-shadow-[0_12px_14px_rgba(0,0,0,0.4)]"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                  {/* Card Body (Compact) */}
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-xs font-medium block text-neutral-400">
+                      <span className="text-[10px] font-medium block uppercase text-neutral-400">
                         {card.category}
                       </span>
-                      <h3 className="text-base sm:text-lg font-black font-cinzel leading-tight mt-1 text-white">
+                      <h3 className="text-sm font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
 
-                    {/* Price Rows */}
-                    <div className="space-y-1.5 pt-1">
+                    {/* Price Rows (Compact) */}
+                    <div className="space-y-0.5 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black leading-none text-white">
+                          <span className="text-xs sm:text-sm font-black leading-none text-white">
                             {formatPrice(card.dailyRate)}
                           </span>
-                          <span className="text-xs font-normal text-neutral-400">
+                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
                             / Day
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(card.originalDailyRate)}
                           </span>
@@ -644,14 +575,14 @@ function BrandDetailPage() {
                       {/* Monthly Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black leading-none text-white">
+                          <span className="text-xs sm:text-sm font-black leading-none text-white">
                             {formatPrice(card.monthlyRate)}
                           </span>
-                          <span className="text-xs font-normal text-neutral-400">
+                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
                             / Monthly
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(monthlyOriginalRate)}
                           </span>
@@ -663,17 +594,17 @@ function BrandDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-4 text-xs font-bold pt-1 text-neutral-300">
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Free Delivery
+                    <div className="flex items-center gap-2.5 text-[10px] font-bold pt-0.5 text-neutral-300">
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Free Delivery
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Insurance Included
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Insurance Included
                       </span>
                     </div>
 
                     {/* Action Buttons: WhatsApp & Inquire Now */}
-                    <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(
                           card.name
@@ -681,11 +612,11 @@ function BrandDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
-                          className="w-4 h-4 fill-white shrink-0"
+                          className="w-3.5 h-3.5 fill-white shrink-0"
                           xmlns="http://www.w3.org/2000/svg"
                         >
                           <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -698,9 +629,9 @@ function BrandDetailPage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: card.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-2 px-2 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-[#ffd900] text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
                       >
-                        <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
+                        <Calendar className="w-3 h-3 text-black" /> Inquire Now
                       </button>
                     </div>
                   </div>
@@ -709,130 +640,6 @@ function BrandDetailPage() {
             })}
           </div>
           )}
-        </div>
-      </section>
-
-      {/* =========================================================================
-          EXCLUSIVE CTA SECTION FOR ALL BRAND PAGES
-          ========================================================================= */}
-      <section className="w-full bg-[#0e1017] text-white py-14 sm:py-18 px-4 sm:px-8 lg:px-12 relative overflow-hidden border-t border-neutral-800">
-        {/* Subtle radial luxury glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,230,0,0.06)_0%,rgba(14,16,23,0.95)_70%,#07080b_100%)] pointer-events-none" />
-
-        <div className="w-full max-w-[1720px] mx-auto relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Bold Headline & Value Proposition */}
-            <div className="lg:col-span-7 space-y-4 text-left">
-              <span className="text-xs font-black tracking-widest uppercase text-[#FFE600] px-3 py-1 bg-white/5 border border-white/10 inline-block">
-                VIP DUBAI CONCIERGE & DOORSTEP DELIVERY
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-black font-cinzel uppercase tracking-tight leading-tight text-white">
-                READY TO EXPERIENCE THE BEST{" "}
-                <span className="text-[#FFE600]">{brand.name}</span> IN DUBAI?
-              </h2>
-              <p className="text-sm sm:text-base text-neutral-300 font-normal leading-relaxed max-w-2xl">
-                Whether you need a high-performance {brand.name} for the weekend or long-term monthly prestige,
-                Luxora Drive guarantees immediate 30-minute delivery to your hotel, villa, or DXB VIP terminal with zero paperwork hassle.
-              </p>
-
-              {/* 4 Feature Highlights */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                <div className="flex items-start gap-3 bg-white/5 p-3 border border-white/10">
-                  <Shield className="w-5 h-5 text-[#FFE600] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-xs font-bold text-white block uppercase">Comprehensive Insurance</span>
-                    <span className="text-[11px] text-neutral-400">Full cover included with every rental</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 bg-white/5 p-3 border border-white/10">
-                  <Clock className="w-5 h-5 text-[#FFE600] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-xs font-bold text-white block uppercase">30-Min Instant Delivery</span>
-                    <span className="text-[11px] text-neutral-400">Anywhere across Dubai & Abu Dhabi</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 bg-white/5 p-3 border border-white/10">
-                  <Sparkles className="w-5 h-5 text-[#FFE600] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-xs font-bold text-white block uppercase">Zero Deposit Options</span>
-                    <span className="text-[11px] text-neutral-400">Flexible credit card or cash options</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 bg-white/5 p-3 border border-white/10">
-                  <Headphones className="w-5 h-5 text-[#FFE600] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-xs font-bold text-white block uppercase">24/7 Dedicated Concierge</span>
-                    <span className="text-[11px] text-neutral-400">Direct WhatsApp support anytime</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Instant Action Call & WhatsApp Box */}
-            <div className="lg:col-span-5 bg-[#12141e] text-white p-6 sm:p-8 shadow-2xl border border-neutral-800 space-y-4">
-              <div className="border-b border-neutral-800 pb-3">
-                <span className="text-[10px] font-bold text-[#FFE600] uppercase tracking-wider block">
-                  FAST TRACK VIP RESERVATION
-                </span>
-                <h3 className="text-xl sm:text-2xl font-black font-cinzel uppercase text-white mt-0.5">
-                  RESERVE YOUR {brand.name}
-                </h3>
-                <p className="text-xs text-neutral-400 mt-1">
-                  Connect with our fleet manager for bespoke pricing and instant confirmation.
-                </p>
-              </div>
-
-              {/* Direct Booking Phone CTA */}
-              <a
-                href="tel:9953255154"
-                className="w-full flex items-center justify-between p-3.5 bg-[#0a0c14] hover:bg-[#07080b] border border-neutral-800 transition-colors group cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#FFE600] text-black flex items-center justify-center shrink-0 font-bold">
-                    <Phone className="w-5 h-5 text-black" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block">Call VIP Desk 24/7</span>
-                    <span className="text-base sm:text-lg font-black text-white tracking-wide font-mono">
-                      9953255154
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-[#FFE600] transition-transform group-hover:translate-x-1" />
-              </a>
-
-              {/* WhatsApp Action Button */}
-              <a
-                href={`https://wa.me/?text=Hi%20Luxora%20Drive%2C%20I%20am%20interested%20in%20booking%20a%20${encodeURIComponent(
-                  brand.name
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full flex items-center justify-center gap-2 bg-[#1E7E34] hover:bg-[#186429] text-white py-3.5 px-4 font-bold text-sm uppercase tracking-wider shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-              >
-                <svg
-                  viewBox="0 0 32 32"
-                  className="w-5 h-5 fill-white shrink-0"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-                </svg>
-                <span>Instant WhatsApp Booking</span>
-              </a>
-
-              {/* Explore Other Cars Link */}
-              <Link
-                to="/"
-                className="w-full flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-3 px-4 font-black text-xs uppercase tracking-wider transition-colors"
-              >
-                <Key className="w-4 h-4 text-black" />
-                <span>View Full Dubai Fleet</span>
-              </Link>
-            </div>
-          </div>
         </div>
       </section>
 

@@ -72,6 +72,14 @@ export async function getCarsDb() {
 // In-memory fleet cache (cloned to avoid mutations)
 let memoryFleet: CarDocument[] = INITIAL_FLEET.map((c) => ({ ...c }));
 
+const sortCarsByOrder = (cars: CarDocument[]): CarDocument[] =>
+  [...cars].sort((a, b) => {
+    const oa = typeof a.order === "number" && a.order > 0 ? a.order : 999999;
+    const ob = typeof b.order === "number" && b.order > 0 ? b.order : 999999;
+    if (oa !== ob) return oa - ob;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
+
 export async function getAllCars(): Promise<CarDocument[]> {
   try {
     const db = await getCarsDb();
@@ -79,7 +87,7 @@ export async function getAllCars(): Promise<CarDocument[]> {
       const collection = db.collection("cars");
       const mongoCars = await collection.find({}).sort({ createdAt: -1 }).toArray();
       if (mongoCars) {
-        const clean = toPlainCars(mongoCars);
+        const clean = sortCarsByOrder(toPlainCars(mongoCars));
         memoryFleet = clean;
         return clean;
       }
@@ -87,7 +95,7 @@ export async function getAllCars(): Promise<CarDocument[]> {
   } catch (err) {
     console.error("[MongoDB getAllCars error, using fallback]:", err);
   }
-  return toPlainCars(memoryFleet);
+  return sortCarsByOrder(toPlainCars(memoryFleet));
 }
 
 export async function createCar(
@@ -96,6 +104,7 @@ export async function createCar(
   const newCar: CarDocument = {
     ...carData,
     featuredOnHome: carData.featuredOnHome ?? true,
+    order: typeof carData.order === "number" && carData.order > 0 ? carData.order : 9999,
     id: `car-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

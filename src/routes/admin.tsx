@@ -52,7 +52,8 @@ import {
   getBrandsServerFn,
   createBrandServerFn,
   updateBrandServerFn,
-  deleteBrandServerFn
+  deleteBrandServerFn,
+  sortCarsByOrder
 } from "../lib/cars-api";
 import {
   type CarDocument,
@@ -113,6 +114,7 @@ interface CarFormState {
     badgeText: string;
   };
   featuredOnHome: boolean;
+  order: string;
 }
 
 const emptyCarFormState: CarFormState = {
@@ -146,7 +148,8 @@ const emptyCarFormState: CarFormState = {
     dealPrice: 900,
     badgeText: "FLASH SALE"
   },
-  featuredOnHome: true
+  featuredOnHome: true,
+  order: ""
 };
 
 interface CategoryFormState {
@@ -202,6 +205,8 @@ function AdminDashboardPage() {
   const [filterHomeOnly, setFilterHomeOnly] = useState<boolean>(false);
   const [filterFlashOnly, setFilterFlashOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [orderDrafts, setOrderDrafts] = useState<Record<string, string>>({});
+  const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
 
   // Categories State
   const [categories, setCategories] = useState<CategoryDocument[]>(INITIAL_CATEGORIES);
@@ -316,11 +321,12 @@ function AdminDashboardPage() {
     try {
       const list = await getCarsServerFn();
       if (list && list.length > 0) {
-        setCars(list);
-        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(list)); } catch {}
+        const sorted = sortCarsByOrder(list);
+        setCars(sorted);
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(sorted)); } catch {}
       }
     } catch {
-      setCars(INITIAL_FLEET);
+      setCars(sortCarsByOrder(INITIAL_FLEET));
     } finally {
       setIsLoadingCars(false);
     }
@@ -401,7 +407,8 @@ function AdminDashboardPage() {
       newFeatureInput: "",
       featureGroups: groups,
       flashSale: { ...car.flashSale },
-      featuredOnHome: car.featuredOnHome !== false
+      featuredOnHome: car.featuredOnHome !== false,
+      order: typeof car.order === "number" && car.order > 0 && car.order < 9999 ? String(car.order) : ""
     });
     setNewHeadingInput("");
     setIsEditingCar(true);
@@ -461,15 +468,65 @@ function AdminDashboardPage() {
     });
   };
 
+  const parseBulkFeaturePoints = (rawText: string): string[] => {
+    if (!rawText || !rawText.trim()) return [];
+    const lines = rawText.split(/\r?\n/);
+    const result: string[] = [];
+
+    for (const rawLine of lines) {
+      const segments = /[•|;✓✔➜]/.test(rawLine)
+        ? rawLine.split(/[•|;✓✔➜]+/)
+        : [rawLine];
+
+      for (const seg of segments) {
+        const cleaned = seg
+          .trim()
+          .replace(/^(?:[-*•●◦▪▫▸►➤➜✓✔☑☐]+|\d+[.)\]])\s*/, "")
+          .trim();
+        if (cleaned) {
+          result.push(cleaned);
+        }
+      }
+    }
+
+    const seen = new Set<string>();
+    return result.filter((item) => {
+      const key = item.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  const handleSplitGroupInputByComma = (groupIndex: number) => {
+    setCarFormData((prev) => {
+      const copy = [...prev.featureGroups];
+      const target = copy[groupIndex];
+      const current = target.newPointInput || "";
+      if (!current.includes(",")) return prev;
+      const converted = current
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join("\n");
+      copy[groupIndex] = { ...target, newPointInput: converted };
+      return { ...prev, featureGroups: copy };
+    });
+  };
+
   const handleAddPointToGroup = (groupIndex: number) => {
     setCarFormData((prev) => {
       const copy = [...prev.featureGroups];
       const target = copy[groupIndex];
-      const text = (target.newPointInput || "").trim();
-      if (!text) return prev;
+      const parsedPoints = parseBulkFeaturePoints(target.newPointInput || "");
+      if (parsedPoints.length === 0) return prev;
+
+      const existingKeys = new Set(target.points.map((p) => p.toLowerCase()));
+      const newUniquePoints = parsedPoints.filter((p) => !existingKeys.has(p.toLowerCase()));
+
       copy[groupIndex] = {
         ...target,
-        points: [...target.points, text],
+        points: [...target.points, ...newUniquePoints],
         newPointInput: ""
       };
       return { ...prev, featureGroups: copy };
@@ -566,6 +623,9 @@ function AdminDashboardPage() {
       .filter((g) => g.heading.trim().length > 0)
       .map((g) => ({ heading: g.heading.trim(), points: g.points }));
 
+    const parsedOrder = Number(carFormData.order);
+    const normalizedOrder = Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999;
+
     const payload = {
       name: carFormData.name,
       brand: carFormData.brand,
@@ -588,7 +648,8 @@ function AdminDashboardPage() {
         dealPrice: Number(carFormData.flashSale.dealPrice) || Number(carFormData.dailyRate),
         badgeText: carFormData.flashSale.badgeText || "SPECIAL OFFER"
       },
-      featuredOnHome: Boolean(carFormData.featuredOnHome)
+      featuredOnHome: Boolean(carFormData.featuredOnHome),
+      order: normalizedOrder
     };
 
     try {
@@ -598,7 +659,7 @@ function AdminDashboardPage() {
         });
         if (updated) {
           setCars((prev) => {
-            const next = prev.map((c) => (c.id === updated.id ? updated : c));
+            const next = sortCarsByOrder(prev.map((c) => (c.id === updated.id ? updated : c)));
             try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
             return next;
           });
@@ -608,7 +669,7 @@ function AdminDashboardPage() {
         const created = await createCarServerFn({ data: payload });
         if (created) {
           setCars((prev) => {
-            const next = [created, ...prev];
+            const next = sortCarsByOrder([created, ...prev]);
             try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
             return next;
           });
@@ -637,6 +698,46 @@ function AdminDashboardPage() {
       });
     } catch (err: any) {
       alert(`Failed to delete car: ${err?.message || "Please login again"}`);
+    }
+  };
+
+  const handleUpdateCarOrder = async (car: CarDocument, rawValue: string) => {
+    const trimmed = rawValue.trim();
+    const parsed = Number(trimmed);
+    const nextOrder = trimmed !== "" && Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 9999;
+
+    const currentNormalized =
+      typeof car.order === "number" && car.order > 0 && car.order < 9999 ? car.order : 9999;
+    if (nextOrder === currentNormalized) {
+      setOrderDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[car.id];
+        return copy;
+      });
+      return;
+    }
+
+    setSavingOrderId(car.id);
+    try {
+      const updated = await updateCarServerFn({
+        data: { id: car.id, updates: { order: nextOrder } }
+      });
+      setCars((prev) => {
+        const next = sortCarsByOrder(
+          prev.map((c) => (c.id === car.id ? { ...c, ...(updated || {}), order: nextOrder } : c))
+        );
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+        return next;
+      });
+      setOrderDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[car.id];
+        return copy;
+      });
+    } catch (err: any) {
+      alert(`Failed to update display order: ${err?.message || "Please login again"}`);
+    } finally {
+      setSavingOrderId(null);
     }
   };
 
@@ -1044,18 +1145,20 @@ function AdminDashboardPage() {
     }
   };
 
-  // Filter cars
-  const filteredCars = cars.filter((c) => {
-    const matchesBrand = filterBrand === "ALL" || c.brand.toLowerCase() === filterBrand.toLowerCase();
-    const matchesCategory = filterCategory === "ALL" || c.category.toLowerCase() === filterCategory.toLowerCase();
-    const matchesHome = !filterHomeOnly || c.featuredOnHome !== false;
-    const matchesFlash = !filterFlashOnly || c.flashSale?.active;
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.location.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesBrand && matchesCategory && matchesHome && matchesFlash && matchesSearch;
-  });
+  // Filter cars (always sorted number-wise by display order)
+  const filteredCars = sortCarsByOrder(
+    cars.filter((c) => {
+      const matchesBrand = filterBrand === "ALL" || c.brand.toLowerCase() === filterBrand.toLowerCase();
+      const matchesCategory = filterCategory === "ALL" || c.category.toLowerCase() === filterCategory.toLowerCase();
+      const matchesHome = !filterHomeOnly || c.featuredOnHome !== false;
+      const matchesFlash = !filterFlashOnly || c.flashSale?.active;
+      const matchesSearch =
+        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.location.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesBrand && matchesCategory && matchesHome && matchesFlash && matchesSearch;
+    })
+  );
 
   const totalVehicles = cars.length;
   const activeFlashSales = cars.filter((c) => c.flashSale?.active).length;
@@ -1409,10 +1512,11 @@ function AdminDashboardPage() {
                 <table className="w-full text-left text-xs text-neutral-300">
                   <thead className="bg-[#0b0c12] text-neutral-400 uppercase text-[10px] tracking-wider border-b border-neutral-800">
                     <tr>
+                      <th className="px-4 py-3.5 text-center w-24">Order #</th>
                       <th className="px-4 py-3.5">Vehicle</th>
                       <th className="px-4 py-3.5">Brand & Category</th>
                       <th className="px-4 py-3.5">Pricing (AED)</th>
-                      <th className="px-4 py-3.5 text-center">Home Showcase</th>
+                      <th className="px-4 py-3.5 text-center">Product Cards</th>
                       <th className="px-4 py-3.5 text-center">Flash Deal</th>
                       <th className="px-4 py-3.5 text-right">Actions</th>
                     </tr>
@@ -1420,7 +1524,7 @@ function AdminDashboardPage() {
                   <tbody className="divide-y divide-neutral-800/80">
                     {filteredCars.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-6 py-12 text-center text-neutral-500">
+                        <td colSpan={7} className="px-6 py-12 text-center text-neutral-500">
                           <Car className="w-8 h-8 mx-auto mb-2 opacity-30" />
                           <p className="font-bold uppercase text-xs">No vehicles match current search or filters</p>
                         </td>
@@ -1429,9 +1533,54 @@ function AdminDashboardPage() {
                       filteredCars.map((car) => {
                         const isFlash = Boolean(car.flashSale?.active);
                         const isFeatured = car.featuredOnHome !== false;
+                        const currentOrderStr =
+                          typeof car.order === "number" && car.order > 0 && car.order < 9999
+                            ? String(car.order)
+                            : "";
+                        const draftVal = orderDrafts[car.id] ?? currentOrderStr;
+                        const hasDraftChange =
+                          orderDrafts[car.id] !== undefined && orderDrafts[car.id] !== currentOrderStr;
 
                         return (
                           <tr key={car.id} className="hover:bg-neutral-900/50 transition-colors">
+                            <td className="px-4 py-3 text-center">
+                              <div className="flex items-center justify-center gap-1">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={draftVal}
+                                  onChange={(e) =>
+                                    setOrderDrafts((prev) => ({ ...prev, [car.id]: e.target.value }))
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      handleUpdateCarOrder(car, draftVal);
+                                    }
+                                  }}
+                                  onBlur={() => {
+                                    if (hasDraftChange) {
+                                      handleUpdateCarOrder(car, draftVal);
+                                    }
+                                  }}
+                                  placeholder="Auto"
+                                  title="Set number position (1 = first, 2 = second...)"
+                                  className="w-14 px-1.5 py-1 bg-neutral-900 border border-neutral-800 text-center text-xs font-black text-[#FFE600] focus:border-[#FFE600] focus:outline-none placeholder:text-neutral-600 placeholder:font-normal"
+                                />
+                                {hasDraftChange && (
+                                  <button
+                                    type="button"
+                                    disabled={savingOrderId === car.id}
+                                    onClick={() => handleUpdateCarOrder(car, draftVal)}
+                                    title="Save position number"
+                                    className="p-1 bg-[#FFE600] hover:bg-yellow-300 text-black font-black cursor-pointer"
+                                  >
+                                    <Check className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-3">
                                 <div className="w-16 h-11 bg-neutral-900 border border-neutral-800 overflow-hidden shrink-0 relative">
@@ -1696,20 +1845,18 @@ function AdminDashboardPage() {
                         </span>
                       </div>
 
-                      {/* Brand Name with Logo on Left & Slug */}
+                      {/* Brand Name with Clean Logo on Left & Slug */}
                       <div className="flex items-center gap-2 mb-1">
                         {brand.logo || brand.image ? (
-                          <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
-                            <img
-                              src={brand.logo || brand.image}
-                              alt={brand.name}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          </div>
+                          <img
+                            src={brand.logo || brand.image}
+                            alt={brand.name}
+                            className="w-5 h-5 object-contain shrink-0"
+                          />
                         ) : (
-                          <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                          <span className="w-5 text-center text-[10px] font-black text-[#FFE600] shrink-0">
                             {brand.name[0]}
-                          </div>
+                          </span>
                         )}
                         <h3 className="font-black text-white uppercase text-sm tracking-wide group-hover:text-[#FFE600] transition-colors truncate">
                           {brand.name}
@@ -1810,25 +1957,46 @@ function AdminDashboardPage() {
                   <Info className="w-3.5 h-3.5 text-[#FFE600]" /> 1. Vehicle Details & Showcase
                 </h4>
 
-                {/* Home Page Showcase Toggle */}
-                <div className="p-3 bg-neutral-900 border border-neutral-800 flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-white text-xs flex items-center gap-1.5">
-                      <Eye className="w-4 h-4 text-[#FFE600]" /> Show on Storefront Home Page
-                    </span>
-                    <p className="text-[11px] text-neutral-400 mt-0.5">
-                      Enable this so visitors can see this car in &quot;OUR BEST RENTED&quot; showcase
-                    </p>
+                {/* Product Card Visibility + Number-Wise Position Control */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-3 bg-neutral-900 border border-neutral-800 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                        <Eye className="w-4 h-4 text-[#FFE600]" /> Show on Home Product Cards
+                      </span>
+                      <p className="text-[11px] text-neutral-400 mt-0.5">
+                        Turn ON to display this car in Home page product cards (&quot;OUR BEST RENTED&quot;)
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={carFormData.featuredOnHome}
+                        onChange={(e) => setCarFormData({ ...carFormData, featuredOnHome: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-neutral-800 peer-focus:outline-none rounded-none peer peer-checked:after:translate-x-full peer-checked:after:border-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FFE600]"></div>
+                    </label>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+
+                  <div className="p-3 bg-neutral-900 border border-neutral-800 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                        <Layers className="w-4 h-4 text-[#FFE600]" /> Product Card Number / Order
+                      </span>
+                      <p className="text-[11px] text-neutral-400 mt-0.5">
+                        Set sequence number (1 = First, 2 = Second...). Leave blank for auto order.
+                      </p>
+                    </div>
                     <input
-                      type="checkbox"
-                      checked={carFormData.featuredOnHome}
-                      onChange={(e) => setCarFormData({ ...carFormData, featuredOnHome: e.target.checked })}
-                      className="sr-only peer"
+                      type="number"
+                      min={1}
+                      value={carFormData.order}
+                      onChange={(e) => setCarFormData({ ...carFormData, order: e.target.value })}
+                      placeholder="e.g. 1"
+                      className="w-24 px-3 py-2 bg-neutral-950 border border-neutral-800 text-center text-sm font-black text-[#FFE600] focus:outline-none focus:border-[#FFE600] placeholder:text-neutral-600 placeholder:font-normal shrink-0"
                     />
-                    <div className="w-11 h-6 bg-neutral-800 peer-focus:outline-none rounded-none peer peer-checked:after:translate-x-full peer-checked:after:border-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FFE600]"></div>
-                  </label>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2148,7 +2316,7 @@ function AdminDashboardPage() {
                       <Sparkles className="w-3.5 h-3.5 text-[#FFE600]" /> 6. Categorized Features
                     </h4>
                     <p className="text-[10px] text-neutral-400 mt-0.5">
-                      Write category headings (e.g. Technology, Comfort, Safety) and add bullet points under each.
+                      Create category headings (e.g. Technology, Comfort, Safety) and type or paste bulk features under each — auto-detects items and adds them on Enter.
                     </p>
                   </div>
                 </div>
@@ -2192,78 +2360,134 @@ function AdminDashboardPage() {
 
                 {/* Feature Groups List */}
                 <div className="space-y-4">
-                  {carFormData.featureGroups.map((group, gIdx) => (
-                    <div key={gIdx} className="bg-neutral-900 border border-neutral-800 p-4 space-y-3">
-                      {/* Heading Row */}
-                      <div className="flex items-center gap-2 border-b border-neutral-800 pb-2">
-                        <span className="text-xs text-[#FFE600] font-bold">Category:</span>
-                        <input
-                          type="text"
-                          value={group.heading}
-                          onChange={(e) => handleUpdateGroupHeading(gIdx, e.target.value)}
-                          placeholder="Category Heading Name"
-                          className="flex-1 px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-white text-xs font-black focus:border-[#FFE600] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveFeatureGroup(gIdx)}
-                          className="text-neutral-500 hover:text-rose-400 p-1 transition-colors cursor-pointer"
-                          title="Remove this entire category"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                  {carFormData.featureGroups.map((group, gIdx) => {
+                    const rawInput = group.newPointInput || "";
+                    const detectedPoints = parseBulkFeaturePoints(rawInput);
+                    const lineCount = rawInput ? rawInput.split(/\r?\n/).length : 1;
 
-                      {/* Display existing points with yellow arrow */}
-                      {group.points.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {group.points.map((pt, pIdx) => (
-                            <span
-                              key={pIdx}
-                              className="px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-neutral-200 text-xs flex items-center gap-1.5"
-                            >
-                              <span className="text-[#FFE600] font-black text-xs">➜</span>
-                              <span>{pt}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemovePointFromGroup(gIdx, pIdx)}
-                                className="text-neutral-400 hover:text-rose-400 font-bold ml-1.5 cursor-pointer"
-                              >
-                                &times;
-                              </button>
-                            </span>
-                          ))}
+                    return (
+                      <div key={gIdx} className="bg-neutral-900 border border-neutral-800 p-4 space-y-3">
+                        {/* Heading Row */}
+                        <div className="flex items-center gap-2 border-b border-neutral-800 pb-2">
+                          <span className="text-xs text-[#FFE600] font-bold">Category:</span>
+                          <input
+                            type="text"
+                            value={group.heading}
+                            onChange={(e) => handleUpdateGroupHeading(gIdx, e.target.value)}
+                            placeholder="Category Heading Name"
+                            className="flex-1 px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-white text-xs font-black focus:border-[#FFE600] focus:outline-none"
+                          />
+                          <span className="text-[10px] font-bold px-2 py-0.5 bg-neutral-950 border border-neutral-800 text-neutral-400 shrink-0">
+                            {group.points.length} {group.points.length === 1 ? "feature" : "features"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFeatureGroup(gIdx)}
+                            className="text-neutral-500 hover:text-rose-400 p-1 transition-colors cursor-pointer"
+                            title="Remove this entire category"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
-                      ) : (
-                        <p className="text-[11px] text-neutral-500 italic">No bullet points added under this heading yet.</p>
-                      )}
 
-                      {/* Add Point Input */}
-                      <div className="flex gap-2 pt-1">
-                        <input
-                          type="text"
-                          value={group.newPointInput || ""}
-                          onChange={(e) => handleUpdateGroupInput(gIdx, e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddPointToGroup(gIdx);
-                            }
-                          }}
-                          placeholder={`Add bullet point under "${group.heading}" (Press Enter)...`}
-                          className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none"
-                        />
-                        <Button
-                          type="button"
-                          onClick={() => handleAddPointToGroup(gIdx)}
-                          variant="outline"
-                          className="border-neutral-700 hover:bg-neutral-800 text-white text-xs px-3 rounded-none cursor-pointer"
-                        >
-                          + Add Point
-                        </Button>
+                        {/* Display existing points with yellow arrow */}
+                        {group.points.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {group.points.map((pt, pIdx) => (
+                              <span
+                                key={pIdx}
+                                className="px-2.5 py-1 bg-neutral-950 border border-neutral-800 text-neutral-200 text-xs flex items-center gap-1.5"
+                              >
+                                <span className="text-[#FFE600] font-black text-xs">➜</span>
+                                <span>{pt}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemovePointFromGroup(gIdx, pIdx)}
+                                  className="text-neutral-400 hover:text-rose-400 font-bold ml-1.5 cursor-pointer"
+                                >
+                                  &times;
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-neutral-500 italic">No bullet points added under this heading yet.</p>
+                        )}
+
+                        {/* Smart Single / Bulk Paste Point Input */}
+                        <div className="space-y-2 pt-1">
+                          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-start">
+                            <textarea
+                              rows={Math.min(Math.max(lineCount, 2), 6)}
+                              value={rawInput}
+                              onChange={(e) => handleUpdateGroupInput(gIdx, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                  e.preventDefault();
+                                  handleAddPointToGroup(gIdx);
+                                }
+                              }}
+                              placeholder={`Type a single feature OR paste bulk features under "${group.heading}" (one per line, bullets • - *, or numbered), then press Enter...`}
+                              className="flex-1 px-2.5 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:border-[#FFE600] focus:outline-none resize-y leading-relaxed"
+                            />
+                            <Button
+                              type="button"
+                              onClick={() => handleAddPointToGroup(gIdx)}
+                              variant="outline"
+                              className="border-neutral-700 hover:bg-neutral-800 text-white text-xs px-3 py-2 rounded-none cursor-pointer shrink-0 h-auto"
+                            >
+                              {detectedPoints.length > 1 ? `+ Add ${detectedPoints.length} Features` : "+ Add Point"}
+                            </Button>
+                          </div>
+
+                          {/* Live Auto-Detection Bar */}
+                          {rawInput.trim().length > 0 && (
+                            <div className="bg-neutral-950/90 border border-neutral-800 px-3 py-2 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-[#FFE600] flex items-center gap-1.5">
+                                  <span>
+                                    ✓ {detectedPoints.length} {detectedPoints.length === 1 ? "feature" : "features"} detected
+                                  </span>
+                                  <span className="text-neutral-400 font-normal">
+                                    — Press <kbd className="px-1 py-0.5 bg-neutral-900 border border-neutral-700 text-neutral-200 text-[10px]">Enter</kbd> to add
+                                  </span>
+                                </span>
+
+                                {detectedPoints.length === 1 && rawInput.includes(",") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSplitGroupInputByComma(gIdx)}
+                                    className="text-[10px] font-bold uppercase px-2 py-0.5 bg-neutral-900 border border-[#FFE600]/50 text-[#FFE600] hover:bg-[#FFE600] hover:text-black transition-colors cursor-pointer"
+                                  >
+                                    Split by comma (,)
+                                  </button>
+                                )}
+                              </div>
+
+                              {detectedPoints.length > 1 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {detectedPoints.slice(0, 12).map((dp, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="px-2 py-0.5 bg-neutral-900 border border-dashed border-neutral-700 text-neutral-300 text-[10px] flex items-center gap-1"
+                                    >
+                                      <span className="text-[#FFE600]">➜</span>
+                                      <span>{dp}</span>
+                                    </span>
+                                  ))}
+                                  {detectedPoints.length > 12 && (
+                                    <span className="px-2 py-0.5 text-neutral-400 text-[10px] font-bold">
+                                      +{detectedPoints.length - 12} more
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

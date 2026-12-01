@@ -359,9 +359,9 @@ function CategoryDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider */}
+                  {/* Car Preview Box with 3-Image Slider (Compact) */}
                   <div
-                    className={`relative w-full h-48 sm:h-52 p-3 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full h-36 sm:h-40 p-2 flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -415,53 +415,41 @@ function CategoryDetailPage() {
                       <Phone className="w-4 h-4 fill-black" />
                     </a>
 
-                    {/* Circular Play Action Button */}
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate({ to: "/cars/$carId", params: { carId: card.id } });
-                      }}
-                      className="absolute right-3 bottom-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-[#ffd900] text-black flex items-center justify-center shadow-md cursor-pointer hover:scale-110 active:scale-95 transition-transform z-20"
-                      title="View Car Details"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-black text-black ml-0.5" />
-                    </div>
-
                     {/* Car Image with smooth hover scale */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="max-h-36 sm:max-h-40 object-contain transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10 drop-shadow-[0_12px_14px_rgba(0,0,0,0.4)]"
+                      className="max-h-28 sm:max-h-32 object-contain transition-transform duration-300 group-hover:scale-108 select-none pointer-events-none relative z-10 drop-shadow-[0_12px_14px_rgba(0,0,0,0.4)]"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>
 
-                  {/* Card Body */}
-                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                  {/* Card Body (Compact) */}
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-xs font-medium block text-neutral-400">
+                      <span className="text-[10px] font-medium block uppercase text-neutral-400">
                         {card.category}
                       </span>
-                      <h3 className="text-base sm:text-lg font-black font-cinzel leading-tight mt-1 text-white">
+                      <h3 className="text-sm font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
 
-                    {/* Price Rows */}
-                    <div className="space-y-1.5 pt-1">
+                    {/* Price Rows (Compact) */}
+                    <div className="space-y-0.5 pt-0.5">
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black leading-none text-white">
+                          <span className="text-xs sm:text-sm font-black leading-none text-white">
                             {formatPrice(card.dailyRate)}
                           </span>
-                          <span className="text-xs font-normal text-neutral-400">
+                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
                             / Day
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(card.originalDailyRate)}
                           </span>
@@ -474,14 +462,14 @@ function CategoryDetailPage() {
                       {/* Monthly Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-black leading-none text-white">
+                          <span className="text-xs sm:text-sm font-black leading-none text-white">
                             {formatPrice(card.monthlyRate)}
                           </span>
-                          <span className="text-xs font-normal text-neutral-400">
+                          <span className="text-[9px] sm:text-[10px] font-normal text-neutral-400">
                             / Monthly
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(monthlyOriginalRate)}
                           </span>
@@ -493,17 +481,17 @@ function CategoryDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-4 text-xs font-bold pt-1 text-neutral-300">
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Free Delivery
+                    <div className="flex items-center gap-2.5 text-[10px] font-bold pt-0.5 text-neutral-300">
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Free Delivery
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#FFE600]" /> Insurance Included
+                      <span className="flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#FFE600]" /> Insurance Included
                       </span>
                     </div>
 
                     {/* Action Buttons: WhatsApp & Inquire Now */}
-                    <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(
                           card.name
@@ -511,11 +499,11 @@ function CategoryDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#1E7E34] hover:bg-[#186429] text-white py-1.5 px-2 rounded-none text-[11px] font-bold transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
-                          className="w-4 h-4 fill-white shrink-0"
+                          className="w-3.5 h-3.5 fill-white shrink-0"
                           xmlns="http://www.w3.org/2000/svg"
                         >
                           <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -528,9 +516,9 @@ function CategoryDetailPage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: card.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-2 px-2 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1 bg-[#FFE600] hover:bg-[#ffd900] text-black py-1.5 px-2 rounded-none text-[11px] font-black transition-colors cursor-pointer"
                       >
-                        <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
+                        <Calendar className="w-3 h-3 text-black" /> Inquire Now
                       </button>
                     </div>
                   </div>

@@ -234,20 +234,18 @@ export function SiteNavbar({
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex items-center gap-2 py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
-                        {/* Brand Logo on the Left */}
+                        {/* Brand Logo on the Left (clean, no border/background) */}
                         {brand.logo ? (
-                          <div className="w-5 h-5 p-0.5 bg-neutral-900 border border-neutral-800 rounded-sm flex items-center justify-center shrink-0">
-                            <img
-                              src={brand.logo}
-                              alt={brand.name}
-                              className="max-h-full max-w-full object-contain"
-                              loading="lazy"
-                            />
-                          </div>
+                          <img
+                            src={brand.logo}
+                            alt={brand.name}
+                            className="w-5 h-5 object-contain shrink-0"
+                            loading="lazy"
+                          />
                         ) : (
-                          <div className="w-5 h-5 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[9px] font-black text-[#FFE600] shrink-0">
+                          <span className="w-5 text-center text-[10px] font-black text-[#FFE600] shrink-0">
                             {brand.name[0]}
-                          </div>
+                          </span>
                         )}
 
                         <div className="flex flex-col min-w-0">
@@ -406,14 +404,6 @@ export function SiteNavbar({
               </a>
 
               <a
-                href="/#blogs"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
-              >
-                BLOGS
-              </a>
-
-              <a
                 href="tel:9953255154"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -476,40 +466,38 @@ export function SiteNavbar({
 
             {isBrandsDropdownOpen && (
               <div
-                className="absolute left-0 top-full mt-0 w-[640px] sm:w-[780px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
+                className="absolute left-0 top-full mt-0 w-[760px] xl:w-[880px] 2xl:w-[960px] max-w-[calc(100vw-3rem)] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-5 px-5 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
                 onMouseEnter={() => setIsBrandsDropdownOpen(true)}
                 onMouseLeave={() => setIsBrandsDropdownOpen(false)}
               >
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                   {brandsList.map((brand: any) => (
                     <Link
                       key={brand.id}
                       to="/brands/$brandSlug"
                       params={{ brandSlug: brand.id }}
                       onClick={() => setIsBrandsDropdownOpen(false)}
-                      className="group flex items-center gap-2.5 py-1.5 px-2 hover:bg-neutral-800/70 transition-colors border-b border-neutral-800/60 cursor-pointer"
+                      className="group flex flex-col items-center justify-center text-center gap-2 py-3 px-2 hover:bg-neutral-800/70 transition-colors border border-neutral-800/50 hover:border-neutral-700 cursor-pointer"
                     >
-                      {/* Brand Logo on the Left */}
+                      {/* Brand Logo (clean, no border/background) */}
                       {brand.logo ? (
-                        <div className="w-6 h-6 p-0.5 bg-neutral-900 border border-neutral-800/80 rounded-sm flex items-center justify-center shrink-0">
-                          <img
-                            src={brand.logo}
-                            alt={brand.name}
-                            className="max-h-full max-w-full object-contain"
-                            loading="lazy"
-                          />
-                        </div>
+                        <img
+                          src={brand.logo}
+                          alt={brand.name}
+                          className="w-9 h-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-110"
+                          loading="lazy"
+                        />
                       ) : (
-                        <div className="w-6 h-6 rounded-sm bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[10px] font-black text-[#FFE600] shrink-0">
+                        <span className="h-9 flex items-center justify-center text-sm font-black text-[#FFE600] shrink-0">
                           {brand.name[0]}
-                        </div>
+                        </span>
                       )}
 
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-medium text-xs sm:text-[13px] text-neutral-200 group-hover:text-[#FFE600] transition-colors tracking-tight truncate">
+                      <div className="flex flex-col items-center min-w-0 w-full">
+                        <span className="font-semibold text-xs text-neutral-100 group-hover:text-[#FFE600] transition-colors tracking-tight leading-tight text-center break-words w-full">
                           {brand.name}
                         </span>
-                        <span className="text-[10px] text-neutral-500 font-normal">
+                        <span className="text-[10px] text-neutral-400 font-normal mt-0.5">
                           {brand.count}
                         </span>
                       </div>
@@ -648,9 +636,6 @@ export function SiteNavbar({
 
           <a href="/#services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
             SERVICES
-          </a>
-          <a href="/#blogs" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
-            BLOGS
           </a>
           <a
             href="tel:9953255154"
