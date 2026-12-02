@@ -467,10 +467,10 @@ function BrandDetailPage() {
                       </div>
                     </div>
 
-                    {/* Carousel 3 Pagination Dots */}
+                    {/* Carousel Pagination Dots */}
                     <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
-                      {[0, 1, 2].map((dotIdx) => {
-                        const isCurrent = cardImageIndex === dotIdx;
+                      {cardImgs.map((_, dotIdx) => {
+                        const isCurrent = (cardImageIndex % cardImgs.length) === dotIdx;
                         return isCurrent ? (
                           <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600] shadow" />
                         ) : (

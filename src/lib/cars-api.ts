@@ -80,7 +80,7 @@ async function callBackend<T>(endpoint: string, options: RequestInit = {}): Prom
 
   const token = getAdminToken();
   const method = (options.method || "GET").toUpperCase();
-  const timeoutMs = method === "GET" ? 15000 : 30000;
+  const timeoutMs = method === "GET" ? 30000 : 30000;
 
   try {
     const controller = new AbortController();
@@ -152,8 +152,10 @@ function isLocalhostEnv(): boolean {
 
 const CACHE_TTL_MS = 60_000;
 let memoryCarsCache: CarDocument[] | null = null;
+let memoryCarsIsFull = false;
 let memoryCarsFetchedAt = 0;
 let inFlightCarsReq: Promise<CarDocument[]> | null = null;
+let inFlightCarsIsFull = false;
 const memoryCarByIdCache = new Map<string, CarDocument>();
 const fetchedFullCarIds = new Set<string>();
 
@@ -178,6 +180,7 @@ function persistCarsToStorage(cars: CarDocument[]) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem("luxora_fleet_cars", JSON.stringify(cars));
+    localStorage.setItem("luxora_fleet_cars_mode", "full");
   } catch {
     // Fallback when base64 gallery images exceed 5MB localStorage quota: save cover image only
     try {
@@ -186,6 +189,7 @@ function persistCarsToStorage(cars: CarDocument[]) {
         images: Array.isArray(c.images) && c.images.length > 0 ? [c.images[0]] : []
       }));
       localStorage.setItem("luxora_fleet_cars", JSON.stringify(slimCars));
+      localStorage.setItem("luxora_fleet_cars_mode", "slim");
     } catch {}
   }
 }
@@ -193,6 +197,7 @@ function persistCarsToStorage(cars: CarDocument[]) {
 function updateCarsMemoryCache(cars: CarDocument[], isFullPayload = false) {
   const sorted = sortCarsByOrder(cars);
   memoryCarsCache = sorted;
+  memoryCarsIsFull = isFullPayload;
   memoryCarsFetchedAt = Date.now();
   for (const c of sorted) {
     if (!c.id) continue;
@@ -209,9 +214,22 @@ function updateCarsMemoryCache(cars: CarDocument[], isFullPayload = false) {
 
 export function invalidateFleetCache() {
   memoryCarsCache = null;
+  memoryCarsIsFull = false;
   memoryCarsFetchedAt = 0;
   inFlightCarsReq = null;
+  inFlightCarsIsFull = false;
   fetchedFullCarIds.clear();
+}
+
+export function hasFullCarsInMemorySync(): boolean {
+  return Boolean(memoryCarsCache && memoryCarsCache.length > 0 && memoryCarsIsFull);
+}
+
+export function hasFullCarByIdSync(id: string): boolean {
+  if (!id) return false;
+  const lower = id.toLowerCase();
+  const normalized = lower.replace(/-card$/, "");
+  return fetchedFullCarIds.has(lower) || fetchedFullCarIds.has(normalized);
 }
 
 export function getCachedCarsSync(): CarDocument[] | null {
@@ -254,15 +272,21 @@ export function getCachedCarByIdSync(id: string): CarDocument | undefined {
 
 export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
   const forceRefresh = Boolean(payload?.data?.forceRefresh);
-  const slim = payload?.data?.slim !== false;
+  const slim = Boolean(payload?.data?.slim);
 
-  if (!forceRefresh && memoryCarsCache && Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS) {
+  if (
+    !forceRefresh &&
+    memoryCarsCache &&
+    (slim || memoryCarsIsFull) &&
+    Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS
+  ) {
     return cleanJson(memoryCarsCache);
   }
-  if (!forceRefresh && inFlightCarsReq) {
+  if (!forceRefresh && inFlightCarsReq && (slim || inFlightCarsIsFull)) {
     return cleanJson(await inFlightCarsReq);
   }
 
+  inFlightCarsIsFull = !slim;
   inFlightCarsReq = (async () => {
     try {
       const endpoint = slim ? "/api/cars?slim=true" : "/api/cars";
@@ -274,6 +298,7 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
       return updateCarsMemoryCache(cars, true);
     } finally {
       inFlightCarsReq = null;
+      inFlightCarsIsFull = false;
     }
   })();
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -856,6 +856,7 @@ function CarShowcasePage() {
   });
 
   const [dynamicCars, setDynamicCars] = useState<PorscheProductCard[]>(() => {
+    if (!hasFullCarsInMemorySync()) return [];
     const cached = getCachedCarsSync();
     if (cached && cached.length > 0) {
       return sortCarsByOrder(cached).map((c: any) => ({
@@ -893,10 +894,7 @@ function CarShowcasePage() {
     }
     return [];
   });
-  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => {
-    const cached = getCachedCarsSync();
-    return !(cached && cached.length > 0);
-  });
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
 
   const [dynamicBrands, setDynamicBrands] = useState<CarBrandItem[]>(() => {
     if (typeof window !== "undefined") {
@@ -1197,20 +1195,24 @@ function CarShowcasePage() {
     startTransition(index, index > currentIndex ? "next" : "prev");
   };
 
-  // Product Card 3-image slider handlers
-  const handleCardNextImage = (cardId: string, e?: React.MouseEvent) => {
+  // Product Card multi-image slider handlers
+  const handleCardNextImage = (cardId: string, totalImages?: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    const fallbackLen = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
+    const len = Math.max(1, totalImages || fallbackLen);
     setCardImageIndices((prev) => ({
       ...prev,
-      [cardId]: ((prev[cardId] || 0) + 1) % 3,
+      [cardId]: ((prev[cardId] || 0) + 1) % len,
     }));
   };
 
-  const handleCardPrevImage = (cardId: string, e?: React.MouseEvent) => {
+  const handleCardPrevImage = (cardId: string, totalImages?: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    const fallbackLen = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
+    const len = Math.max(1, totalImages || fallbackLen);
     setCardImageIndices((prev) => ({
       ...prev,
-      [cardId]: ((prev[cardId] || 0) - 1 + 3) % 3,
+      [cardId]: ((prev[cardId] || 0) - 1 + len) % len,
     }));
   };
 
@@ -1221,10 +1223,11 @@ function CarShowcasePage() {
   const handleCardTouchEnd = (cardId: string, clientX: number) => {
     if (!cardTouchStartRef.current || cardTouchStartRef.current.id !== cardId) return;
     const diff = clientX - cardTouchStartRef.current.x;
+    const len = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
     if (diff < -30) {
-      handleCardNextImage(cardId);
+      handleCardNextImage(cardId, len);
     } else if (diff > 30) {
-      handleCardPrevImage(cardId);
+      handleCardPrevImage(cardId, len);
     }
     cardTouchStartRef.current = null;
   };
@@ -2234,7 +2237,10 @@ function CarShowcasePage() {
 
             {/* Flash Sale Cards from Database - Sleek Dark Titanium Aesthetics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-              {homeFlashCars.map((item) => (
+              {homeFlashCars.map((item) => {
+                const flashImgs = item.images && item.images.length > 0 ? item.images : [luxoraLogoWhite];
+                const flashImgIdx = (cardImageIndices[item.id] || 0) % flashImgs.length;
+                return (
                 <div
                   key={item.id}
                   onClick={() => navigate({ to: "/cars/$carId", params: { carId: item.id } })}
@@ -2258,6 +2264,37 @@ function CarShowcasePage() {
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
 
+                    {/* Left & Right Chevrons when multiple images exist */}
+                    {flashImgs.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardPrevImage(item.id, flashImgs.length, e)}
+                          aria-label="Previous view"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                        >
+                          &lt;
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardNextImage(item.id, flashImgs.length, e)}
+                          aria-label="Next view"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                        >
+                          &gt;
+                        </button>
+                        <div className="absolute bottom-2.5 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
+                          {flashImgs.map((_, dotIdx) =>
+                            flashImgIdx === dotIdx ? (
+                              <span key={dotIdx} className="w-5 h-1.5 rounded-none bg-[#FFE600] shadow" />
+                            ) : (
+                              <span key={dotIdx} className="w-1.5 h-1.5 rounded-full bg-white/60" />
+                            )
+                          )}
+                        </div>
+                      </>
+                    )}
+
                     {/* Call Now Button with Phone Icon */}
                     <a
                       href="tel:9953255154"
@@ -2270,8 +2307,8 @@ function CarShowcasePage() {
 
                     {/* Car Image covering full height & width */}
                     <img
-                      src={item.images?.[0] || luxoraLogoWhite}
-                      alt={item.name}
+                      src={flashImgs[flashImgIdx] || flashImgs[0]}
+                      alt={`${item.name} - View ${flashImgIdx + 1}`}
                       loading="lazy"
                       draggable={false}
                       className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
@@ -2353,12 +2390,13 @@ function CarShowcasePage() {
                         }}
                         className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-2 px-2 rounded-none border-0 border-none text-xs font-black transition-colors cursor-pointer text-center"
                       >
-                        Claim Deal
+                      Claim Deal
                       </button>
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -2465,6 +2503,8 @@ function CarShowcasePage() {
                   .slice(0, visibleBestRentedCount)
                   .map((card) => {
                 const isFlash = Boolean(card.isFlashSale || card.hasFlashTimer);
+                const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
+                const currentCardImgIdx = (cardImageIndices[card.id] || 0) % cardImgs.length;
 
                 return (
                   <div
@@ -2487,7 +2527,7 @@ function CarShowcasePage() {
                       </div>
                     )}
 
-                    {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
+                    {/* Car Preview Box with multi-image slider (Full Cover Image) */}
                     <div
                       className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                         isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
@@ -2500,7 +2540,7 @@ function CarShowcasePage() {
                       {/* Left & Right Chevrons */}
                   <button
                     type="button"
-                    onClick={(e) => handleCardPrevImage(card.id, e)}
+                    onClick={(e) => handleCardPrevImage(card.id, cardImgs.length, e)}
                     aria-label="Previous view"
                     className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
@@ -2508,7 +2548,7 @@ function CarShowcasePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={(e) => handleCardNextImage(card.id, e)}
+                    onClick={(e) => handleCardNextImage(card.id, cardImgs.length, e)}
                     aria-label="Next view"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
@@ -2522,10 +2562,10 @@ function CarShowcasePage() {
                     </div>
                   </div>
 
-                  {/* Carousel 3 Pagination Dots: Active yellow bar, inactive round dots */}
+                  {/* Carousel Pagination Dots: Active yellow bar, inactive round dots */}
                   <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
-                    {[0, 1, 2].map((dotIdx) => {
-                      const isCurrent = (cardImageIndices[card.id] || 0) === dotIdx;
+                    {cardImgs.map((_, dotIdx) => {
+                      const isCurrent = currentCardImgIdx === dotIdx;
                       return isCurrent ? (
                         <span
                           key={dotIdx}
@@ -2552,12 +2592,12 @@ function CarShowcasePage() {
 
                   {/* Car Image covering full height & width */}
                   <img
-                    src={card.images[cardImageIndices[card.id] || 0]}
-                    alt={`${card.name} - View ${(cardImageIndices[card.id] || 0) + 1}`}
+                    src={cardImgs[currentCardImgIdx] || cardImgs[0]}
+                    alt={`${card.name} - View ${currentCardImgIdx + 1}`}
                     loading="lazy"
                     draggable={false}
                     className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
-                    key={`${card.id}-${cardImageIndices[card.id] || 0}`}
+                    key={`${card.id}-${currentCardImgIdx}`}
                   />
                 </div>
                 {/* Card Body */}
@@ -3590,19 +3630,19 @@ function CarShowcasePage() {
                 </div>
               </div>
 
-              {/* 3-Image Interactive Gallery */}
+              {/* Multi-Image Interactive Gallery */}
               <div className="space-y-2">
                 <div className="relative w-full h-56 sm:h-64 bg-[#181a24] rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800">
                   <button
                     type="button"
-                    onClick={() => handleCardPrevImage(selectedCarDetails.id)}
+                    onClick={() => handleCardPrevImage(selectedCarDetails.id, selectedCarDetails.images.length)}
                     className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-neutral-900/90 hover:bg-neutral-800 text-white shadow border border-neutral-700 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleCardNextImage(selectedCarDetails.id)}
+                    onClick={() => handleCardNextImage(selectedCarDetails.id, selectedCarDetails.images.length)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-neutral-900/90 hover:bg-neutral-800 text-white shadow border border-neutral-700 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -3610,7 +3650,9 @@ function CarShowcasePage() {
 
                   <img
                     src={
-                      selectedCarDetails.images[cardImageIndices[selectedCarDetails.id] || 0]
+                      selectedCarDetails.images[
+                        (cardImageIndices[selectedCarDetails.id] || 0) % Math.max(1, selectedCarDetails.images.length)
+                      ] || selectedCarDetails.images[0]
                     }
                     alt={selectedCarDetails.name}
                     className="max-h-48 w-auto object-contain drop-shadow-[0_16px_20px_rgba(0,0,0,0.4)] select-none pointer-events-none transition-all duration-300"
@@ -3618,13 +3660,13 @@ function CarShowcasePage() {
                   />
 
                   <div className="absolute bottom-2.5 right-3 text-[10px] font-mono font-bold text-neutral-300 bg-neutral-900/80 px-2 py-0.5 rounded border border-neutral-700">
-                    Photo {(cardImageIndices[selectedCarDetails.id] || 0) + 1} of 3
+                    Photo {((cardImageIndices[selectedCarDetails.id] || 0) % Math.max(1, selectedCarDetails.images.length)) + 1} of {selectedCarDetails.images.length}
                   </div>
                 </div>
 
-                {/* 3 Thumbnails Selector */}
-                <div className="flex items-center justify-center gap-2 pt-1">
-                  {[0, 1, 2].map((idx) => (
+                {/* Thumbnails Selector */}
+                <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+                  {selectedCarDetails.images.map((thumbSrc, idx) => (
                     <button
                       key={idx}
                       type="button"
@@ -3637,7 +3679,7 @@ function CarShowcasePage() {
                         }`}
                     >
                       <img
-                        src={selectedCarDetails.images[idx]}
+                        src={thumbSrc}
                         alt={`Thumb ${idx + 1}`}
                         className="max-h-full max-w-full object-contain pointer-events-none"
                       />

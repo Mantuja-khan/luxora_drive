@@ -349,8 +349,8 @@ function FlashDealsPage() {
 
                   {/* Carousel Pagination Dots */}
                   <div className="absolute bottom-2.5 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
-                    {images.slice(0, 3).map((_, dotIdx) => {
-                      const isCurrent = currentImgIdx === dotIdx;
+                    {images.map((_, dotIdx) => {
+                      const isCurrent = (currentImgIdx % images.length) === dotIdx;
                       return isCurrent ? (
                         <span key={dotIdx} className="w-5 h-1.5 rounded-none bg-[#FFE600] shadow" />
                       ) : (

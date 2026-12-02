@@ -40,7 +40,7 @@ import {
   Menu,
 } from "lucide-react";
 import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
-import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync } from "@/lib/cars-api";
+import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
 
@@ -131,38 +131,39 @@ function CarDetailPage() {
   const navigate = useNavigate();
   const carId = params.carId;
 
-  // Retrieve car by ID (instant 0ms from in-memory cache; falls back to fast single-car endpoint)
-  const initialCar = useMemo(() => getCarById(carId), [carId]);
+  // Retrieve car by ID (instant 0ms from full in-memory cache; shows skeleton while fetching full details/images)
+  const initialCar = useMemo(() => (hasFullCarByIdSync(carId) ? getCarById(carId) : undefined), [carId]);
   const [car, setCar] = useState<ProductCar | undefined>(initialCar);
-  const [isSearchingServer, setIsSearchingServer] = useState(!initialCar);
+  const [isSearchingServer, setIsSearchingServer] = useState(!hasFullCarByIdSync(carId));
   const [allFleetCars, setAllFleetCars] = useState<ProductCar[]>(() => {
-    const cached = getCachedCarsSync();
+    const cached = hasFullCarsInMemorySync() ? getCachedCarsSync() : null;
     return cached && cached.length > 0 ? cached.map(docToProductCar) : [];
   });
 
   useEffect(() => {
     let isMounted = true;
-    const local = getCarById(carId);
+    const hasFull = hasFullCarByIdSync(carId);
+    const local = hasFull ? getCarById(carId) : undefined;
     if (local) {
       setCar(local);
-      if (local.images && local.images.length > 1) {
-        setIsSearchingServer(false);
-      }
+      setIsSearchingServer(false);
     } else {
       setCar(undefined);
       setIsSearchingServer(true);
     }
 
-    // Immediate related cars pool from cache if available
-    const cachedList = getCachedCarsSync();
-    if (cachedList && cachedList.length > 0) {
-      setAllFleetCars(cachedList.map(docToProductCar));
+    // Immediate related cars pool from full cache if available
+    if (hasFullCarsInMemorySync()) {
+      const cachedList = getCachedCarsSync();
+      if (cachedList && cachedList.length > 0) {
+        setAllFleetCars(cachedList.map(docToProductCar));
+      }
     }
 
     let fullCarLoaded = false;
 
     // Fast single-car fetch first (downloads ALL gallery images for this 1 car)
-    getCarByIdServerFn({ data: { id: carId, forceRefresh: true } })
+    getCarByIdServerFn({ data: { id: carId, forceRefresh: !hasFull } })
       .then((singleDoc) => {
         if (!isMounted) return;
         if (singleDoc) {
@@ -175,8 +176,8 @@ function CarDetailPage() {
         if (isMounted) setIsSearchingServer(false);
       });
 
-    // Hydrate/sync related cars list in background (NEVER overwrite full-image car with slim 1-image list item)
-    getCarsServerFn()
+    // Hydrate/sync full-image related cars list in background
+    getCarsServerFn({ data: { slim: false } })
       .then((serverCars) => {
         if (!isMounted || !serverCars || serverCars.length === 0) return;
         if (!fullCarLoaded) {
@@ -343,7 +344,7 @@ function CarDetailPage() {
     setIsLightboxOpen(true);
   };
 
-  if (!car) {
+  if (isSearchingServer || !car) {
     if (isSearchingServer) {
       return (
         <div className="min-h-screen bg-[#07080b] text-white font-sans flex flex-col">
@@ -984,10 +985,10 @@ function CarDetailPage() {
                       </div>
                     </div>
 
-                    {/* Carousel 3 Pagination Dots */}
+                    {/* Carousel Pagination Dots */}
                     <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 z-20 pointer-events-none">
-                      {[0, 1, 2].map((dotIdx) => {
-                        const isCurrent = cardImageIndex === dotIdx;
+                      {cardImgs.map((_, dotIdx) => {
+                        const isCurrent = (cardImageIndex % cardImgs.length) === dotIdx;
                         return isCurrent ? (
                           <span key={dotIdx} className="w-5 h-2 rounded-none bg-[#FFE600] shadow" />
                         ) : (
@@ -1008,8 +1009,8 @@ function CarDetailPage() {
 
                     {/* Car Image covering full width & height */}
                     <img
-                      src={cardImgs[cardImageIndex] || cardImgs[0]}
-                      alt={`${card.name} - View ${cardImageIndex + 1}`}
+                      src={cardImgs[cardImageIndex % cardImgs.length] || cardImgs[0]}
+                      alt={`${card.name} - View ${(cardImageIndex % cardImgs.length) + 1}`}
                       className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
                     />
                   </div>
