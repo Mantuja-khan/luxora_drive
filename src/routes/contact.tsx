@@ -1,0 +1,386 @@
+import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { createFileRoute, Link } from "@/lib/router";
+import { useState, useEffect } from "react";
+import {
+  ChevronRight,
+  Phone,
+  Mail,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  Send,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
+
+export const Route = createFileRoute("/contact" as any)({
+  head: () => ({
+    meta: [
+      { title: "Contact Us | Luxora Drive Luxury Car Rental Dubai" },
+      {
+        name: "description",
+        content:
+          "Contact Luxora Drive 24/7 for supercar bookings, chauffeur service, and VIP vehicle delivery anywhere in Dubai & UAE. Call or WhatsApp 9953255154.",
+      },
+    ],
+  }),
+  component: ContactPage,
+});
+
+export function ContactPage() {
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("AED");
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    serviceType: "Luxury / Supercar Rental",
+    location: "Dubai Marina",
+    message: "",
+  });
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.title = "Contact Us | Luxora Drive Dubai";
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+  };
+
+  const whatsappPrefillUrl = `https://wa.me/9953255154?text=${encodeURIComponent(
+    `Hi Luxora Drive,\nName: ${formData.name}\nPhone: ${formData.phone}\nService: ${formData.serviceType}\nLocation: ${formData.location}\nMessage: ${formData.message}`
+  )}`;
+
+  return (
+    <div className="min-h-screen bg-[#07080b] text-white select-none overflow-x-hidden antialiased flex flex-col">
+      <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
+
+      <main className="flex-1">
+        {/* Top Hero Header */}
+        <section className="w-full bg-gradient-to-b from-[#12141e] via-[#0b0d14] to-[#07080b] border-b border-neutral-800 py-10 sm:py-14 px-4 sm:px-8 lg:px-12">
+          <div className="w-full max-w-[1600px] mx-auto space-y-4">
+            <nav className="flex items-center gap-2 text-xs text-neutral-400">
+              <Link to="/" className="hover:text-[#FFE600] transition-colors">
+                Home
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 text-neutral-600" />
+              <span className="text-[#FFE600] font-bold">Contact Us</span>
+            </nav>
+
+            <div className="max-w-3xl space-y-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600] block">
+                24/7 VIP CONCIERGE &amp; FLEET DESK
+              </span>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
+                CONTACT <span className="text-[#FFE600]">LUXORA DRIVE</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-2xl">
+                Need instant supercar delivery, a bespoke chauffeur package, or corporate fleet pricing? Reach our
+                Dubai concierge desk directly by phone, WhatsApp, or send your request below.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Main 2-Column Contact Content */}
+        <section className="w-full py-12 sm:py-16 px-4 sm:px-8 lg:px-12 bg-[#07080b]">
+          <div className="w-full max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Left Column: Direct Contact Cards & Showroom Location */}
+            <div className="lg:col-span-5 space-y-5">
+              <div className="bg-[#11131b] border border-neutral-800 p-6 space-y-5">
+                <h2 className="text-lg font-black uppercase text-white font-cinzel border-b border-neutral-800 pb-3">
+                  Direct <span className="text-[#FFE600]">Concierge Desk</span>
+                </h2>
+
+                <div className="space-y-4 text-xs sm:text-sm">
+                  <a
+                    href="tel:9953255154"
+                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#FFE600] transition-colors group"
+                  >
+                    <div className="w-10 h-10 bg-[#FFE600] text-black flex items-center justify-center shrink-0">
+                      <Phone className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        24/7 Reservation Hotline
+                      </span>
+                      <span className="text-base font-black text-white group-hover:text-[#FFE600] transition-colors">
+                        9953255154
+                      </span>
+                    </div>
+                  </a>
+
+                  <a
+                    href="https://wa.me/9953255154"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#25D366] transition-colors group"
+                  >
+                    <div className="w-10 h-10 bg-[#1E7E34] text-white flex items-center justify-center shrink-0">
+                      <MessageCircle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        WhatsApp Instant Booking
+                      </span>
+                      <span className="text-base font-black text-white group-hover:text-[#25D366] transition-colors">
+                        9953255154
+                      </span>
+                    </div>
+                  </a>
+
+                  <a
+                    href="mailto:info@luxoradrive.com"
+                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#FFE600] transition-colors group"
+                  >
+                    <div className="w-10 h-10 bg-[#181b28] border border-neutral-700 text-[#FFE600] flex items-center justify-center shrink-0">
+                      <Mail className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        Email Concierge
+                      </span>
+                      <span className="text-sm sm:text-base font-bold text-white group-hover:text-[#FFE600] transition-colors">
+                        info@luxoradrive.com
+                      </span>
+                    </div>
+                  </a>
+
+                  <div className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800">
+                    <div className="w-10 h-10 bg-[#181b28] border border-neutral-700 text-[#FFE600] flex items-center justify-center shrink-0">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        Dubai Showroom Address
+                      </span>
+                      <span className="text-xs sm:text-sm text-neutral-200 leading-relaxed block mt-0.5">
+                        Rose 2 - 17a St - Dubai, Al Barsha, Sheikh Zayed Road, United Arab Emirates.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800">
+                    <div className="w-10 h-10 bg-[#181b28] border border-neutral-700 text-[#FFE600] flex items-center justify-center shrink-0">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        Operating Hours
+                      </span>
+                      <span className="text-xs sm:text-sm text-white font-bold block mt-0.5">
+                        Open 24 Hours / 7 Days
+                      </span>
+                      <span className="text-[11px] text-neutral-400 block">
+                        30-minute express delivery across Dubai &amp; Abu Dhabi
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Express Delivery Zones */}
+              <div className="bg-[#11131b] border border-neutral-800 p-6 space-y-3">
+                <h3 className="text-xs font-black uppercase tracking-wider text-[#FFE600]">
+                  EXPRESS DELIVERY HUBS IN DUBAI
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    "Dubai Marina",
+                    "Downtown Dubai",
+                    "Palm Jumeirah",
+                    "DXB Airport",
+                    "Business Bay",
+                    "Al Barsha",
+                    "DIFC",
+                    "JBR",
+                  ].map((hub) => (
+                    <span
+                      key={hub}
+                      className="px-2.5 py-1 bg-[#0b0c12] border border-neutral-800 text-[11px] font-semibold text-neutral-300"
+                    >
+                      {hub}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Interactive Inquiry Form */}
+            <div className="lg:col-span-7 bg-[#11131b] border border-neutral-800 p-6 sm:p-8 shadow-2xl">
+              <div className="border-b border-neutral-800 pb-4 mb-6">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#FFE600] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> PRIORITY CONCIERGE RESPONSE
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-white uppercase font-cinzel mt-1">
+                  Send Us a Message
+                </h2>
+                <p className="text-xs text-neutral-400 mt-1">
+                  Fill out your details and our team will get back to you within 15 minutes.
+                </p>
+              </div>
+
+              {submitted ? (
+                <div className="py-10 px-4 text-center space-y-4 bg-[#0b0c12] border border-emerald-500/30">
+                  <CheckCircle2 className="w-12 h-12 text-[#FFE600] mx-auto" />
+                  <h3 className="text-lg font-black uppercase text-white">Message Received!</h3>
+                  <p className="text-xs sm:text-sm text-neutral-300 max-w-md mx-auto">
+                    Thank you, <strong className="text-white">{formData.name}</strong>. Our Dubai VIP Concierge will
+                    reach out on <strong className="text-[#FFE600]">{formData.phone}</strong> shortly.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <a
+                      href={whatsappPrefillUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-5 py-2.5 bg-[#1E7E34] hover:bg-[#186429] text-white font-bold text-xs uppercase flex items-center gap-2 transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Directly on WhatsApp</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmitted(false);
+                        setFormData({
+                          name: "",
+                          phone: "",
+                          email: "",
+                          serviceType: "Luxury / Supercar Rental",
+                          location: "Dubai Marina",
+                          message: "",
+                        });
+                      }}
+                      className="px-5 py-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-white font-bold text-xs uppercase cursor-pointer"
+                    >
+                      Send Another Inquiry
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        placeholder="e.g. Ahmed Al Mansoor"
+                        className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                        Phone / WhatsApp Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        placeholder="+971 50 000 0000"
+                        className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                        Service Interested In
+                      </label>
+                      <select
+                        value={formData.serviceType}
+                        onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
+                        className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      >
+                        <option>Luxury / Supercar Rental</option>
+                        <option>Private &amp; Chauffeur Service</option>
+                        <option>Corporate &amp; Business Rental</option>
+                        <option>Desert Safari &amp; Luxury SUV</option>
+                        <option>VIP Airport Transfer</option>
+                        <option>Yacht Charter &amp; Event Convoy</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                      Preferred Delivery Location in Dubai
+                    </label>
+                    <select
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                    >
+                      <option>Dubai Marina</option>
+                      <option>Downtown Dubai &amp; Burj Khalifa</option>
+                      <option>Palm Jumeirah</option>
+                      <option>Dubai International Airport (DXB)</option>
+                      <option>Business Bay &amp; DIFC</option>
+                      <option>Al Barsha / Mall of the Emirates</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-neutral-300 font-bold mb-1.5 uppercase text-[10px]">
+                      Your Message / Vehicle Request *
+                    </label>
+                    <textarea
+                      rows={4}
+                      required
+                      value={formData.message}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      placeholder="Tell us the car model, rental dates, or custom service you need..."
+                      className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600] resize-y"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button
+                      type="submit"
+                      className="flex-1 py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Submit Inquiry</span>
+                    </button>
+                    <a
+                      href="tel:9953255154"
+                      className="py-3 px-5 bg-[#B30006] hover:bg-[#8f0005] text-white font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Call 9953255154</span>
+                    </a>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
+
+export default ContactPage;

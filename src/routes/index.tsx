@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync } from "@/lib/cars-api";
 import {
@@ -1685,22 +1685,22 @@ function CarShowcasePage() {
                 )}
               </div>
 
-              <a
-                href="#services"
+              <Link
+                to="/services"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
               >
                 OUR SERVICES
-              </a>
+              </Link>
 
-              <a
-                href="tel:9953255154"
+              <Link
+                to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-                <span>CONTACT US: 9953255154</span>
-              </a>
+                <span>CONTACT US</span>
+              </Link>
             </nav>
           </div>
         </div>
@@ -1953,15 +1953,15 @@ function CarShowcasePage() {
                 </div>
               )}
             </div>
-            <a href="#services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               SERVICES
-            </a>
-            <a
-              href="tel:9953255154"
+            </Link>
+            <Link
+              to="/contact"
               className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
             >
               CONTACT US
-            </a>
+            </Link>
           </nav>
 
           {/* Right Action: Currency Dropdown + Contact Button + Mobile Menu Toggle */}
@@ -2207,9 +2207,9 @@ function CarShowcasePage() {
       {homeFlashCars.length > 0 && (
         <section
           id="flash-sale"
-          className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-4 sm:px-8 lg:px-12 relative z-20"
+          className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-2.5 sm:px-5 lg:px-8 relative z-20"
         >
-          <div className="w-full max-w-[1720px] mx-auto">
+          <div className="w-full max-w-[1860px] mx-auto">
             {/* Centered Header */}
             <div className="text-center max-w-3xl mx-auto mb-10">
               <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FF0033] block mb-1">
@@ -2221,7 +2221,7 @@ function CarShowcasePage() {
             </div>
 
             {/* Flash Sale Cards from Database - Sleek Dark Titanium Aesthetics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               {homeFlashCars.map((item) => (
                 <div
                   key={item.id}
@@ -2360,8 +2360,8 @@ function CarShowcasePage() {
       */}
       <section
         id="fleet-deals"
-        className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-4 sm:px-8 lg:px-12 relative z-20">
-        <div className="w-full max-w-[1720px] mx-auto">
+        className="w-full bg-[#0a0b0e] border-t border-neutral-800/80 py-12 sm:py-16 px-2.5 sm:px-5 lg:px-8 relative z-20">
+        <div className="w-full max-w-[1860px] mx-auto">
           {/* Centered Main Header, right side content removed */}
           <div className="text-center max-w-3xl mx-auto mb-10">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FFE600] block mb-1">
@@ -2373,7 +2373,7 @@ function CarShowcasePage() {
           </div>
 
           {/* Product Cards Grid: 4 in a row, showing 4 initially, view more reveals the rest */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {isLoadingCars && dynamicCars.filter((card) => card.featuredOnHome !== false).length === 0
               ? Array.from({ length: 4 }).map((_, skIdx) => (
                   <div
@@ -3182,24 +3182,33 @@ function CarShowcasePage() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  "About Us",
-                  "Special Offers",
-                  "Blogs",
-                  "Events & News",
-                  "Terms and Conditions",
-                  "Privacy Policy",
-                  "FAQ'S",
-                  "Contact Us",
-                  "Sitemap",
+                  { name: "About Us", to: "/#tailor-dubai" },
+                  { name: "Special Offers", to: "/flash-deals" },
+                  { name: "Our Services", to: "/services" },
+                  { name: "Terms and Conditions", to: "/#faq" },
+                  { name: "Privacy Policy", to: "/#faq" },
+                  { name: "FAQ'S", to: "/#faq" },
+                  { name: "Contact Us", to: "/contact" },
+                  { name: "Sitemap", to: "/" },
                 ].map((item) => (
-                  <li key={item}>
-                    <a
-                      href={item === "FAQ'S" ? "#faq" : "#home"}
-                      className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
-                    >
-                      <span className="text-[#FFE600] font-black text-xs">◎</span>
-                      <span>{item}</span>
-                    </a>
+                  <li key={item.name}>
+                    {item.to.startsWith("/#") ? (
+                      <a
+                        href={item.to}
+                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
+                      >
+                        <span className="text-[#FFE600] font-black text-xs">◎</span>
+                        <span>{item.name}</span>
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.to as any}
+                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
+                      >
+                        <span className="text-[#FFE600] font-black text-xs">◎</span>
+                        <span>{item.name}</span>
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -3243,10 +3252,10 @@ function CarShowcasePage() {
                   "Desert Safari Service",
                 ].map((item) => (
                   <li key={item}>
-                    <a href="#tailor-dubai" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
+                    <Link to="/services" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
                       <span className="text-[#FFE600] font-black text-xs">◎</span>
                       <span>{item}</span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -8,6 +8,8 @@ import BrandDetailPage from "./routes/brands.$brandSlug";
 import CategoryDetailPage from "./routes/categories.$categorySlug";
 import FlashDealsPage from "./routes/flash-deals";
 import AdminDashboardPage from "./routes/admin";
+import ServicesPage from "./routes/services";
+import ContactPage from "./routes/contact";
 
 // Automatically scroll to top on every route transition
 function ScrollToTop() {
@@ -66,6 +68,10 @@ export default function App() {
 
         {/* Flash Deals / Special Offers */}
         <Route path="/flash-deals" element={<FlashDealsPage />} />
+
+        {/* Services & Contact Pages */}
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/contact" element={<ContactPage />} />
 
         {/* Admin Management Dashboard (Private Direct Access URL) */}
         <Route path="/luxora-control" element={<AdminDashboardPage />} />

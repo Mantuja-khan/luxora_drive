@@ -253,7 +253,7 @@ function FlashDealsPage() {
       {/* =========================================================================
           FLASH DEAL CARDS GRID (ALL FLASH SALE CARS)
           ========================================================================= */}
-      <section className="w-full py-12 sm:py-16 px-4 sm:px-8 lg:px-12 max-w-[1720px] mx-auto">
+      <section className="w-full py-12 sm:py-16 px-2.5 sm:px-5 lg:px-8 max-w-[1860px] mx-auto">
         <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-8">
           <div>
             <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2.5">
@@ -271,7 +271,7 @@ function FlashDealsPage() {
 
         {/* Grid or Empty State */}
         {filteredFlashCars.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
           {filteredFlashCars.map((car) => {
             const currentImgIdx = cardImageIndices[car.id] || 0;
             const images = car.images && car.images.length > 0 ? car.images : [luxoraLogoWhite];

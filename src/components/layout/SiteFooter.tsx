@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@/lib/router";
 import { MapPin, Phone, MessageCircle, Mail, Key } from "lucide-react";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import porscheRed from "@/assets/porsche-red.png";
@@ -50,22 +50,31 @@ export function SiteFooter() {
                 {[
                   { name: "About Us", href: "/#tailor-dubai" },
                   { name: "Special Offers", href: "/flash-deals" },
-                  { name: "Blogs", href: "/#blogs" },
-                  { name: "Events & News", href: "/#services" },
+                  { name: "Our Services", href: "/services" },
                   { name: "Terms and Conditions", href: "/#faq" },
                   { name: "Privacy Policy", href: "/#faq" },
                   { name: "FAQ'S", href: "/#faq" },
-                  { name: "Contact Us", href: "tel:9953255154" },
+                  { name: "Contact Us", href: "/contact" },
                   { name: "Sitemap", href: "/" },
                 ].map((item) => (
                   <li key={item.name}>
-                    <a
-                      href={item.href}
-                      className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
-                    >
-                      <span className="text-[#FFE600] font-black text-xs">◎</span>
-                      <span>{item.name}</span>
-                    </a>
+                    {item.href.startsWith("/#") ? (
+                      <a
+                        href={item.href}
+                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
+                      >
+                        <span className="text-[#FFE600] font-black text-xs">◎</span>
+                        <span>{item.name}</span>
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.href as any}
+                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
+                      >
+                        <span className="text-[#FFE600] font-black text-xs">◎</span>
+                        <span>{item.name}</span>
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -113,10 +122,10 @@ export function SiteFooter() {
                   "Desert Safari Service",
                 ].map((item) => (
                   <li key={item}>
-                    <a href="/#tailor-dubai" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
+                    <Link to="/services" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
                       <span className="text-[#FFE600] font-black text-xs">◎</span>
                       <span>{item}</span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

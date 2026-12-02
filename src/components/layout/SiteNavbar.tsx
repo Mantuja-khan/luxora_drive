@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link } from "@/lib/router";
 import { useState, useEffect } from "react";
 import { ChevronDown, Phone, Menu, X, Check } from "lucide-react";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
@@ -395,22 +395,22 @@ export function SiteNavbar({
                 )}
               </div>
 
-              <a
-                href="/#services"
+              <Link
+                to="/services"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
               >
                 OUR SERVICES
-              </a>
+              </Link>
 
-              <a
-                href="tel:9953255154"
+              <Link
+                to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-                <span>CONTACT US: 9953255154</span>
-              </a>
+                <span>CONTACT US</span>
+              </Link>
             </nav>
           </div>
         </div>
@@ -634,15 +634,15 @@ export function SiteNavbar({
             )}
           </div>
 
-          <a href="/#services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+          <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
             SERVICES
-          </a>
-          <a
-            href="tel:9953255154"
+          </Link>
+          <Link
+            to="/contact"
             className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
           >
             CONTACT US
-          </a>
+          </Link>
         </nav>
 
         {/* Right Action: Currency Dropdown + Contact Button + Mobile Menu Toggle */}

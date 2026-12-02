@@ -308,8 +308,8 @@ function BrandDetailPage() {
       {/* =========================================================================
           CARS GRID FOR THIS BRAND
           ========================================================================= */}
-      <section className="w-full bg-[#07080b] py-8 sm:py-12 px-4 sm:px-8 lg:px-12 relative z-20">
-        <div className="w-full max-w-[1720px] mx-auto space-y-6">
+      <section className="w-full bg-[#07080b] py-8 sm:py-12 px-2.5 sm:px-5 lg:px-8 relative z-20">
+        <div className="w-full max-w-[1860px] mx-auto space-y-6">
           {/* Breadcrumb Navigation */}
           <nav className="flex items-center gap-2 text-xs text-neutral-400 flex-wrap">
             <Link to="/" className="hover:text-[#FFE600] transition-colors">
@@ -370,7 +370,7 @@ function BrandDetailPage() {
             </div>
           ) : (
             /* 4-Columns Grid */
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {cars.map((card) => {
               const isFlash = Boolean(card.flashSale?.active || (card as any).isFlashSale);
               const cardImageIndex = cardImageIndices[card.id] || 0;

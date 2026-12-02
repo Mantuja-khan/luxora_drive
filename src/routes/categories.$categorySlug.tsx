@@ -307,8 +307,8 @@ function CategoryDetailPage() {
           - Original authentic Black theme
           - Distinctive styling for flash deals
           ========================================================================= */}
-      <section className="w-full bg-[#07080b] py-10 sm:py-14 px-4 sm:px-8 lg:px-12 relative z-20">
-        <div className="w-full max-w-[1720px] mx-auto space-y-6">
+      <section className="w-full bg-[#07080b] py-10 sm:py-14 px-2.5 sm:px-5 lg:px-8 relative z-20">
+        <div className="w-full max-w-[1860px] mx-auto space-y-6">
           <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
             <h2 className="text-xl sm:text-2xl font-black text-white font-cinzel uppercase">
               {category.name} <span className="text-[#FFE600]">FLEET</span>
@@ -320,7 +320,7 @@ function CategoryDetailPage() {
 
           {/* 4-Columns Grid or Luxury Empty State */}
           {cars.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {cars.map((card) => {
               const isFlash = Boolean(card.flashSale?.active || (card as any).isFlashSale);
               const cardImageIndex = cardImageIndices[card.id] || 0;
