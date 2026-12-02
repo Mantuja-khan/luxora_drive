@@ -1015,6 +1015,9 @@ function CarShowcasePage() {
     return bestRentedCars.filter((card) => matchesPriceFilter(card.dailyRate, priceFilter));
   }, [bestRentedCars, priceFilter]);
 
+  // Pagination for "OUR BEST RENTED": starts at 4 cars, View More reveals the rest
+  const [visibleBestRentedCount, setVisibleBestRentedCount] = useState<number>(4);
+
   const visibleHomeCardIdsKey = useMemo(() => {
     const visibleBestIds = filteredBestRentedCars.slice(0, visibleBestRentedCount).map((c) => c.id);
     const flashIds = homeFlashCars.map((c) => c.id);
@@ -1149,9 +1152,6 @@ function CarShowcasePage() {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStartX, setDragStartX] = useState(0);
   const [dragOffsetX, setDragOffsetX] = useState(0);
-
-  // Pagination for "OUR BEST RENTED": starts at 4 cars, View More reveals the rest
-  const [visibleBestRentedCount, setVisibleBestRentedCount] = useState<number>(4);
 
   // Live ticking countdown timer for flash sale
   const [flashSaleSeconds, setFlashSaleSeconds] = useState<Record<string, number>>({
