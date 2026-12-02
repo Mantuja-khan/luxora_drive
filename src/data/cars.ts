@@ -264,6 +264,7 @@ export function docToProductCar(c: any): ProductCar {
       discountPercent: Number(c.flashSale?.discountPercent) || 0,
       badgeText: c.flashSale?.badgeText || "SPECIAL OFFER",
       dealPrice: Number(c.flashSale?.dealPrice) || Number(c.dailyRate),
+      ...(c.flashSale?.endsAt ? { endsAt: String(c.flashSale.endsAt) } : {}),
     },
     featuredOnHome: c.featuredOnHome !== false,
   };

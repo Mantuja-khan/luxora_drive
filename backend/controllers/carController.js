@@ -44,7 +44,21 @@ export const getCars = async (req, res) => {
         ? { images: { $slice: 1 } }
         : {};
     const rawCars = await Car.find(filter, projection).lean();
-    const cars = sortCarsByOrder(rawCars);
+    const now = Date.now();
+    const hydratedCars = rawCars.map((car) => {
+      if (car.flashSale?.active && car.flashSale?.endsAt) {
+        const endMs = new Date(car.flashSale.endsAt).getTime();
+        if (Number.isFinite(endMs) && endMs <= now) {
+          return { ...car, flashSale: { ...car.flashSale, active: false } };
+        }
+      }
+      return car;
+    });
+    const finalList =
+      flashOnly === "true"
+        ? hydratedCars.filter((car) => Boolean(car.flashSale?.active))
+        : hydratedCars;
+    const cars = sortCarsByOrder(finalList);
     return res.json({ success: true, count: cars.length, data: cars });
   } catch (error) {
     console.error("[Get Cars Error]:", error);
@@ -140,7 +154,7 @@ export const toggleFeaturedHome = async (req, res) => {
 // PATCH /api/cars/:id/flash-sale (Toggle or configure Flash Sale & Offers)
 export const toggleFlashSale = async (req, res) => {
   try {
-    const { active, discountPercent, dealPrice, badgeText } = req.body;
+    const { active, discountPercent, dealPrice, badgeText, endsAt } = req.body;
     const car = await Car.findOne({ id: req.params.id });
 
     if (!car) {
@@ -154,7 +168,8 @@ export const toggleFlashSale = async (req, res) => {
       active: Boolean(active),
       discountPercent: discount,
       dealPrice: price,
-      badgeText: badgeText || `${discount}% FLASH SALE`
+      badgeText: badgeText || `${discount}% FLASH SALE`,
+      ...(endsAt ? { endsAt: new Date(endsAt) } : {})
     };
 
     await car.save();

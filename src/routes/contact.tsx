@@ -35,7 +35,7 @@ export function ContactPage() {
     phone: "",
     email: "",
     serviceType: "Luxury / Supercar Rental",
-    location: "Dubai Marina",
+    location: "Al Barsha",
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
@@ -189,14 +189,7 @@ export function ContactPage() {
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {[
-                    "Dubai Marina",
-                    "Downtown Dubai",
-                    "Palm Jumeirah",
-                    "DXB Airport",
-                    "Business Bay",
                     "Al Barsha",
-                    "DIFC",
-                    "JBR",
                   ].map((hub) => (
                     <span
                       key={hub}
@@ -250,7 +243,7 @@ export function ContactPage() {
                           phone: "",
                           email: "",
                           serviceType: "Luxury / Supercar Rental",
-                          location: "Dubai Marina",
+                          location: "Al Barsha",
                           message: "",
                         });
                       }}
@@ -332,12 +325,7 @@ export function ContactPage() {
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                       className="w-full px-3.5 py-2.5 bg-[#0b0c12] border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     >
-                      <option>Dubai Marina</option>
-                      <option>Downtown Dubai &amp; Burj Khalifa</option>
-                      <option>Palm Jumeirah</option>
-                      <option>Dubai International Airport (DXB)</option>
-                      <option>Business Bay &amp; DIFC</option>
-                      <option>Al Barsha / Mall of the Emirates</option>
+                      <option value="Al Barsha">Al Barsha</option>
                     </select>
                   </div>
 

@@ -39,6 +39,7 @@ import {
   matchesPriceFilter,
 } from "@/lib/price-filter";
 import { ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
+import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 
 export const Route = createFileRoute("/brands/$brandSlug")({
   head: ({ params }) => {
@@ -88,18 +89,7 @@ const categoryDropdownCol2 = [
 ];
 
 const dubaiLocations = [
-  { id: "dubai-mall", name: "Downtown Dubai & Dubai Mall" },
-  { id: "marina", name: "Dubai Marina & JBR" },
-  { id: "palm", name: "Palm Jumeirah & Atlantis" },
-  { id: "difc", name: "DIFC & Financial Centre" },
-  { id: "airport", name: "Dubai Airport (DXB VIP Terminal)" },
-  { id: "business-bay", name: "Business Bay & Canal" },
-  { id: "city-walk", name: "City Walk & Al Wasl" },
-  { id: "jumeirah", name: "Jumeirah Beach Road" },
-  { id: "creek", name: "Dubai Creek Harbour" },
-  { id: "hills", name: "Dubai Hills Estate" },
-  { id: "al-barsha", name: "Al Barsha & Mall of the Emirates" },
-  { id: "meydan", name: "Meydan Racecourse & Nad Al Sheba" },
+  { id: "al-barsha", name: "Al Barsha" },
 ];
 
 function BrandDetailPage() {
@@ -120,8 +110,14 @@ function BrandDetailPage() {
   const [inquiryCarName, setInquiryCarName] = useState<string>("");
   const [inquirySuccess, setInquirySuccess] = useState(false);
 
-  // Multi-image indices for card carousels
+  // Multi-image indices for card carousels & real-time flash countdown tick
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Brand Info, Switcher Tabs & Cars with Backend Synchronization
   const [brandsTabs, setBrandsTabs] = useState(allCarBrands);
@@ -224,7 +220,8 @@ function BrandDetailPage() {
             active: Boolean(c.flashSale?.active),
             discountPercent: c.flashSale?.discountPercent || 0,
             dealPrice: c.flashSale?.dealPrice || c.dailyRate,
-            badgeText: c.flashSale?.badgeText || "SPECIAL OFFER"
+            badgeText: c.flashSale?.badgeText || "SPECIAL OFFER",
+            ...(c.flashSale?.endsAt ? { endsAt: String(c.flashSale.endsAt) } : {})
           },
           featuredOnHome: c.featuredOnHome !== false
         }));
@@ -416,7 +413,11 @@ function BrandDetailPage() {
             /* 4-Columns Grid */
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filteredCars.map((card) => {
-              const isFlash = Boolean(card.flashSale?.active || (card as any).isFlashSale);
+              const isFlash = isFlashDealActiveNow(
+                card.flashSale ?? { active: Boolean((card as any).isFlashSale) },
+                nowTick
+              );
+              const flashRemSec = isFlash ? getFlashRemainingSeconds(card.flashSale?.endsAt, nowTick) : null;
               const cardImageIndex = cardImageIndices[card.id] || 0;
               const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
 
@@ -446,9 +447,14 @@ function BrandDetailPage() {
 
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
-                    <div className="absolute top-0 left-0 z-30 bg-[#22396F] text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-md rounded-none">
-                      <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce" />
-                      <span>{card.flashSaleBadge || "FLASH SALE SPECIAL OFFER"}</span>
+                    <div className="absolute top-0 left-0 z-30 bg-[#22396F] text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md rounded-none">
+                      <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce shrink-0" />
+                      <span>{card.flashSale?.badgeText || (card as any).flashSaleBadge || "FLASH SALE SPECIAL OFFER"}</span>
+                      {flashRemSec !== null && (
+                        <span className="font-mono text-[10px] bg-black/50 px-1.5 py-0.5 text-[#FFE600] border border-white/20">
+                          {formatFlashHoursTimer(flashRemSec)}
+                        </span>
+                      )}
                     </div>
                   )}
 

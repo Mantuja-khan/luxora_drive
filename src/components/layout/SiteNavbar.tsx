@@ -17,17 +17,6 @@ export const currencies: CurrencyConfig[] = CURRENCIES;
 
 export const dubaiLocations = [
   { id: "al-barsha", name: "Al Barsha" },
-  { id: "dubai-mall", name: "Dubai Mall" },
-  { id: "mall-of-emirates", name: "Mall of Emirates" },
-  { id: "business-bay", name: "Business Bay" },
-  { id: "dubai-marina", name: "Dubai Marina" },
-  { id: "palm-jumeirah", name: "Palm Jumeirah" },
-  { id: "dubai-airport", name: "Dubai Airport" },
-  { id: "sheikh-zayed-road", name: "Shaikh Zayed Road" },
-  { id: "jumeirah-lake-towers", name: "Jumeirah Lake Towers" },
-  { id: "al-quoz", name: "Al Quoz" },
-  { id: "deira", name: "Deira Dubai" },
-  { id: "international-city", name: "International City" },
 ];
 
 const fallbackCategories = [
@@ -293,31 +282,14 @@ export function SiteNavbar({
                   />
                 </button>
                 {mobileOpenSection === "locations" && (
-                  <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 animate-in fade-in duration-150">
+                  <div className="pb-3 pt-1 animate-in fade-in duration-150">
                     <div className="flex flex-col">
-                      {dubaiLocations.slice(0, 6).map((loc, idx) => (
+                      {dubaiLocations.map((loc) => (
                         <a
                           key={loc.id}
                           href="/#locations"
                           onClick={() => setIsMobileMenuOpen(false)}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < 5 ? "border-b border-neutral-800/60" : ""
-                          }`}
-                        >
-                          <span className="text-xs text-neutral-500">&gt;</span>
-                          <span className="truncate">{loc.name}</span>
-                        </a>
-                      ))}
-                    </div>
-                    <div className="flex flex-col">
-                      {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                        <a
-                          key={loc.id}
-                          href="/#locations"
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < 5 ? "border-b border-neutral-800/60" : ""
-                          }`}
+                          className="flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors"
                         >
                           <span className="text-xs text-neutral-500">&gt;</span>
                           <span className="truncate">{loc.name}</span>
@@ -559,52 +531,26 @@ export function SiteNavbar({
 
             {isLocationsDropdownOpen && (
               <div
-                className="absolute left-0 top-full mt-0 w-[440px] sm:w-[480px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100"
+                className="absolute left-0 top-full mt-0 w-56 bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-3 px-5 z-50 animate-in fade-in duration-100"
                 onMouseEnter={() => setIsLocationsDropdownOpen(true)}
                 onMouseLeave={() => setIsLocationsDropdownOpen(false)}
               >
-                <div className="grid grid-cols-2 gap-x-8">
-                  {/* Column 1 */}
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(0, 6).map((loc, idx) => (
-                      <a
-                        key={loc.id}
-                        href="/#locations"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-
-                  {/* Column 2 */}
-                  <div className="flex flex-col">
-                    {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                      <a
-                        key={loc.id}
-                        href="/#locations"
-                        onClick={() => setIsLocationsDropdownOpen(false)}
-                        className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                          idx < 5 ? "border-b border-neutral-800" : ""
-                        }`}
-                      >
-                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                          &gt;
-                        </span>
-                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                          {loc.name}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
+                <div className="flex flex-col">
+                  {dubaiLocations.map((loc) => (
+                    <a
+                      key={loc.id}
+                      href="/#locations"
+                      onClick={() => setIsLocationsDropdownOpen(false)}
+                      className="group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer"
+                    >
+                      <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
+                        &gt;
+                      </span>
+                      <span className="font-normal text-xs sm:text-[13px] tracking-tight">
+                        {loc.name}
+                      </span>
+                    </a>
+                  ))}
                 </div>
               </div>
             )}

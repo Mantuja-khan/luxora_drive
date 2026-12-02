@@ -9,6 +9,7 @@ import {
   matchesPriceFilter,
 } from "@/lib/price-filter";
 import { ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
+import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
@@ -54,18 +55,7 @@ export const Route = createFileRoute("/flash-deals")({
 const currencies: CurrencyConfig[] = CURRENCIES;
 
 const dubaiLocations = [
-  { id: "dubai-mall", name: "Downtown Dubai & Dubai Mall" },
-  { id: "marina", name: "Dubai Marina & JBR" },
-  { id: "palm", name: "Palm Jumeirah & Atlantis" },
-  { id: "difc", name: "DIFC & Financial Centre" },
-  { id: "airport", name: "Dubai Airport (DXB VIP Terminal)" },
-  { id: "business-bay", name: "Business Bay & Canal" },
-  { id: "city-walk", name: "City Walk & Al Wasl" },
-  { id: "jumeirah", name: "Jumeirah Beach Road" },
-  { id: "creek", name: "Dubai Creek Harbour" },
-  { id: "hills", name: "Dubai Hills Estate" },
-  { id: "al-barsha", name: "Al Barsha & Mall of the Emirates" },
-  { id: "meydan", name: "Meydan Racecourse & Nad Al Sheba" },
+  { id: "al-barsha", name: "Al Barsha" },
 ];
 
 function FlashDealsPage() {
@@ -125,11 +115,13 @@ function FlashDealsPage() {
   // Multi-image slider indices
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
 
-  // Countdown timers per car
+  // Real-time 1s clock for Flash Deal countdowns & auto-expiry
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [countdownSeconds, setCountdownSeconds] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const timer = setInterval(() => {
+      setNowTick(Date.now());
       setCountdownSeconds((prev) => {
         const next: Record<string, number> = {};
         for (const [k, v] of Object.entries(prev)) {
@@ -142,10 +134,7 @@ function FlashDealsPage() {
   }, []);
 
   const formatFlashTimer = (totalSec: number): string => {
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${h.toString().padStart(2, "0")}h : ${m.toString().padStart(2, "0")}m : ${s.toString().padStart(2, "0")}s`;
+    return formatFlashHoursTimer(totalSec);
   };
 
   // Currency Converter
@@ -165,12 +154,15 @@ function FlashDealsPage() {
     [currentCurrencyConfig, selectedCurrency]
   );
 
-  // Retrieve Flash Deal Cars (only cars explicitly activated in flash sale by admin)
+  // Retrieve Flash Deal Cars (automatically closes and hides deals once timer expires)
   const flashCars = useMemo(() => {
     return allFleet.filter((car) => {
-      return Boolean(car.flashSale?.active || (car as any).isFlashSale);
+      return isFlashDealActiveNow(
+        car.flashSale ?? { active: Boolean((car as any).isFlashSale) },
+        nowTick
+      );
     });
-  }, [allFleet]);
+  }, [allFleet, nowTick]);
 
   // Available categories for flash filter
   const availableFlashCategories = useMemo(() => {
@@ -328,7 +320,10 @@ function FlashDealsPage() {
                     <Zap className="w-3 h-3 fill-[#FFE600] text-[#FFE600]" /> FLASH SALE
                   </span>
                   <span className="font-mono tracking-widest text-[11px] font-bold text-white">
-                    {formatFlashTimer(countdownSeconds[car.id] ?? 7200)}
+                    {formatFlashTimer(
+                      getFlashRemainingSeconds(car.flashSale?.endsAt, nowTick) ??
+                        (countdownSeconds[car.id] ?? 24 * 3600)
+                    )}
                   </span>
                 </div>
 

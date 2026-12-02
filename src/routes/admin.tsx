@@ -65,21 +65,15 @@ import {
   INITIAL_BRANDS
 } from "../types/car";
 import { Button } from "@/components/ui/button";
+import { isFlashDealActiveNow, getFlashRemainingSeconds } from "@/lib/flash-sale";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardPage,
 });
 
-// Supported Dubai Locations
+// Supported Dubai Locations (Al Barsha only)
 const LOCATION_OPTIONS = [
-  "Dubai Marina",
-  "Downtown Dubai",
-  "Palm Jumeirah",
-  "Business Bay",
-  "Dubai International Airport (DXB)",
-  "JBR (Jumeirah Beach)",
-  "DIFC",
-  "Deira & Old Dubai"
+  "Al Barsha"
 ];
 
 interface CarFormState {
@@ -113,6 +107,8 @@ interface CarFormState {
     discountPercent: number;
     dealPrice: number;
     badgeText: string;
+    durationHours: number;
+    endsAt?: string;
   };
   featuredOnHome: boolean;
   order: string;
@@ -131,7 +127,7 @@ const emptyCarFormState: CarFormState = {
   name: "",
   brand: "",
   category: "",
-  location: "Dubai Marina",
+  location: "Al Barsha",
   dailyRate: 1000,
   originalDailyRate: 1200,
   weeklyRate: 6000,
@@ -156,7 +152,9 @@ const emptyCarFormState: CarFormState = {
     active: false,
     discountPercent: 10,
     dealPrice: 900,
-    badgeText: "FLASH SALE"
+    badgeText: "FLASH SALE",
+    durationHours: 24,
+    endsAt: ""
   },
   featuredOnHome: true,
   order: ""
@@ -234,6 +232,14 @@ function AdminDashboardPage() {
   const [isSavingCar, setIsSavingCar] = useState<boolean>(false);
   const [isLoadingEditImages, setIsLoadingEditImages] = useState<boolean>(false);
   const [carSaveMessage, setCarSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Quick Flash Deal Timing Modal State
+  const [flashModalCar, setFlashModalCar] = useState<CarDocument | null>(null);
+  const [flashModalHours, setFlashModalHours] = useState<number>(24);
+  const [flashModalDiscount, setFlashModalDiscount] = useState<number>(25);
+  const [flashModalDealPrice, setFlashModalDealPrice] = useState<number>(0);
+  const [flashModalBadge, setFlashModalBadge] = useState<string>("25% FLASH SALE");
+  const [isSavingFlashModal, setIsSavingFlashModal] = useState<boolean>(false);
 
   // Category Modal State
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
@@ -402,12 +408,16 @@ function AdminDashboardPage() {
       initialCustomSpecs = DEFAULT_CAR_SPEC_ROWS.map((s) => ({ ...s }));
     }
 
+    const existingEndsAt = car.flashSale?.endsAt ? String(car.flashSale.endsAt) : "";
+    const remSec = existingEndsAt ? getFlashRemainingSeconds(existingEndsAt) : null;
+    const computedHours = remSec !== null && remSec > 0 ? Math.max(1, Math.ceil(remSec / 3600)) : 24;
+
     setCarFormData({
       id: car.id,
       name: car.name,
       brand: car.brand,
       category: car.category,
-      location: car.location,
+      location: "Al Barsha",
       dailyRate: car.dailyRate,
       originalDailyRate: car.originalDailyRate,
       weeklyRate: car.weeklyRate,
@@ -421,7 +431,14 @@ function AdminDashboardPage() {
       features: [...(car.features || [])],
       newFeatureInput: "",
       featureGroups: groups,
-      flashSale: { ...car.flashSale },
+      flashSale: {
+        active: Boolean(car.flashSale?.active),
+        discountPercent: Number(car.flashSale?.discountPercent) || 25,
+        dealPrice: Number(car.flashSale?.dealPrice) || Math.round(car.dailyRate * 0.75),
+        badgeText: car.flashSale?.badgeText || "FLASH SALE",
+        durationHours: computedHours,
+        endsAt: existingEndsAt
+      },
       featuredOnHome: car.featuredOnHome !== false,
       order: typeof car.order === "number" && car.order > 0 && car.order < 9999 ? String(car.order) : ""
     });
@@ -692,11 +709,18 @@ function AdminDashboardPage() {
     const parsedOrder = Number(carFormData.order);
     const normalizedOrder = Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999;
 
+    const resolvedDurationHours = Math.max(1, Number(carFormData.flashSale.durationHours) || 24);
+    const computedEndsAt = carFormData.flashSale.active
+      ? (carFormData.flashSale.endsAt && Number.isFinite(new Date(carFormData.flashSale.endsAt).getTime())
+          ? new Date(carFormData.flashSale.endsAt).toISOString()
+          : new Date(Date.now() + resolvedDurationHours * 3600_000).toISOString())
+      : undefined;
+
     const payload = {
       name: carFormData.name,
       brand: carFormData.brand,
       category: carFormData.category,
-      location: carFormData.location,
+      location: "Al Barsha",
       dailyRate: Number(carFormData.dailyRate),
       originalDailyRate: Number(carFormData.originalDailyRate) || Number(carFormData.dailyRate),
       weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
@@ -712,7 +736,8 @@ function AdminDashboardPage() {
         active: Boolean(carFormData.flashSale.active),
         discountPercent: Number(carFormData.flashSale.discountPercent) || 0,
         dealPrice: Number(carFormData.flashSale.dealPrice) || Number(carFormData.dailyRate),
-        badgeText: carFormData.flashSale.badgeText || "SPECIAL OFFER"
+        badgeText: carFormData.flashSale.badgeText || "SPECIAL OFFER",
+        ...(computedEndsAt ? { endsAt: computedEndsAt } : {})
       },
       featuredOnHome: Boolean(carFormData.featuredOnHome),
       order: normalizedOrder
@@ -824,21 +849,29 @@ function AdminDashboardPage() {
   };
 
   const handleToggleFlashSale = async (car: CarDocument) => {
-    const updatedStatus = !car.flashSale?.active;
-    const discount = car.flashSale?.discountPercent || 25;
-    const dealPrice = updatedStatus
-      ? Math.round(car.dailyRate * (1 - discount / 100))
-      : car.dailyRate;
-    const badgeText = updatedStatus ? `${discount}% FLASH SALE` : "";
+    const isCurrentlyActive = isFlashDealActiveNow(car.flashSale);
+    if (!isCurrentlyActive) {
+      // Open Quick Flash Deal Modal so admin can pick deal duration in hours
+      const defaultDisc = car.flashSale?.discountPercent || 25;
+      const defaultDeal = Math.round(car.dailyRate * (1 - defaultDisc / 100));
+      const remSec = car.flashSale?.endsAt ? getFlashRemainingSeconds(car.flashSale.endsAt) : null;
+      setFlashModalCar(car);
+      setFlashModalDiscount(defaultDisc);
+      setFlashModalDealPrice(defaultDeal);
+      setFlashModalBadge(car.flashSale?.badgeText || `${defaultDisc}% FLASH SALE`);
+      setFlashModalHours(remSec && remSec > 0 ? Math.max(1, Math.ceil(remSec / 3600)) : 24);
+      return;
+    }
 
+    const discount = car.flashSale?.discountPercent || 25;
     try {
       await toggleFlashSaleServerFn({
         data: {
           id: car.id,
-          active: updatedStatus,
+          active: false,
           discountPercent: discount,
-          dealPrice: dealPrice,
-          badgeText: badgeText
+          dealPrice: car.dailyRate,
+          badgeText: ""
         }
       });
       setCars((prev) => {
@@ -848,10 +881,10 @@ function AdminDashboardPage() {
                 ...c,
                 flashSale: {
                   ...c.flashSale,
-                  active: updatedStatus,
+                  active: false,
                   discountPercent: discount,
-                  dealPrice: dealPrice,
-                  badgeText: badgeText
+                  dealPrice: car.dailyRate,
+                  badgeText: ""
                 }
               }
             : c
@@ -861,6 +894,53 @@ function AdminDashboardPage() {
       });
     } catch (err: any) {
       alert(`Failed to toggle flash sale: ${err?.message || "Please login again"}`);
+    }
+  };
+
+  const handleConfirmFlashModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!flashModalCar) return;
+    setIsSavingFlashModal(true);
+    const hours = Math.max(1, Number(flashModalHours) || 24);
+    const endsAtIso = new Date(Date.now() + hours * 3600_000).toISOString();
+    const discount = Number(flashModalDiscount) || 25;
+    const dealPrice = Number(flashModalDealPrice) || Math.round(flashModalCar.dailyRate * (1 - discount / 100));
+    const badgeText = flashModalBadge.trim() || `${discount}% FLASH SALE`;
+
+    try {
+      await toggleFlashSaleServerFn({
+        data: {
+          id: flashModalCar.id,
+          active: true,
+          discountPercent: discount,
+          dealPrice,
+          badgeText,
+          endsAt: endsAtIso
+        }
+      });
+      setCars((prev) => {
+        const next = prev.map((c) =>
+          c.id === flashModalCar.id
+            ? {
+                ...c,
+                flashSale: {
+                  active: true,
+                  discountPercent: discount,
+                  dealPrice,
+                  badgeText,
+                  endsAt: endsAtIso
+                }
+              }
+            : c
+        );
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
+        return next;
+      });
+      setFlashModalCar(null);
+    } catch (err: any) {
+      alert(`Failed to activate flash deal: ${err?.message || "Please login again"}`);
+    } finally {
+      setIsSavingFlashModal(false);
     }
   };
 
@@ -1597,7 +1677,10 @@ function AdminDashboardPage() {
                       </tr>
                     ) : (
                       filteredCars.map((car) => {
-                        const isFlash = Boolean(car.flashSale?.active);
+                        const isFlash = isFlashDealActiveNow(car.flashSale);
+                        const remSec = car.flashSale?.endsAt ? getFlashRemainingSeconds(car.flashSale.endsAt) : null;
+                        const remHours = remSec !== null ? Math.ceil(remSec / 3600) : null;
+                        const isExpiredFlag = Boolean(car.flashSale?.active) && !isFlash;
                         const isFeatured = car.featuredOnHome !== false;
                         const currentOrderStr =
                           typeof car.order === "number" && car.order > 0 && car.order < 9999
@@ -1716,8 +1799,13 @@ function AdminDashboardPage() {
                                 }`}
                               >
                                 <Zap className={`w-3 h-3 ${isFlash ? "fill-black" : ""}`} />
-                                {isFlash ? "Flash Active" : "Off"}
+                                {isFlash ? "Flash Active" : isExpiredFlag ? "Expired (Off)" : "Off"}
                               </button>
+                              {isFlash && remHours !== null && (
+                                <span className="text-[10px] font-bold text-[#FFE600] block mt-1">
+                                  {remHours}h left
+                                </span>
+                              )}
                             </td>
 
                             <td className="px-4 py-3 text-right">
@@ -2201,12 +2289,21 @@ function AdminDashboardPage() {
                     <input
                       type="checkbox"
                       checked={carFormData.flashSale.active}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const hrs = Math.max(1, Number(carFormData.flashSale.durationHours) || 24);
                         setCarFormData({
                           ...carFormData,
-                          flashSale: { ...carFormData.flashSale, active: e.target.checked }
-                        })
-                      }
+                          flashSale: {
+                            ...carFormData.flashSale,
+                            active: checked,
+                            durationHours: hrs,
+                            endsAt: checked
+                              ? carFormData.flashSale.endsAt || new Date(Date.now() + hrs * 3600_000).toISOString()
+                              : ""
+                          }
+                        });
+                      }}
                       className="w-4 h-4 rounded text-black focus:ring-0"
                     />
                     <span className="font-bold text-xs uppercase">
@@ -2216,7 +2313,8 @@ function AdminDashboardPage() {
                 </div>
 
                 {carFormData.flashSale.active && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                  <div className="space-y-3 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-neutral-300 mb-1 font-bold uppercase text-[10px]">Discount (%)</label>
                       <input
@@ -2268,6 +2366,98 @@ function AdminDashboardPage() {
                         className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
                       />
                     </div>
+                  </div>
+
+                  {/* Flash Deal Timing in Hours + Auto-Close */}
+                  <div className="p-3 bg-neutral-950 border border-neutral-800 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-neutral-200 font-bold uppercase text-[10px] flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#FFE600]" />
+                        Deal Timing / Duration (Hours — Auto-closes when time ends)
+                      </label>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {[6, 12, 24, 48, 72].map((hr) => (
+                          <button
+                            key={hr}
+                            type="button"
+                            onClick={() =>
+                              setCarFormData({
+                                ...carFormData,
+                                flashSale: {
+                                  ...carFormData.flashSale,
+                                  durationHours: hr,
+                                  endsAt: new Date(Date.now() + hr * 3600_000).toISOString()
+                                }
+                              })
+                            }
+                            className={`px-2 py-0.5 text-[10px] font-black uppercase border cursor-pointer ${
+                              carFormData.flashSale.durationHours === hr
+                                ? "bg-[#FFE600] text-black border-[#FFE600]"
+                                : "bg-neutral-900 text-neutral-300 border-neutral-700 hover:text-white"
+                            }`}
+                          >
+                            {hr}h
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-neutral-400 mb-1 text-[10px] font-bold uppercase">
+                          Duration (Hours)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={720}
+                          value={carFormData.flashSale.durationHours || 24}
+                          onChange={(e) => {
+                            const hrs = Math.max(1, Number(e.target.value) || 1);
+                            setCarFormData({
+                              ...carFormData,
+                              flashSale: {
+                                ...carFormData.flashSale,
+                                durationHours: hrs,
+                                endsAt: new Date(Date.now() + hrs * 3600_000).toISOString()
+                              }
+                            });
+                          }}
+                          className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-neutral-400 mb-1 text-[10px] font-bold uppercase">
+                          Exact End Date &amp; Time
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={
+                            carFormData.flashSale.endsAt && Number.isFinite(new Date(carFormData.flashSale.endsAt).getTime())
+                              ? new Date(new Date(carFormData.flashSale.endsAt).getTime() - new Date().getTimezoneOffset() * 60000)
+                                  .toISOString()
+                                  .slice(0, 16)
+                              : ""
+                          }
+                          onChange={(e) => {
+                            if (!e.target.value) return;
+                            const dt = new Date(e.target.value);
+                            if (Number.isFinite(dt.getTime())) {
+                              const hrs = Math.max(1, Math.ceil((dt.getTime() - Date.now()) / 3600_000));
+                              setCarFormData({
+                                ...carFormData,
+                                flashSale: {
+                                  ...carFormData.flashSale,
+                                  durationHours: hrs,
+                                  endsAt: dt.toISOString()
+                                }
+                              });
+                            }
+                          }}
+                          className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
                   </div>
                 )}
               </div>
@@ -3005,6 +3195,118 @@ function AdminDashboardPage() {
                 >
                   {isSavingBrand ? "Saving..." : isEditingBrand ? "Update Brand" : "Create Brand"}
                 </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Flash Deal Timing Modal */}
+      {flashModalCar && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#0f1118] border border-neutral-800 shadow-2xl rounded-none p-6 text-white space-y-4">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-wider flex items-center gap-2 text-[#FFE600]">
+                  <Zap className="w-4 h-4 fill-[#FFE600]" /> Activate Flash Deal
+                </h3>
+                <p className="text-xs text-neutral-400 mt-0.5">{flashModalCar.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFlashModalCar(null)}
+                className="text-neutral-400 hover:text-white text-xs font-bold uppercase px-2 py-1 border border-neutral-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmFlashModal} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1.5">
+                  Deal Duration (Hours — Auto-closes after time ends)
+                </label>
+                <div className="flex items-center gap-1.5 mb-2 flex-wrap">
+                  {[6, 12, 24, 48, 72].map((hr) => (
+                    <button
+                      key={hr}
+                      type="button"
+                      onClick={() => setFlashModalHours(hr)}
+                      className={`px-2.5 py-1 text-[11px] font-black uppercase border cursor-pointer ${
+                        flashModalHours === hr
+                          ? "bg-[#FFE600] text-black border-[#FFE600]"
+                          : "bg-neutral-900 text-neutral-300 border-neutral-800 hover:text-white"
+                      }`}
+                    >
+                      {hr} Hours
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  required
+                  value={flashModalHours}
+                  onChange={(e) => setFlashModalHours(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">Discount (%)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={flashModalDiscount}
+                    onChange={(e) => {
+                      const pct = Number(e.target.value);
+                      setFlashModalDiscount(pct);
+                      setFlashModalDealPrice(Math.round(flashModalCar.dailyRate * (1 - pct / 100)));
+                      setFlashModalBadge(`${pct}% FLASH SALE`);
+                    }}
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">Deal Price (AED)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={flashModalDealPrice}
+                    onChange={(e) => setFlashModalDealPrice(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">Badge Text</label>
+                <input
+                  type="text"
+                  value={flashModalBadge}
+                  onChange={(e) => setFlashModalBadge(e.target.value)}
+                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-800">
+                <button
+                  type="button"
+                  onClick={() => setFlashModalCar(null)}
+                  className="px-4 py-2 bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white font-bold uppercase text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingFlashModal}
+                  className="px-5 py-2 bg-[#FFE600] hover:bg-yellow-300 text-black font-black uppercase text-xs cursor-pointer"
+                >
+                  {isSavingFlashModal ? "Saving..." : `Start ${flashModalHours}h Flash Deal`}
+                </button>
               </div>
             </form>
           </div>

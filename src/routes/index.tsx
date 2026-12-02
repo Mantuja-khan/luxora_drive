@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
+import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -698,6 +699,13 @@ export interface PorscheProductCard {
   timerString?: string;
   isFlashSale?: boolean;
   flashSaleBadge?: string;
+  flashSale?: {
+    active: boolean;
+    discountPercent?: number;
+    dealPrice?: number;
+    badgeText?: string;
+    endsAt?: string;
+  };
   featuredOnHome?: boolean;
   specs: {
     engine: string;
@@ -753,17 +761,6 @@ export interface RentalLocation {
 
 const dubaiLocations: RentalLocation[] = [
   { id: "al-barsha", name: "Al Barsha", subtitle: "Hub near Mall of the Emirates", carsAvailable: 48, deliveryTime: "15 mins", x: 50, y: 22 },
-  { id: "dubai-mall", name: "Dubai Mall", subtitle: "Downtown & Burj Khalifa Strip", carsAvailable: 65, deliveryTime: "10 mins", x: 62, y: 15 },
-  { id: "mall-of-emirates", name: "Mall of Emirates", subtitle: "Al Barsha 1 VIP Drop-off", carsAvailable: 42, deliveryTime: "15 mins", x: 72, y: 28 },
-  { id: "business-bay", name: "Business Bay", subtitle: "Financial & Corporate Towers", carsAvailable: 55, deliveryTime: "12 mins", x: 84, y: 24 },
-  { id: "dubai-marina", name: "Dubai Marina", subtitle: "Marina Walk & JBR Waterfront", carsAvailable: 58, deliveryTime: "15 mins", x: 58, y: 39 },
-  { id: "international-city", name: "International City", subtitle: "Warsan & Dragon Mart Zone", carsAvailable: 32, deliveryTime: "25 mins", x: 67, y: 48 },
-  { id: "sheikh-zayed-road", name: "Shaikh Zayed Road", subtitle: "Main Luxury Highway Strip", carsAvailable: 70, deliveryTime: "10 mins", x: 81, y: 44 },
-  { id: "palm-jumeirah", name: "Palm Jumeriah", subtitle: "Atlantis & Luxury Coastal Villas", carsAvailable: 50, deliveryTime: "20 mins", x: 54, y: 58 },
-  { id: "dubai-airport", name: "Dubai Airport", subtitle: "Terminal 1, 2, 3 VIP Handover", carsAvailable: 80, deliveryTime: "Instant VIP", x: 72, y: 64 },
-  { id: "jumeirah-lake-towers", name: "Jumeirah Lake Towers", subtitle: "JLT Cluster Delivery Hub", carsAvailable: 38, deliveryTime: "15 mins", x: 81, y: 58 },
-  { id: "al-quoz", name: "Al Quoz", subtitle: "Creative Arts & Performance Hub", carsAvailable: 40, deliveryTime: "15 mins", x: 60, y: 69 },
-  { id: "deira", name: "Deira Dubai", subtitle: "Old Dubai & Gold Souk Waterfront", carsAvailable: 36, deliveryTime: "20 mins", x: 87, y: 74 },
 ];
 
 export interface FaqItem {
@@ -827,7 +824,7 @@ function CarShowcasePage() {
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
   const [isLocationsDropdownOpen, setIsLocationsDropdownOpen] = useState(false);
-  const [activeLocationId, setActiveLocationId] = useState<string>("dubai-mall");
+  const [activeLocationId, setActiveLocationId] = useState<string>("al-barsha");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileOpenSection, setMobileOpenSection] = useState<"brands" | "categories" | "locations" | "currency" | null>(null);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -879,6 +876,15 @@ function CarShowcasePage() {
         flashSaleBadge:
           c.flashSale?.badgeText ||
           (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
+        flashSale: c.flashSale
+          ? {
+              active: Boolean(c.flashSale.active),
+              discountPercent: c.flashSale.discountPercent,
+              dealPrice: c.flashSale.dealPrice,
+              badgeText: c.flashSale.badgeText,
+              endsAt: c.flashSale.endsAt ? String(c.flashSale.endsAt) : undefined,
+            }
+          : undefined,
         featuredOnHome: c.featuredOnHome !== false,
         specs: {
           engine: c.specs?.engine || "Twin-Turbo",
@@ -978,6 +984,15 @@ function CarShowcasePage() {
               flashSaleBadge:
                 c.flashSale?.badgeText ||
                 (c.flashSale?.discountPercent ? `${c.flashSale.discountPercent}% FLASH DEAL` : ""),
+              flashSale: c.flashSale
+                ? {
+                    active: Boolean(c.flashSale.active),
+                    discountPercent: c.flashSale.discountPercent,
+                    dealPrice: c.flashSale.dealPrice,
+                    badgeText: c.flashSale.badgeText,
+                    endsAt: c.flashSale.endsAt ? String(c.flashSale.endsAt) : undefined,
+                  }
+                : undefined,
               featuredOnHome: c.featuredOnHome !== false,
               specs: {
                 engine: c.specs?.engine || "Twin-Turbo",
@@ -1002,10 +1017,24 @@ function CarShowcasePage() {
       .finally(() => setIsLoadingCars(false));
   }, []);
 
-  // Filter dynamic cars on flash sale for the homepage flash deals section (only when Flash Deal is toggled active)
+  // Real-time 1s clock for Flash Deal countdowns & auto-expiry
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowTick(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Filter dynamic cars on flash sale for the homepage flash deals section (automatically hides expired deals)
   const homeFlashCars = useMemo(() => {
-    return dynamicCars.filter((c) => c.isFlashSale && matchesPriceFilter(c.dailyRate, priceFilter));
-  }, [dynamicCars, priceFilter]);
+    return dynamicCars.filter(
+      (c) =>
+        isFlashDealActiveNow(c.flashSale ?? { active: c.isFlashSale }, nowTick) &&
+        matchesPriceFilter(c.dailyRate, priceFilter)
+    );
+  }, [dynamicCars, priceFilter, nowTick]);
 
   const bestRentedCars = useMemo(() => {
     return dynamicCars.filter((card) => card.featuredOnHome !== false);
@@ -1075,7 +1104,7 @@ function CarShowcasePage() {
         }
         setTimeout(() => {
           setIntroPhase("done");
-        }, 1250);
+        }, 1350);
         return "tearing";
       }
       return prev;
@@ -1175,10 +1204,7 @@ function CarShowcasePage() {
   }, []);
 
   const formatFlashTimer = (totalSec: number): string => {
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${h.toString().padStart(2, "0")}h : ${m.toString().padStart(2, "0")}m : ${s.toString().padStart(2, "0")}s`;
+    return formatFlashHoursTimer(totalSec);
   };
 
   const transitionTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -1485,9 +1511,10 @@ function CarShowcasePage() {
 
           {introPhase === "tearing" && (
             <div className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden">
-              {/* Left Tearing Page Half (Ripping downwards from top left) */}
+              {/* Left Tearing Page Half (Gripped from top & pulled left/down) */}
               <div className="page-tear-left animate-paper-tear-left">
                 <div className="w-full h-full bg-[#060709] flex flex-col items-center justify-center relative overflow-hidden select-none">
+                  <div className="absolute top-0 inset-x-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                   <div className="flex items-center justify-center">
                     <img
                       src={luxoraLogoWhite}
@@ -1498,9 +1525,10 @@ function CarShowcasePage() {
                 </div>
               </div>
 
-              {/* Right Tearing Page Half (Ripping downwards from top right) */}
+              {/* Right Tearing Page Half (Gripped from top & pulled right/down) */}
               <div className="page-tear-right animate-paper-tear-right">
                 <div className="w-full h-full bg-[#060709] flex flex-col items-center justify-center relative overflow-hidden select-none">
+                  <div className="absolute top-0 inset-x-0 h-24 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                   <div className="flex items-center justify-center">
                     <img
                       src={luxoraLogoWhite}
@@ -1511,13 +1539,22 @@ function CarShowcasePage() {
                 </div>
               </div>
 
-              {/* Top-to-Bottom Ripping Seam Beam */}
-              <div className="absolute top-0 bottom-0 left-[49.5%] w-2 bg-gradient-to-b from-amber-200 via-white to-amber-300 shadow-[0_0_30px_rgba(255,255,255,1)] animate-tear-down-beam pointer-events-none z-30" />
+              {/* Top-to-Bottom Ripping Fiber Seam */}
+              <div className="absolute left-1/2 -translate-x-1/2 w-1.5 bg-gradient-to-b from-white via-[#FFE600] to-transparent shadow-[0_0_24px_rgba(255,255,255,0.95)] animate-tear-down-beam pointer-events-none z-30" />
 
-              {/* Flying torn paper fragment scraps */}
-              <div className="absolute top-[28%] left-[49%] w-5 h-8 bg-neutral-200 shadow-xl rounded-xs animate-scrap-left pointer-events-none z-30 border border-white" />
-              <div className="absolute top-[52%] left-[51%] w-6 h-9 bg-neutral-300 shadow-xl rounded-xs animate-scrap-right pointer-events-none z-30 border border-white" />
-              <div className="absolute top-[75%] left-[48%] w-4 h-6 bg-neutral-100 shadow-xl rounded-xs animate-scrap-left pointer-events-none z-30 border border-white" />
+              {/* Flying jagged torn paper scraps along rip path */}
+              <div
+                style={{ clipPath: "polygon(15% 0%, 95% 18%, 80% 92%, 5% 74%)" }}
+                className="absolute top-[22%] left-[48.5%] w-5 h-7 bg-neutral-200/95 shadow-xl animate-scrap-left pointer-events-none z-30"
+              />
+              <div
+                style={{ clipPath: "polygon(5% 12%, 88% 0%, 96% 78%, 22% 96%)" }}
+                className="absolute top-[48%] left-[50.5%] w-6 h-8 bg-neutral-300/95 shadow-xl animate-scrap-right pointer-events-none z-30"
+              />
+              <div
+                style={{ clipPath: "polygon(0% 25%, 90% 5%, 75% 95%, 18% 82%)" }}
+                className="absolute top-[70%] left-[48.8%] w-4 h-6 bg-neutral-100/95 shadow-xl animate-scrap-left pointer-events-none z-30"
+              />
             </div>
           )}
         </div>
@@ -1671,9 +1708,9 @@ function CarShowcasePage() {
                   />
                 </button>
                 {mobileOpenSection === "locations" && (
-                  <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 animate-in fade-in duration-150">
+                  <div className="pb-3 pt-1 animate-in fade-in duration-150">
                     <div className="flex flex-col">
-                      {dubaiLocations.slice(0, 6).map((loc, idx) => (
+                      {dubaiLocations.map((loc) => (
                         <a
                           key={loc.id}
                           href="#locations"
@@ -1681,27 +1718,7 @@ function CarShowcasePage() {
                             setActiveLocationId(loc.id);
                             setIsMobileMenuOpen(false);
                           }}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < 5 ? "border-b border-neutral-800/60" : ""
-                          }`}
-                        >
-                          <span className="text-xs text-neutral-500">&gt;</span>
-                          <span className="truncate">{loc.name}</span>
-                        </a>
-                      ))}
-                    </div>
-                    <div className="flex flex-col">
-                      {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                        <a
-                          key={loc.id}
-                          href="#locations"
-                          onClick={() => {
-                            setActiveLocationId(loc.id);
-                            setIsMobileMenuOpen(false);
-                          }}
-                          className={`flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors ${
-                            idx < 5 ? "border-b border-neutral-800/60" : ""
-                          }`}
+                          className="flex items-center gap-1.5 py-1.5 text-[11px] font-normal text-neutral-300 hover:text-[#FFE600] transition-colors"
                         >
                           <span className="text-xs text-neutral-500">&gt;</span>
                           <span className="truncate">{loc.name}</span>
@@ -1967,58 +1984,29 @@ function CarShowcasePage() {
 
               {isLocationsDropdownOpen && (
                 <div
-                  className="absolute left-0 top-full mt-0 w-[440px] sm:w-[480px] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-6 z-50 animate-in fade-in duration-100"
+                  className="absolute left-0 top-full mt-0 w-56 bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-3 px-5 z-50 animate-in fade-in duration-100"
                   onMouseEnter={() => setIsLocationsDropdownOpen(true)}
                   onMouseLeave={() => setIsLocationsDropdownOpen(false)}
                 >
-                  <div className="grid grid-cols-2 gap-x-8">
-                    {/* Column 1 */}
-                    <div className="flex flex-col">
-                      {dubaiLocations.slice(0, 6).map((loc, idx) => (
-                        <a
-                          key={loc.id}
-                          href="#locations"
-                          onClick={() => {
-                            setActiveLocationId(loc.id);
-                            setIsLocationsDropdownOpen(false);
-                          }}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                            idx < 5 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                            {loc.name}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-
-                    {/* Column 2 */}
-                    <div className="flex flex-col">
-                      {dubaiLocations.slice(6, 12).map((loc, idx) => (
-                        <a
-                          key={loc.id}
-                          href="#locations"
-                          onClick={() => {
-                            setActiveLocationId(loc.id);
-                            setIsLocationsDropdownOpen(false);
-                          }}
-                          className={`group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer ${
-                            idx < 5 ? "border-b border-neutral-800" : ""
-                          }`}
-                        >
-                          <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
-                            &gt;
-                          </span>
-                          <span className="font-normal text-xs sm:text-[13px] tracking-tight">
-                            {loc.name}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
+                  <div className="flex flex-col">
+                    {dubaiLocations.map((loc) => (
+                      <a
+                        key={loc.id}
+                        href="#locations"
+                        onClick={() => {
+                          setActiveLocationId(loc.id);
+                          setIsLocationsDropdownOpen(false);
+                        }}
+                        className="group flex items-center gap-2 py-2 text-neutral-300 hover:text-[#FFE600] transition-colors cursor-pointer"
+                      >
+                        <span className="font-normal text-xs text-neutral-500 group-hover:text-[#FFE600] transition-colors select-none">
+                          &gt;
+                        </span>
+                        <span className="font-normal text-xs sm:text-[13px] tracking-tight">
+                          {loc.name}
+                        </span>
+                      </a>
+                    ))}
                   </div>
                 </div>
               )}
@@ -2120,9 +2108,9 @@ function CarShowcasePage() {
           - Two action buttons below description
         */}
         <div className="relative z-20 flex-1 flex flex-col justify-center items-center text-center w-full max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 lg:py-28 my-auto">
-          {/* Main Title: LUXORA DRIVE in Medium Bold Font */}
-          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-semibold font-cinzel tracking-tight uppercase text-white drop-shadow-[0_12px_35px_rgba(0,0,0,0.85)] leading-[1.05] animate-in fade-in duration-500">
-            LUXORA <span className="text-[#FFE600]">DRIVE</span>
+          {/* Main Title: Luxora Drive in Bold Cursive Font */}
+          <h1 className="text-6xl sm:text-8xl md:text-[7.5rem] lg:text-[9.5rem] font-bold font-cursive tracking-normal text-white drop-shadow-[0_12px_35px_rgba(0,0,0,0.85)] leading-[1.08] animate-in fade-in duration-500">
+            Luxora <span className="text-[#FFE600]">Drive</span>
           </h1>
 
           {/* Tagline Below Title */}
@@ -2301,6 +2289,8 @@ function CarShowcasePage() {
               {homeFlashCars.map((item) => {
                 const flashImgs = item.images && item.images.length > 0 ? item.images : [luxoraLogoWhite];
                 const flashImgIdx = (cardImageIndices[item.id] || 0) % flashImgs.length;
+                const realFlashRemSec = getFlashRemainingSeconds(item.flashSale?.endsAt, nowTick);
+                const displayTimerSec = realFlashRemSec !== null ? realFlashRemSec : (flashSaleSeconds[item.id] ?? 24 * 3600);
                 return (
                 <div
                   key={item.id}
@@ -2316,11 +2306,11 @@ function CarShowcasePage() {
                   {/* Full-card light shine sweeping from left to right */}
                   <div className="flash-card-full-shine" aria-hidden="true" />
 
-                  {/* Countdown Timer Bar with Real-Time Live Clock */}
+                  {/* Countdown Timer Bar with Real-Time Live Clock in Hours */}
                   <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
                     <span>FLASH SALE</span>
                     <span className="font-mono tracking-widest text-[11px] font-bold text-white">
-                      {formatFlashTimer(flashSaleSeconds[item.id] ?? 7200)}
+                      {formatFlashTimer(displayTimerSec)}
                     </span>
                   </div>
 
@@ -2577,7 +2567,11 @@ function CarShowcasePage() {
               : filteredBestRentedCars
                   .slice(0, visibleBestRentedCount)
                   .map((card) => {
-                const isFlash = Boolean(card.isFlashSale || card.hasFlashTimer);
+                const isFlash = isFlashDealActiveNow(
+                  card.flashSale ?? { active: Boolean(card.isFlashSale || card.hasFlashTimer) },
+                  nowTick
+                );
+                const bestCardRemSec = isFlash ? getFlashRemainingSeconds(card.flashSale?.endsAt, nowTick) : null;
                 const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
                 const currentCardImgIdx = (cardImageIndices[card.id] || 0) % cardImgs.length;
 
@@ -2600,11 +2594,16 @@ function CarShowcasePage() {
                     {/* Full-card light shine sweeping from left to right on Flash Deals */}
                     {isFlash && <div className="flash-card-full-shine" aria-hidden="true" />}
 
-                    {/* Distinctive Flash Sale Top Ribbon Badge */}
+                    {/* Distinctive Flash Sale Top Ribbon Badge + Live Hours Timing */}
                     {isFlash && (
-                      <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-md shadow-red-950/60">
-                        <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce" />
+                      <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60">
+                        <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce shrink-0" />
                         <span>{card.flashSaleBadge || "FLASH SALE SPECIAL OFFER"}</span>
+                        {bestCardRemSec !== null && (
+                          <span className="font-mono text-[10px] bg-black/50 px-1.5 py-0.5 text-[#FFE600] border border-white/20">
+                            {formatFlashHoursTimer(bestCardRemSec)}
+                          </span>
+                        )}
                       </div>
                     )}
 

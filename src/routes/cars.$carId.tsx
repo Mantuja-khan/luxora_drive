@@ -6,6 +6,7 @@ import {
   type CurrencyConfig,
   useSyncedCurrency,
 } from "@/lib/price-filter";
+import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import {
@@ -113,17 +114,6 @@ const allCarBrands = [
 
 const dubaiLocations = [
   { id: "al-barsha", name: "Al Barsha", subtitle: "Hub near Mall of the Emirates" },
-  { id: "dubai-mall", name: "Dubai Mall", subtitle: "Downtown & Burj Khalifa Strip" },
-  { id: "mall-of-emirates", name: "Mall of Emirates", subtitle: "Al Barsha 1 VIP Drop-off" },
-  { id: "business-bay", name: "Business Bay", subtitle: "Financial & Corporate Towers" },
-  { id: "dubai-marina", name: "Dubai Marina", subtitle: "Marina Walk & JBR Waterfront" },
-  { id: "palm-jumeirah", name: "Palm Jumeirah", subtitle: "Atlantis & Coastal Villas" },
-  { id: "dubai-airport", name: "Dubai Airport", subtitle: "Terminal 1, 2, 3 VIP Handover" },
-  { id: "sheikh-zayed-road", name: "Shaikh Zayed Road", subtitle: "Main Luxury Highway Strip" },
-  { id: "jumeirah-lake-towers", name: "Jumeirah Lake Towers", subtitle: "JLT Cluster Delivery Hub" },
-  { id: "al-quoz", name: "Al Quoz", subtitle: "Creative Arts Hub" },
-  { id: "deira", name: "Deira Dubai", subtitle: "Old Dubai & Gold Souk" },
-  { id: "international-city", name: "International City", subtitle: "Warsan Zone" },
 ];
 
 function CarDetailPage() {
@@ -253,11 +243,27 @@ function CarDetailPage() {
     };
   }, [relatedIdsKey]);
 
-  // Flash Deal Status: ONLY active if explicitly marked as flash sale in admin panel
+  // Real-time 1s clock for Flash Deal countdown & auto-expiry
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Flash Deal Status: ONLY active if marked active AND not expired (`endsAt`)
   const isFlash = useMemo(() => {
     if (!car) return false;
-    return Boolean(car.flashSale?.active || (car as any).isFlashSale);
-  }, [car]);
+    return isFlashDealActiveNow(
+      car.flashSale ?? { active: Boolean((car as any).isFlashSale) },
+      nowTick
+    );
+  }, [car, nowTick]);
+
+  const mainFlashRemSec = useMemo(
+    () => (isFlash ? getFlashRemainingSeconds(car?.flashSale?.endsAt, nowTick) : null),
+    [isFlash, car?.flashSale?.endsAt, nowTick]
+  );
 
   const flashTagText = useMemo(() => {
     if (!car) return "FLASH DEAL";
@@ -304,7 +310,7 @@ function CarDetailPage() {
     phone: "",
     pickupDate: "",
     returnDate: "",
-    deliveryLocation: "Dubai Marina & Palm Jumeirah",
+    deliveryLocation: "Al Barsha",
     notes: "",
   });
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -597,9 +603,14 @@ function CarDetailPage() {
               
               {/* Flash Deal Ribbon Badge floating over Main Image */}
               {isFlash && (
-                <div className="absolute top-3 left-3 z-30 bg-[#22396F]/90 backdrop-blur-md text-white font-black text-[10px] sm:text-[11px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-xl border border-[#395bb0] rounded-none">
-                  <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce" />
+                <div className="absolute top-3 left-3 z-30 bg-[#22396F]/90 backdrop-blur-md text-white font-black text-[10px] sm:text-[11px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-xl border border-[#395bb0] rounded-none">
+                  <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce shrink-0" />
                   <span>{flashTagText}</span>
+                  {mainFlashRemSec !== null && (
+                    <span className="font-mono text-[10px] bg-black/50 px-1.5 py-0.5 text-[#FFE600] border border-white/20">
+                      {formatFlashHoursTimer(mainFlashRemSec)}
+                    </span>
+                  )}
                 </div>
               )}
               
@@ -937,7 +948,11 @@ function CarDetailPage() {
           {/* Related Cards Grid: EXACT SAME AS HOMEPAGE (Sharp corners, dark cards, 3 dots, call button, etc.) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {relatedCars.map((card) => {
-              const isFlash = Boolean(card.flashSale?.active);
+              const isFlash = isFlashDealActiveNow(
+                card.flashSale ?? { active: Boolean((card as any).isFlashSale) },
+                nowTick
+              );
+              const relFlashRemSec = isFlash ? getFlashRemainingSeconds(card.flashSale?.endsAt, nowTick) : null;
               const cardImageIndex = relatedCardImageIndices[card.id] || 0;
               const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
 
@@ -1049,9 +1064,14 @@ function CarDetailPage() {
 
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
-                    <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-1.5 shadow-md shadow-red-950/60 rounded-none">
-                      <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce" />
+                    <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60 rounded-none">
+                      <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce shrink-0" />
                       <span>{card.flashSale.badgeText || "FLASH SALE SPECIAL OFFER"}</span>
+                      {relFlashRemSec !== null && (
+                        <span className="font-mono text-[10px] bg-black/50 px-1.5 py-0.5 text-[#FFE600] border border-white/20">
+                          {formatFlashHoursTimer(relFlashRemSec)}
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -1460,11 +1480,7 @@ function CarDetailPage() {
                       onChange={(e) => setBookingFormData({ ...bookingFormData, deliveryLocation: e.target.value })}
                       className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
                     >
-                      <option value="Dubai Marina">Dubai Marina</option>
-                      <option value="Downtown Dubai & Burj Khalifa">Downtown Dubai &amp; Burj Khalifa</option>
-                      <option value="Palm Jumeirah">Palm Jumeirah</option>
-                      <option value="Dubai International Airport (DXB)">Dubai International Airport (DXB)</option>
-                      <option value="DIFC & Business Bay">DIFC &amp; Business Bay</option>
+                      <option value="Al Barsha">Al Barsha</option>
                     </select>
                   </div>
 

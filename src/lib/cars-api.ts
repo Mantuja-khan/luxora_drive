@@ -501,6 +501,7 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
     discountPercent?: number;
     dealPrice?: number;
     badgeText?: string;
+    endsAt?: string;
   }) => cleanJson(data))
   .handler(async ({ data }) => {
     const res = await callBackend<CarDocument>(`/api/cars/${data.id}/flash-sale`, {
@@ -508,13 +509,33 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
       body: JSON.stringify(data)
     });
     if (res.ok && res.data) {
+      // Ensure endsAt is also persisted via PUT if remote backend PATCH did not echo endsAt back
+      let finalDoc = res.data;
+      if (data.active && data.endsAt && !res.data.flashSale?.endsAt) {
+        const putRes = await callBackend<CarDocument>(`/api/cars/${data.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            flashSale: {
+              ...res.data.flashSale,
+              active: true,
+              discountPercent: data.discountPercent ?? res.data.flashSale?.discountPercent ?? 25,
+              dealPrice: data.dealPrice ?? res.data.flashSale?.dealPrice,
+              badgeText: data.badgeText ?? res.data.flashSale?.badgeText,
+              endsAt: data.endsAt
+            }
+          })
+        });
+        if (putRes.ok && putRes.data) {
+          finalDoc = putRes.data;
+        }
+      }
       invalidateFleetCache();
-      if (res.data.id) {
-        const key = res.data.id.toLowerCase();
-        memoryCarByIdCache.set(key, res.data);
+      if (finalDoc.id) {
+        const key = finalDoc.id.toLowerCase();
+        memoryCarByIdCache.set(key, finalDoc);
         fetchedFullCarIds.add(key);
       }
-      return cleanJson(res.data);
+      return cleanJson(finalDoc);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update flash deal in backend database");
@@ -524,7 +545,8 @@ export const toggleFlashSaleServerFn = createServerFn({ method: "POST" })
         active: data.active,
         discountPercent: data.discountPercent ?? 25,
         dealPrice: data.dealPrice,
-        badgeText: data.badgeText ?? `${data.discountPercent ?? 25}% FLASH SALE`
+        badgeText: data.badgeText ?? `${data.discountPercent ?? 25}% FLASH SALE`,
+        ...(data.endsAt ? { endsAt: data.endsAt } : {})
       }
     });
     invalidateFleetCache();
