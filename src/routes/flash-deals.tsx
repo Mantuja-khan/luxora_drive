@@ -34,7 +34,7 @@ import {
   docToProductCar,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
 export const Route = createFileRoute("/flash-deals")({
@@ -86,11 +86,26 @@ function FlashDealsPage() {
   const [allFleet, setAllFleet] = useState<ProductCar[]>(() => getAllCars());
 
   useEffect(() => {
-    getCarsServerFn()
+    getCarsServerFn({ data: { slim: true } })
       .then((serverCars) => {
         if (serverCars && serverCars.length > 0) {
           const converted = serverCars.map(docToProductCar);
           setAllFleet(converted);
+
+          const flashIds = converted
+            .filter((car) => Boolean(car.flashSale?.active || (car as any).isFlashSale))
+            .map((car) => car.id);
+          hydrateCarsByIds(flashIds, (fullDoc) => {
+            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            const targetId = fullDoc.id.toLowerCase();
+            setAllFleet((prev) =>
+              prev.map((c) =>
+                c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+                  ? { ...c, images: fullDoc.images }
+                  : c
+              )
+            );
+          }).catch(() => {});
         }
       })
       .catch(() => {});

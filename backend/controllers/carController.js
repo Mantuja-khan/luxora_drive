@@ -8,10 +8,10 @@ const sortCarsByOrder = (cars) =>
     return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
   });
 
-// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim)
+// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, imageLimit)
 export const getCars = async (req, res) => {
   try {
-    const { brand, category, flashOnly, homeOnly, search, slim } = req.query;
+    const { brand, category, flashOnly, homeOnly, search, slim, imageLimit } = req.query;
     const filter = {};
 
     if (brand && brand !== "ALL") {
@@ -35,8 +35,14 @@ export const getCars = async (req, res) => {
     }
 
     // IMPORTANT: Do NOT .sort() in MongoDB without index because large base64 image arrays exceed MongoDB's 32MB sort RAM limit (500 error).
-    // When slim=true, project only the 1st cover image ($slice: 1) for fast list/card loading.
-    const projection = slim === "true" ? { images: { $slice: 1 } } : {};
+    // When slim=true, project only the 1st cover image ($slice: 1) or imageLimit slices for fast list/card loading.
+    const parsedLimit = Number(imageLimit);
+    const projection =
+      parsedLimit > 0
+        ? { images: { $slice: parsedLimit } }
+        : slim === "true"
+        ? { images: { $slice: 1 } }
+        : {};
     const rawCars = await Car.find(filter, projection).lean();
     const cars = sortCarsByOrder(rawCars);
     return res.json({ success: true, count: cars.length, data: cars });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -951,8 +951,8 @@ function CarShowcasePage() {
       })
       .catch(() => {});
 
-    // Fetch live cars from Backend API
-    getCarsServerFn()
+    // Fetch live cars from Backend API (fast slim list first so skeleton resolves quickly, then visible cards hydrate all images)
+    getCarsServerFn({ data: { slim: true } })
       .then((serverCars) => {
         if (serverCars && serverCars.length > 0) {
           const converted: PorscheProductCard[] = serverCars.map((c) => {
@@ -1014,6 +1014,33 @@ function CarShowcasePage() {
   const filteredBestRentedCars = useMemo(() => {
     return bestRentedCars.filter((card) => matchesPriceFilter(card.dailyRate, priceFilter));
   }, [bestRentedCars, priceFilter]);
+
+  const visibleHomeCardIdsKey = useMemo(() => {
+    const visibleBestIds = filteredBestRentedCars.slice(0, visibleBestRentedCount).map((c) => c.id);
+    const flashIds = homeFlashCars.map((c) => c.id);
+    return Array.from(new Set([...flashIds, ...visibleBestIds])).join("|");
+  }, [filteredBestRentedCars, homeFlashCars, visibleBestRentedCount]);
+
+  // Progressive per-card multi-image hydration for all visible Home cards (flash + best rented)
+  useEffect(() => {
+    if (!visibleHomeCardIdsKey) return;
+    let active = true;
+    const ids = visibleHomeCardIdsKey.split("|").filter(Boolean);
+    hydrateCarsByIds(ids, (fullDoc) => {
+      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+      const targetId = fullDoc.id.toLowerCase();
+      setDynamicCars((prev) =>
+        prev.map((c) =>
+          c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+            ? { ...c, images: fullDoc.images }
+            : c
+        )
+      );
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [visibleHomeCardIdsKey]);
 
   // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
   // Consistent initial state prevents React SSR hydration mismatches
@@ -1113,9 +1140,10 @@ function CarShowcasePage() {
   // Dedicated Car Details Page / Modal state (opened via yellow arrow button)
   const [selectedCarDetails, setSelectedCarDetails] = useState<PorscheProductCard | null>(null);
 
-  // Product cards 3-image carousel state
+  // Product cards multi-image carousel state
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
   const cardTouchStartRef = useRef<{ id: string; x: number } | null>(null);
+  const suppressCardClickRef = useRef(false);
 
   // Dragging / swiping state
   const [isDragging, setIsDragging] = useState(false);
@@ -1196,8 +1224,29 @@ function CarShowcasePage() {
   };
 
   // Product Card multi-image slider handlers
+  const ensureCardImagesHydrated = (cardId: string) => {
+    const existing = dynamicCars.find((c) => c.id === cardId);
+    if (!existing || existing.images.length <= 1) {
+      hydrateCarsByIds([cardId], (fullDoc) => {
+        if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+        const targetId = fullDoc.id.toLowerCase();
+        setDynamicCars((prev) =>
+          prev.map((c) =>
+            c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+              ? { ...c, images: fullDoc.images }
+              : c
+          )
+        );
+      }).catch(() => {});
+    }
+  };
+
   const handleCardNextImage = (cardId: string, totalImages?: number, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    ensureCardImagesHydrated(cardId);
     const fallbackLen = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
     const len = Math.max(1, totalImages || fallbackLen);
     setCardImageIndices((prev) => ({
@@ -1207,7 +1256,11 @@ function CarShowcasePage() {
   };
 
   const handleCardPrevImage = (cardId: string, totalImages?: number, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    ensureCardImagesHydrated(cardId);
     const fallbackLen = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
     const len = Math.max(1, totalImages || fallbackLen);
     setCardImageIndices((prev) => ({
@@ -1216,7 +1269,8 @@ function CarShowcasePage() {
     }));
   };
 
-  const handleCardTouchStart = (cardId: string, clientX: number) => {
+  const handleCardTouchStart = (cardId: string, clientX: number, target?: EventTarget | null) => {
+    if (target instanceof HTMLElement && target.closest("button, a")) return;
     cardTouchStartRef.current = { id: cardId, x: clientX };
   };
 
@@ -1224,10 +1278,17 @@ function CarShowcasePage() {
     if (!cardTouchStartRef.current || cardTouchStartRef.current.id !== cardId) return;
     const diff = clientX - cardTouchStartRef.current.x;
     const len = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
-    if (diff < -30) {
-      handleCardNextImage(cardId, len);
-    } else if (diff > 30) {
-      handleCardPrevImage(cardId, len);
+    if (Math.abs(diff) > 25) {
+      // Prevent parent card onClick navigation when user dragged horizontally to switch card image
+      suppressCardClickRef.current = true;
+      setTimeout(() => {
+        suppressCardClickRef.current = false;
+      }, 120);
+      if (diff < 0) {
+        handleCardNextImage(cardId, len);
+      } else {
+        handleCardPrevImage(cardId, len);
+      }
     }
     cardTouchStartRef.current = null;
   };
@@ -2243,7 +2304,13 @@ function CarShowcasePage() {
                 return (
                 <div
                   key={item.id}
-                  onClick={() => navigate({ to: "/cars/$carId", params: { carId: item.id } })}
+                  onClick={() => {
+                    if (suppressCardClickRef.current) {
+                      suppressCardClickRef.current = false;
+                      return;
+                    }
+                    navigate({ to: "/cars/$carId", params: { carId: item.id } });
+                  }}
                   className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
                 >
                   {/* Full-card light shine sweeping from left to right */}
@@ -2258,7 +2325,15 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Car Preview Container */}
-                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none border-0 border-none">
+                  <div
+                    style={{ touchAction: "pan-y" }}
+                    onTouchStart={(e) => handleCardTouchStart(item.id, e.touches[0].clientX, e.target)}
+                    onTouchEnd={(e) => handleCardTouchEnd(item.id, e.changedTouches[0].clientX)}
+                    onMouseDown={(e) => handleCardTouchStart(item.id, e.clientX, e.target)}
+                    onMouseUp={(e) => handleCardTouchEnd(item.id, e.clientX)}
+                    onDragStart={(e) => e.preventDefault()}
+                    className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
+                  >
                     {/* Discount Badge */}
                     <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
@@ -2271,7 +2346,7 @@ function CarShowcasePage() {
                           type="button"
                           onClick={(e) => handleCardPrevImage(item.id, flashImgs.length, e)}
                           aria-label="Previous view"
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                         >
                           &lt;
                         </button>
@@ -2279,7 +2354,7 @@ function CarShowcasePage() {
                           type="button"
                           onClick={(e) => handleCardNextImage(item.id, flashImgs.length, e)}
                           aria-label="Next view"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                         >
                           &gt;
                         </button>
@@ -2509,7 +2584,13 @@ function CarShowcasePage() {
                 return (
                   <div
                     key={card.id}
-                    onClick={() => navigate({ to: "/cars/$carId", params: { carId: card.id } })}
+                    onClick={() => {
+                      if (suppressCardClickRef.current) {
+                        suppressCardClickRef.current = false;
+                        return;
+                      }
+                      navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                    }}
                     className={`rounded-none transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer ${
                       isFlash
                         ? "bg-gradient-to-b from-[#2a0c16] via-[#16101c] to-[#0c0d12] border-2 border-red-500/70 shadow-[0_0_30px_rgba(239,68,68,0.25)] hover:border-red-400 hover:shadow-[0_0_40px_rgba(239,68,68,0.4)]"
@@ -2529,20 +2610,22 @@ function CarShowcasePage() {
 
                     {/* Car Preview Box with multi-image slider (Full Cover Image) */}
                     <div
+                      style={{ touchAction: "pan-y" }}
                       className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                         isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                       }`}
-                      onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX)}
+                      onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX, e.target)}
                       onTouchEnd={(e) => handleCardTouchEnd(card.id, e.changedTouches[0].clientX)}
-                      onMouseDown={(e) => handleCardTouchStart(card.id, e.clientX)}
+                      onMouseDown={(e) => handleCardTouchStart(card.id, e.clientX, e.target)}
                       onMouseUp={(e) => handleCardTouchEnd(card.id, e.clientX)}
+                      onDragStart={(e) => e.preventDefault()}
                     >
                       {/* Left & Right Chevrons */}
                   <button
                     type="button"
                     onClick={(e) => handleCardPrevImage(card.id, cardImgs.length, e)}
                     aria-label="Previous view"
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
                     &lt;
                   </button>
@@ -2550,7 +2633,7 @@ function CarShowcasePage() {
                     type="button"
                     onClick={(e) => handleCardNextImage(card.id, cardImgs.length, e)}
                     aria-label="Next view"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
                     &gt;
                   </button>

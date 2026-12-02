@@ -222,7 +222,7 @@ export function invalidateFleetCache() {
 }
 
 export function hasFullCarsInMemorySync(): boolean {
-  return Boolean(memoryCarsCache && memoryCarsCache.length > 0 && memoryCarsIsFull);
+  return Boolean(memoryCarsCache && memoryCarsCache.length > 0);
 }
 
 export function hasFullCarByIdSync(id: string): boolean {
@@ -272,7 +272,8 @@ export function getCachedCarByIdSync(id: string): CarDocument | undefined {
 
 export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
   const forceRefresh = Boolean(payload?.data?.forceRefresh);
-  const slim = Boolean(payload?.data?.slim);
+  // Default to fast slim list (~2s vs ~17s 50MB full dump); visible cards hydrate full images via hydrateCarsByIds
+  const slim = payload?.data?.slim !== undefined ? Boolean(payload.data.slim) : true;
 
   if (
     !forceRefresh &&
@@ -280,7 +281,15 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
     (slim || memoryCarsIsFull) &&
     Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS
   ) {
-    return cleanJson(memoryCarsCache);
+    // Preserve any per-car full images already hydrated in memoryCarByIdCache
+    const merged = memoryCarsCache.map((c) => {
+      const full = c.id ? memoryCarByIdCache.get(c.id.toLowerCase()) : undefined;
+      if (full && Array.isArray(full.images) && full.images.length > (c.images?.length || 0)) {
+        return full;
+      }
+      return c;
+    });
+    return cleanJson(merged);
   }
   if (!forceRefresh && inFlightCarsReq && (slim || inFlightCarsIsFull)) {
     return cleanJson(await inFlightCarsReq);
@@ -292,7 +301,14 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
       const endpoint = slim ? "/api/cars?slim=true" : "/api/cars";
       const res = await callBackend<CarDocument[]>(endpoint);
       if (res.ok && Array.isArray(res.data)) {
-        return updateCarsMemoryCache(res.data, !slim);
+        const synced = updateCarsMemoryCache(res.data, !slim);
+        return synced.map((c) => {
+          const full = c.id ? memoryCarByIdCache.get(c.id.toLowerCase()) : undefined;
+          if (full && Array.isArray(full.images) && full.images.length > (c.images?.length || 0)) {
+            return full;
+          }
+          return c;
+        });
       }
       const cars = await getAllCars();
       return updateCarsMemoryCache(cars, true);
@@ -304,6 +320,72 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
 
   return cleanJson(await inFlightCarsReq);
 });
+
+const inFlightHydrateById = new Map<string, Promise<CarDocument | null>>();
+
+/**
+ * Hydrates full multi-image car documents for a targeted list of visible card IDs in parallel
+ * without downloading a 50MB full-fleet dump. Fires `onEachHydrated` immediately as each car arrives.
+ */
+export async function hydrateCarsByIds(
+  ids: string[],
+  onEachHydrated?: (doc: CarDocument) => void,
+  concurrency = 4
+): Promise<CarDocument[]> {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  const needFetch: string[] = [];
+
+  for (const id of uniqueIds) {
+    const key = id.toLowerCase();
+    const cachedFull = fetchedFullCarIds.has(key) ? memoryCarByIdCache.get(key) : undefined;
+    if (cachedFull && Array.isArray(cachedFull.images) && cachedFull.images.length > 0) {
+      onEachHydrated?.(cleanJson(cachedFull));
+    } else {
+      needFetch.push(id);
+    }
+  }
+
+  if (needFetch.length === 0) return [];
+
+  const results: CarDocument[] = [];
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < needFetch.length) {
+      const idx = cursor++;
+      const id = needFetch[idx];
+      if (!id) continue;
+      const key = id.toLowerCase();
+
+      let req = inFlightHydrateById.get(key);
+      if (!req) {
+        req = getCarByIdServerFn({ data: { id } })
+          .then((doc) => doc || null)
+          .catch(() => null)
+          .finally(() => {
+            inFlightHydrateById.delete(key);
+          });
+        inFlightHydrateById.set(key, req);
+      }
+
+      const doc = await req;
+      if (doc && doc.id) {
+        // Also merge into memoryCarsCache if present
+        if (memoryCarsCache) {
+          memoryCarsCache = memoryCarsCache.map((c) =>
+            c.id?.toLowerCase() === doc.id.toLowerCase() ? doc : c
+          );
+        }
+        results.push(doc);
+        onEachHydrated?.(doc);
+      }
+    }
+  };
+
+  const workers = Array.from({ length: Math.min(concurrency, needFetch.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
 
 export const getCarByIdServerFn = createServerFn({ method: "GET" })
   .validator((data: { id: string; forceRefresh?: boolean }) => cleanJson(data))

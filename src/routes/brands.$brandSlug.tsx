@@ -26,7 +26,7 @@ import {
   categoryNameToSlug,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getBrandsServerFn } from "@/lib/cars-api";
+import { getCarsServerFn, getBrandsServerFn, hydrateCarsByIds } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -253,6 +253,22 @@ function BrandDetailPage() {
         });
 
         setCars(matchedFromDb);
+
+        // Progressive multi-image hydration for matched brand vehicles
+        hydrateCarsByIds(
+          matchedFromDb.map((m) => m.id),
+          (fullDoc) => {
+            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            const targetId = fullDoc.id.toLowerCase();
+            setCars((prev) =>
+              prev.map((c) =>
+                c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+                  ? { ...c, images: fullDoc.images }
+                  : c
+              )
+            );
+          }
+        ).catch(() => {});
       } else {
         setCars([]);
       }

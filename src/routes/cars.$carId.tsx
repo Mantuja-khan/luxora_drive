@@ -7,7 +7,7 @@ import {
   useSyncedCurrency,
 } from "@/lib/price-filter";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import {
   Phone,
   MessageCircle,
@@ -40,7 +40,7 @@ import {
   Menu,
 } from "lucide-react";
 import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
-import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
 
@@ -176,8 +176,8 @@ function CarDetailPage() {
         if (isMounted) setIsSearchingServer(false);
       });
 
-    // Hydrate/sync full-image related cars list in background
-    getCarsServerFn({ data: { slim: false } })
+    // Hydrate/sync fast fleet list in background for related cars matching
+    getCarsServerFn({ data: { slim: true } })
       .then((serverCars) => {
         if (!isMounted || !serverCars || serverCars.length === 0) return;
         if (!fullCarLoaded) {
@@ -193,7 +193,17 @@ function CarDetailPage() {
           }
         }
 
-        setAllFleetCars(serverCars.map(docToProductCar));
+        setAllFleetCars((prev) => {
+          const prevMap = new Map(prev.map((p) => [p.id.toLowerCase(), p]));
+          return serverCars.map((sc) => {
+            const existing = sc.id ? prevMap.get(sc.id.toLowerCase()) : undefined;
+            const converted = docToProductCar(sc);
+            if (existing && existing.images.length > converted.images.length) {
+              return { ...converted, images: existing.images };
+            }
+            return converted;
+          });
+        });
       })
       .catch(() => {});
 
@@ -219,6 +229,29 @@ function CarDetailPage() {
       })
       .slice(0, 3);
   }, [car, carId, allFleetCars]);
+
+  const relatedIdsKey = useMemo(() => relatedCars.map((r) => r.id).join("|"), [relatedCars]);
+
+  // Hydrate full multi-images for the visible relatedCars (just 3 cars -> instant ~0.3s)
+  useEffect(() => {
+    if (!relatedIdsKey) return;
+    let active = true;
+    const ids = relatedIdsKey.split("|").filter(Boolean);
+    hydrateCarsByIds(ids, (fullDoc) => {
+      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+      const targetId = fullDoc.id.toLowerCase();
+      setAllFleetCars((prev) =>
+        prev.map((item) =>
+          item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
+            ? { ...item, images: fullDoc.images }
+            : item
+        )
+      );
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [relatedIdsKey]);
 
   // Flash Deal Status: ONLY active if explicitly marked as flash sale in admin panel
   const isFlash = useMemo(() => {
@@ -276,8 +309,10 @@ function CarDetailPage() {
   });
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  // Related cards 3-image slider index map (same as home page product cards)
+  // Related cards multi-image slider index map & drag state (same as home page product cards)
   const [relatedCardImageIndices, setRelatedCardImageIndices] = useState<Record<string, number>>({});
+  const relatedTouchStartRef = useRef<{ id: string; x: number } | null>(null);
+  const suppressRelatedClickRef = useRef(false);
 
   // Scroll to top on car change & update document title
   useEffect(() => {
@@ -906,20 +941,80 @@ function CarDetailPage() {
               const cardImageIndex = relatedCardImageIndices[card.id] || 0;
               const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
 
-              const handlePrev = (e: React.MouseEvent) => {
-                e.stopPropagation();
-                setRelatedCardImageIndices((prev) => ({
-                  ...prev,
-                  [card.id]: cardImageIndex > 0 ? cardImageIndex - 1 : cardImgs.length - 1,
-                }));
+              const handlePrev = (e?: React.MouseEvent) => {
+                if (e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+                if (cardImgs.length <= 1) {
+                  hydrateCarsByIds([card.id], (fullDoc) => {
+                    if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+                    const targetId = fullDoc.id.toLowerCase();
+                    setAllFleetCars((prev) =>
+                      prev.map((item) =>
+                        item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
+                          ? { ...item, images: fullDoc.images }
+                          : item
+                      )
+                    );
+                  }).catch(() => {});
+                }
+                setRelatedCardImageIndices((prev) => {
+                  const cur = prev[card.id] || 0;
+                  return {
+                    ...prev,
+                    [card.id]: cur > 0 ? cur - 1 : Math.max(0, cardImgs.length - 1),
+                  };
+                });
               };
 
-              const handleNext = (e: React.MouseEvent) => {
-                e.stopPropagation();
-                setRelatedCardImageIndices((prev) => ({
-                  ...prev,
-                  [card.id]: cardImageIndex < cardImgs.length - 1 ? cardImageIndex + 1 : 0,
-                }));
+              const handleNext = (e?: React.MouseEvent) => {
+                if (e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+                if (cardImgs.length <= 1) {
+                  hydrateCarsByIds([card.id], (fullDoc) => {
+                    if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+                    const targetId = fullDoc.id.toLowerCase();
+                    setAllFleetCars((prev) =>
+                      prev.map((item) =>
+                        item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
+                          ? { ...item, images: fullDoc.images }
+                          : item
+                      )
+                    );
+                  }).catch(() => {});
+                }
+                setRelatedCardImageIndices((prev) => {
+                  const cur = prev[card.id] || 0;
+                  return {
+                    ...prev,
+                    [card.id]: cur < cardImgs.length - 1 ? cur + 1 : 0,
+                  };
+                });
+              };
+
+              const handleRelDragStart = (clientX: number, target?: EventTarget | null) => {
+                if (target instanceof HTMLElement && target.closest("button, a")) return;
+                relatedTouchStartRef.current = { id: card.id, x: clientX };
+              };
+
+              const handleRelDragEnd = (clientX: number) => {
+                if (!relatedTouchStartRef.current || relatedTouchStartRef.current.id !== card.id) return;
+                const diff = clientX - relatedTouchStartRef.current.x;
+                if (Math.abs(diff) > 25) {
+                  suppressRelatedClickRef.current = true;
+                  setTimeout(() => {
+                    suppressRelatedClickRef.current = false;
+                  }, 120);
+                  if (diff < 0) {
+                    handleNext();
+                  } else {
+                    handlePrev();
+                  }
+                }
+                relatedTouchStartRef.current = null;
               };
 
               const dailyPct =
@@ -936,7 +1031,13 @@ function CarDetailPage() {
               return (
                 <div
                   key={card.id}
-                  onClick={() => navigate({ to: "/cars/$carId", params: { carId: card.id } })}
+                  onClick={() => {
+                    if (suppressRelatedClickRef.current) {
+                      suppressRelatedClickRef.current = false;
+                      return;
+                    }
+                    navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                  }}
                   className={`rounded-none transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer ${
                     isFlash
                       ? "bg-gradient-to-b from-[#2a0c16] via-[#16101c] to-[#0c0d12] border-2 border-red-500/70 shadow-[0_0_30px_rgba(239,68,68,0.25)] hover:border-red-400"
@@ -954,9 +1055,15 @@ function CarDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
+                  {/* Car Preview Box with multi-image slider (Full Cover Image) */}
                   <div
-                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden select-none rounded-none ${
+                    style={{ touchAction: "pan-y" }}
+                    onTouchStart={(e) => handleRelDragStart(e.touches[0].clientX, e.target)}
+                    onTouchEnd={(e) => handleRelDragEnd(e.changedTouches[0].clientX)}
+                    onMouseDown={(e) => handleRelDragStart(e.clientX, e.target)}
+                    onMouseUp={(e) => handleRelDragEnd(e.clientX)}
+                    onDragStart={(e) => e.preventDefault()}
+                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
                     }`}
                   >
@@ -965,7 +1072,7 @@ function CarDetailPage() {
                       type="button"
                       onClick={handlePrev}
                       aria-label="Previous view"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &lt;
                     </button>
@@ -973,7 +1080,7 @@ function CarDetailPage() {
                       type="button"
                       onClick={handleNext}
                       aria-label="Next view"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-20 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &gt;
                     </button>

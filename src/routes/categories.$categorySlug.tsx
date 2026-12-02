@@ -41,7 +41,7 @@ import {
   type CategoryInfo,
   docToProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds } from "@/lib/cars-api";
 import supercarsImg from "@/assets/supercars.webp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
@@ -227,6 +227,22 @@ function CategoryDetailPage() {
           .map(docToProductCar);
 
         setCars(matched);
+
+        // Progressive multi-image hydration for matched category vehicles
+        hydrateCarsByIds(
+          matched.map((m) => m.id),
+          (fullDoc) => {
+            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            const targetId = fullDoc.id.toLowerCase();
+            setCars((prev) =>
+              prev.map((c) =>
+                c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+                  ? { ...c, images: fullDoc.images }
+                  : c
+              )
+            );
+          }
+        ).catch(() => {});
       } else {
         setCars([]);
       }
