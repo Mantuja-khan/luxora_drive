@@ -1,5 +1,14 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import {
+  CURRENCIES,
+  type CurrencyCode,
+  type CurrencyConfig,
+  useSyncedCurrency,
+  usePriceFilter,
+  matchesPriceFilter,
+} from "@/lib/price-filter";
+import { ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
@@ -42,22 +51,7 @@ export const Route = createFileRoute("/flash-deals")({
   component: FlashDealsPage,
 });
 
-type CurrencyCode = "AED" | "USD" | "EUR" | "GBP";
-
-interface CurrencyConfig {
-  code: CurrencyCode;
-  label: string;
-  symbol: string;
-  rate: number;
-  flag: string;
-}
-
-const currencies: CurrencyConfig[] = [
-  { code: "AED", label: "AED (UAE Dirham)", symbol: "AED ", rate: 1.0, flag: "🇦🇪" },
-  { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 0.272, flag: "🇺🇸" },
-  { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.252, flag: "🇪🇺" },
-  { code: "GBP", label: "GBP (British Pound)", symbol: "£", rate: 0.218, flag: "🇬🇧" },
-];
+const currencies: CurrencyConfig[] = CURRENCIES;
 
 const dubaiLocations = [
   { id: "dubai-mall", name: "Downtown Dubai & Dubai Mall" },
@@ -77,8 +71,9 @@ const dubaiLocations = [
 function FlashDealsPage() {
   const navigate = useNavigate();
 
-  // Navigation Dropdown State
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("AED");
+  // Navigation Dropdown & Global Price Filter State
+  const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
+  const { priceFilter, isActive: isPriceFilterOn, rangeLabel: priceFilterLabel, clearFilter: clearPriceFilter } = usePriceFilter();
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -140,7 +135,7 @@ function FlashDealsPage() {
 
   // Currency Converter
   const currentCurrencyConfig = useMemo(
-    () => currencies.find((c) => c.code === selectedCurrency) || currencies[0],
+    () => currencies.find((c) => c.code === selectedCurrency) ?? currencies[0]!,
     [selectedCurrency]
   );
 
@@ -171,11 +166,15 @@ function FlashDealsPage() {
     return Array.from(cats);
   }, [flashCars]);
 
-  // Filtered by Category
-  const filteredFlashCars = useMemo(() => {
+  // Filtered by Category & Price Range
+  const categoryFlashCars = useMemo(() => {
     if (activeCategoryFilter === "ALL") return flashCars;
     return flashCars.filter((c) => c.category === activeCategoryFilter);
   }, [flashCars, activeCategoryFilter]);
+
+  const filteredFlashCars = useMemo(() => {
+    return categoryFlashCars.filter((c) => matchesPriceFilter(c.dailyRate, priceFilter));
+  }, [categoryFlashCars, priceFilter]);
 
   const handleCardNextImage = (cardId: string, maxImages: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -254,7 +253,7 @@ function FlashDealsPage() {
           FLASH DEAL CARDS GRID (ALL FLASH SALE CARS)
           ========================================================================= */}
       <section className="w-full py-12 sm:py-16 px-2.5 sm:px-5 lg:px-8 max-w-[1860px] mx-auto">
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-8">
+        <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-6">
           <div>
             <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2.5">
               <Zap className="w-5 h-5 text-[#FFE600] fill-[#FFE600]" />
@@ -268,6 +267,17 @@ function FlashDealsPage() {
             {filteredFlashCars.length} CARS AVAILABLE
           </span>
         </div>
+
+        {isPriceFilterOn && (
+          <div className="mb-6">
+            <ActivePriceFilterBanner
+              rangeLabel={priceFilterLabel}
+              onClear={clearPriceFilter}
+              totalBeforeFilter={categoryFlashCars.length}
+              filteredCount={filteredFlashCars.length}
+            />
+          </div>
+        )}
 
         {/* Grid or Empty State */}
         {filteredFlashCars.length > 0 ? (
@@ -459,6 +469,25 @@ function FlashDealsPage() {
             );
           })}
         </div>
+        ) : categoryFlashCars.length > 0 ? (
+          <div className="py-20 text-center border border-neutral-800 bg-[#0d0f17] p-8 space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[#FFE600]">
+              <Zap className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold text-white uppercase tracking-wider">
+              No Flash Deals in {priceFilterLabel}
+            </h3>
+            <p className="text-sm text-neutral-400 max-w-md mx-auto">
+              There are {categoryFlashCars.length} flash deals available outside this price range. Remove the filter to see all deals.
+            </p>
+            <button
+              type="button"
+              onClick={clearPriceFilter}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              <span>Remove Price Filter &amp; Show All ({categoryFlashCars.length})</span>
+            </button>
+          </div>
         ) : (
           <div className="py-20 text-center border border-neutral-800 bg-[#0d0f17] p-8 space-y-4">
             <div className="w-16 h-16 mx-auto rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[#FFE600]">

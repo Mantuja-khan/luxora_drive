@@ -3,6 +3,15 @@ import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync } from "@/lib/cars-api";
 import {
+  CURRENCIES,
+  type CurrencyCode,
+  type CurrencyConfig,
+  useSyncedCurrency,
+  usePriceFilter,
+  matchesPriceFilter,
+} from "@/lib/price-filter";
+import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
+import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -638,21 +647,9 @@ export const Route = createFileRoute("/")({
   component: CarShowcasePage,
 });
 
-export type CurrencyCode = "AED" | "USD" | "EUR";
+export type { CurrencyCode, CurrencyConfig };
 
-export interface CurrencyConfig {
-  code: CurrencyCode;
-  label: string;
-  symbol: string;
-  rate: number;
-  flag: string;
-}
-
-export const currencies: CurrencyConfig[] = [
-  { code: "AED", label: "AED (UAE Dirham)", symbol: "AED ", rate: 3.67, flag: "🇦🇪" },
-  { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 1.0, flag: "🇺🇸" },
-  { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.92, flag: "🇪🇺" },
-];
+export const currencies: CurrencyConfig[] = CURRENCIES;
 
 export interface FlashSaleItem {
   id: string;
@@ -824,7 +821,8 @@ const allCarBrands: CarBrandItem[] = defaultBrands;
 
 function CarShowcasePage() {
   const navigate = useNavigate();
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("AED");
+  const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
+  const { priceFilter, isActive: isPriceFilterOn, rangeLabel: priceFilterLabel, clearFilter: clearPriceFilter } = usePriceFilter();
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -1008,8 +1006,16 @@ function CarShowcasePage() {
 
   // Filter dynamic cars on flash sale for the homepage flash deals section (only when Flash Deal is toggled active)
   const homeFlashCars = useMemo(() => {
-    return dynamicCars.filter((c) => c.isFlashSale);
+    return dynamicCars.filter((c) => c.isFlashSale && matchesPriceFilter(c.dailyRate, priceFilter));
+  }, [dynamicCars, priceFilter]);
+
+  const bestRentedCars = useMemo(() => {
+    return dynamicCars.filter((card) => card.featuredOnHome !== false);
   }, [dynamicCars]);
+
+  const filteredBestRentedCars = useMemo(() => {
+    return bestRentedCars.filter((card) => matchesPriceFilter(card.dailyRate, priceFilter));
+  }, [bestRentedCars, priceFilter]);
 
   // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
   // Consistent initial state prevents React SSR hydration mismatches
@@ -1090,7 +1096,7 @@ function CarShowcasePage() {
   }, [isMobileMenuOpen]);
 
   const currentCurrencyConfig =
-    currencies.find((c) => c.code === selectedCurrency) || currencies[0];
+    currencies.find((c) => c.code === selectedCurrency) ?? currencies[0]!;
 
   const formatPrice = (usdAmount: number): string => {
     const converted = Math.round(usdAmount * currentCurrencyConfig.rate);
@@ -1662,7 +1668,7 @@ function CarShowcasePage() {
                   />
                 </button>
                 {mobileOpenSection === "currency" && (
-                  <div className="pb-3 pt-2 grid grid-cols-3 gap-2 animate-in fade-in duration-150">
+                  <div className="pb-3 pt-2 grid grid-cols-4 gap-1.5 animate-in fade-in duration-150">
                     {currencies.map((curr) => (
                       <button
                         key={curr.code}
@@ -1964,8 +1970,14 @@ function CarShowcasePage() {
             </Link>
           </nav>
 
-          {/* Right Action: Currency Dropdown + Contact Button + Mobile Menu Toggle */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Right Action: Filter + Currency Dropdown + Contact Button + Mobile Menu Toggle */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Price Range & Currency Filter Button (Left of Currency) */}
+            <PriceFilterControl
+              activeCurrency={selectedCurrency}
+              onCurrencyChange={setSelectedCurrency}
+            />
+
             {/* Currency Switcher Dropdown */}
             <div className="relative">
               <button
@@ -2372,9 +2384,38 @@ function CarShowcasePage() {
             </h2>
           </div>
 
+          {isPriceFilterOn && (
+            <div className="mb-6">
+              <ActivePriceFilterBanner
+                rangeLabel={priceFilterLabel}
+                onClear={clearPriceFilter}
+                totalBeforeFilter={bestRentedCars.length}
+                filteredCount={filteredBestRentedCars.length}
+              />
+            </div>
+          )}
+
+          {!isLoadingCars && bestRentedCars.length > 0 && filteredBestRentedCars.length === 0 ? (
+            <div className="w-full py-14 px-6 text-center bg-[#0d0f17] border border-neutral-800 rounded-none shadow-xl my-4">
+              <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-wide mb-2">
+                No Vehicles Match Your Price Filter
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto mb-5">
+                No vehicles found within <span className="text-[#FFE600] font-bold">{priceFilterLabel}</span>. Remove the filter or adjust your price range to view all available vehicles.
+              </p>
+              <button
+                type="button"
+                onClick={clearPriceFilter}
+                className="px-6 py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs uppercase tracking-wider cursor-pointer rounded-none transition-colors shadow-md"
+              >
+                Remove Price Filter
+              </button>
+            </div>
+          ) : (
+            <>
           {/* Product Cards Grid: 4 in a row, showing 4 initially, view more reveals the rest */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-            {isLoadingCars && dynamicCars.filter((card) => card.featuredOnHome !== false).length === 0
+            {isLoadingCars && bestRentedCars.length === 0
               ? Array.from({ length: 4 }).map((_, skIdx) => (
                   <div
                     key={`best-rented-skeleton-${skIdx}`}
@@ -2420,8 +2461,7 @@ function CarShowcasePage() {
                     </div>
                   </div>
                 ))
-              : dynamicCars
-                  .filter((card) => card.featuredOnHome !== false)
+              : filteredBestRentedCars
                   .slice(0, visibleBestRentedCount)
                   .map((card) => {
                 const isFlash = Boolean(card.isFlashSale || card.hasFlashTimer);
@@ -2611,28 +2651,29 @@ function CarShowcasePage() {
         </div>
 
           {/* View More / Show Less Button for "OUR BEST RENTED" */}
-          {dynamicCars.filter((card) => card.featuredOnHome !== false).length > 4 && (
+          {filteredBestRentedCars.length > 4 && (
             <div className="text-center mt-12">
               <button
                 type="button"
                 onClick={() =>
                   setVisibleBestRentedCount((prev) =>
-                    prev >= dynamicCars.filter((c) => c.featuredOnHome !== false).length
+                    prev >= filteredBestRentedCars.length
                       ? 4
-                      : dynamicCars.filter((c) => c.featuredOnHome !== false).length
+                      : filteredBestRentedCars.length
                   )
                 }
                 className="inline-flex items-center justify-center gap-2.5 bg-[#FFE600] hover:bg-yellow-400 text-black font-black uppercase text-xs sm:text-sm tracking-wider px-8 py-3.5 rounded-none shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <span>
-                  {visibleBestRentedCount >=
-                  dynamicCars.filter((c) => c.featuredOnHome !== false).length
+                  {visibleBestRentedCount >= filteredBestRentedCars.length
                     ? "SHOW LESS FLEET"
-                    : `VIEW MORE CARS (${dynamicCars.filter((c) => c.featuredOnHome !== false).length} TOTAL)`}
+                    : `VIEW MORE CARS (${filteredBestRentedCars.length} TOTAL)`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
+          )}
+            </>
           )}
         </div>
       </section>

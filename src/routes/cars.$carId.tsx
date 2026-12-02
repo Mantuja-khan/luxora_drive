@@ -1,5 +1,11 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import {
+  CURRENCIES,
+  type CurrencyCode,
+  type CurrencyConfig,
+  useSyncedCurrency,
+} from "@/lib/price-filter";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
@@ -58,21 +64,7 @@ export const Route = createFileRoute("/cars/$carId")({
   component: CarDetailPage,
 });
 
-type CurrencyCode = "AED" | "USD" | "EUR" | "GBP";
-
-interface CurrencyConfig {
-  code: CurrencyCode;
-  label: string;
-  symbol: string;
-  rate: number;
-  flag: string;
-}
-const currencies: CurrencyConfig[] = [
-  { code: "AED", label: "AED (UAE Dirham)", symbol: "AED ", rate: 1.0, flag: "🇦🇪" },
-  { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 0.272, flag: "🇺🇸" },
-  { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.252, flag: "🇪🇺" },
-  { code: "GBP", label: "GBP (British Pound)", symbol: "£", rate: 0.218, flag: "🇬🇧" },
-];
+const currencies: CurrencyConfig[] = CURRENCIES;
 const categoryDropdownCol1 = [
   "Rent Supercars",
   "Rent Luxury",
@@ -261,7 +253,7 @@ function CarDetailPage() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
   // Navigation Dropdown states (Exact same as home page)
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("AED");
+  const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -300,7 +292,7 @@ function CarDetailPage() {
 
   // Currency Formatter
   const currentCurrencyConfig = useMemo(
-    () => currencies.find((c) => c.code === selectedCurrency) || currencies[0],
+    () => currencies.find((c) => c.code === selectedCurrency) ?? currencies[0]!,
     [selectedCurrency]
   );
 

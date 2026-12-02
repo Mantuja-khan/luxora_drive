@@ -30,6 +30,15 @@ import { getCarsServerFn, getBrandsServerFn } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import {
+  CURRENCIES,
+  type CurrencyCode,
+  type CurrencyConfig,
+  useSyncedCurrency,
+  usePriceFilter,
+  matchesPriceFilter,
+} from "@/lib/price-filter";
+import { ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 
 export const Route = createFileRoute("/brands/$brandSlug")({
   head: ({ params }) => {
@@ -49,23 +58,7 @@ export const Route = createFileRoute("/brands/$brandSlug")({
   component: BrandDetailPage,
 });
 
-type CurrencyCode = "AED" | "USD" | "EUR" | "GBP" | "RUB";
-
-interface CurrencyConfig {
-  code: CurrencyCode;
-  label: string;
-  flag: string;
-  symbol: string;
-  rate: number;
-}
-
-const currencies: CurrencyConfig[] = [
-  { code: "AED", label: "AED (د.إ)", flag: "🇦🇪", symbol: "AED ", rate: 1 },
-  { code: "USD", label: "USD ($)", flag: "🇺🇸", symbol: "$", rate: 0.272 },
-  { code: "EUR", label: "EUR (€)", flag: "🇪🇺", symbol: "€", rate: 0.25 },
-  { code: "GBP", label: "GBP (£)", flag: "🇬🇧", symbol: "£", rate: 0.215 },
-  { code: "RUB", label: "RUB (₽)", flag: "🇷🇺", symbol: "₽", rate: 25.5 },
-];
+const currencies: CurrencyConfig[] = CURRENCIES;
 
 const categoryDropdownCol1 = [
   "Rent Supercars",
@@ -113,8 +106,9 @@ function BrandDetailPage() {
   const { brandSlug = "" } = useParams({ from: "/brands/$brandSlug" });
   const navigate = useNavigate();
 
-  // Currency State
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("AED");
+  // Currency & Global Price Filter State
+  const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
+  const { priceFilter, isActive: isPriceFilterOn, rangeLabel: priceFilterLabel, clearFilter: clearPriceFilter } = usePriceFilter();
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -265,8 +259,12 @@ function BrandDetailPage() {
     });
   }, [brandSlug]);
 
+  const filteredCars = useMemo(() => {
+    return cars.filter((car) => matchesPriceFilter(car.dailyRate, priceFilter));
+  }, [cars, priceFilter]);
+
   const currentCurrencyConfig = useMemo(
-    () => currencies.find((c) => c.code === selectedCurrency) || currencies[0],
+    () => currencies.find((c) => c.code === selectedCurrency) ?? currencies[0]!,
     [selectedCurrency]
   );
 
@@ -335,11 +333,22 @@ function BrandDetailPage() {
               </h1>
             </div>
             <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
-              Showing {cars.length} Vehicles
+              {isPriceFilterOn
+                ? `Showing ${filteredCars.length} of ${cars.length} Vehicles`
+                : `Showing ${filteredCars.length} Vehicles`}
             </span>
           </div>
 
-          {/* If No Cars Available in this brand: show dedicated luxury empty state */}
+          {isPriceFilterOn && (
+            <ActivePriceFilterBanner
+              rangeLabel={priceFilterLabel}
+              onClear={clearPriceFilter}
+              totalBeforeFilter={cars.length}
+              filteredCount={filteredCars.length}
+            />
+          )}
+
+          {/* If No Cars Available in this brand OR none match active price filter */}
           {cars.length === 0 ? (
             <div className="w-full py-16 px-6 text-center bg-[#0d0f17] border border-neutral-800 rounded-none shadow-xl my-4">
               <div className="w-16 h-16 mx-auto mb-4 rounded-none bg-[#141622] border border-neutral-700 flex items-center justify-center text-[#FFE600]">
@@ -368,10 +377,29 @@ function BrandDetailPage() {
                 </a>
               </div>
             </div>
+          ) : filteredCars.length === 0 ? (
+            <div className="w-full py-16 px-6 text-center bg-[#0d0f17] border border-neutral-800 rounded-none shadow-xl my-4">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-none bg-[#141622] border border-neutral-700 flex items-center justify-center text-[#FFE600]">
+                <Car className="w-8 h-8 text-[#FFE600]" />
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white font-cinzel uppercase tracking-wide mb-2">
+                No {brand.name} Vehicles in {priceFilterLabel}
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-400 max-w-lg mx-auto mb-6 leading-relaxed">
+                We have {cars.length} {brand.name} {cars.length === 1 ? "vehicle" : "vehicles"} available outside this price range. Remove the filter to view the full {brand.name} fleet.
+              </p>
+              <button
+                type="button"
+                onClick={clearPriceFilter}
+                className="px-6 py-3 bg-[#FFE600] text-black font-extrabold text-xs uppercase tracking-wider hover:bg-yellow-400 transition-colors shadow-md rounded-none cursor-pointer"
+              >
+                Remove Price Filter &amp; Show All ({cars.length})
+              </button>
+            </div>
           ) : (
             /* 4-Columns Grid */
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-            {cars.map((card) => {
+            {filteredCars.map((card) => {
               const isFlash = Boolean(card.flashSale?.active || (card as any).isFlashSale);
               const cardImageIndex = cardImageIndices[card.id] || 0;
               const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];

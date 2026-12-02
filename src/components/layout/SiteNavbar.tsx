@@ -4,23 +4,16 @@ import { ChevronDown, Phone, Menu, X, Check } from "lucide-react";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { allCarBrands as defaultBrands, categoryNameToSlug } from "@/data/cars";
 import { getCategoriesServerFn, getBrandsServerFn } from "@/lib/cars-api";
+import {
+  CURRENCIES,
+  type CurrencyCode,
+  type CurrencyConfig,
+  useSyncedCurrency,
+} from "@/lib/price-filter";
+import { PriceFilterControl } from "@/components/layout/PriceFilterControl";
 
-export type CurrencyCode = "AED" | "USD" | "EUR" | "GBP";
-
-export interface CurrencyConfig {
-  code: CurrencyCode;
-  label: string;
-  symbol: string;
-  rate: number;
-  flag: string;
-}
-
-export const currencies: CurrencyConfig[] = [
-  { code: "AED", label: "AED (UAE Dirham)", symbol: "AED ", rate: 1.0, flag: "🇦🇪" },
-  { code: "USD", label: "USD (US Dollar)", symbol: "$", rate: 0.272, flag: "🇺🇸" },
-  { code: "EUR", label: "EUR (Euro)", symbol: "€", rate: 0.252, flag: "🇪🇺" },
-  { code: "GBP", label: "GBP (British Pound)", symbol: "£", rate: 0.218, flag: "🇬🇧" },
-];
+export type { CurrencyCode, CurrencyConfig };
+export const currencies: CurrencyConfig[] = CURRENCIES;
 
 export const dubaiLocations = [
   { id: "al-barsha", name: "Al Barsha" },
@@ -61,32 +54,15 @@ export function SiteNavbar({
   selectedCurrency: propCurrency,
   onCurrencyChange,
 }: SiteNavbarProps) {
-  const [internalCurrency, setInternalCurrency] = useState<CurrencyCode>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("luxora_selected_currency") as CurrencyCode;
-      if (saved && ["AED", "USD", "EUR", "GBP"].includes(saved)) return saved;
-    }
-    return "AED";
-  });
-
-  const activeCurrencyCode = propCurrency || internalCurrency;
+  const [activeCurrencyCode, setSyncedCurrency] = useSyncedCurrency(propCurrency, onCurrencyChange);
 
   const handleSelectCurrency = (code: CurrencyCode) => {
-    setInternalCurrency(code);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("luxora_selected_currency", code);
-        window.dispatchEvent(new CustomEvent("luxora_currency_change", { detail: code }));
-      } catch {}
-    }
-    if (onCurrencyChange) {
-      onCurrencyChange(code);
-    }
+    setSyncedCurrency(code);
     setIsCurrencyDropdownOpen(false);
   };
 
   const currentCurrencyConfig =
-    currencies.find((c) => c.code === activeCurrencyCode) || currencies[0];
+    currencies.find((c) => c.code === activeCurrencyCode) ?? currencies[0]!;
 
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -645,8 +621,14 @@ export function SiteNavbar({
           </Link>
         </nav>
 
-        {/* Right Action: Currency Dropdown + Contact Button + Mobile Menu Toggle */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Right Action: Filter + Currency Dropdown + Contact Button + Mobile Menu Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Price Range & Currency Filter Button (Left of Currency) */}
+          <PriceFilterControl
+            activeCurrency={activeCurrencyCode}
+            onCurrencyChange={handleSelectCurrency}
+          />
+
           {/* Currency Switcher Dropdown */}
           <div className="relative">
             <button
