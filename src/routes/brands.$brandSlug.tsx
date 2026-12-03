@@ -26,7 +26,7 @@ import {
   categoryNameToSlug,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getBrandsServerFn, hydrateCarsByIds } from "@/lib/cars-api";
+import { getCarsServerFn, getBrandsServerFn, hydrateCarsByIds, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -122,18 +122,30 @@ function BrandDetailPage() {
   // Brand Info, Switcher Tabs & Cars with Backend Synchronization
   const [brandsTabs, setBrandsTabs] = useState(allCarBrands);
   const [brand, setBrand] = useState(() => getBrandBySlug(brandSlug));
-  const [cars, setCars] = useState<ProductCar[]>(() => getCarsForBrand(brandSlug));
+  const [cars, setCars] = useState<ProductCar[]>(() =>
+    hasFullCarsInMemorySync() ? getCarsForBrand(brandSlug) : []
+  );
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
 
   useEffect(() => {
+    let isMounted = true;
     const norm = (brandSlug || "").toLowerCase().trim();
     const initialBrand = getBrandBySlug(brandSlug);
     setBrand(initialBrand);
-    setCars(getCarsForBrand(brandSlug));
+
+    if (hasFullCarsInMemorySync()) {
+      setCars(getCarsForBrand(brandSlug));
+      setIsLoadingCars(false);
+    } else {
+      setCars([]);
+      setIsLoadingCars(true);
+    }
 
     Promise.all([
       getBrandsServerFn().catch(() => []),
       getCarsServerFn().catch(() => [])
     ]).then(([serverBrands, serverCars]) => {
+      if (!isMounted) return;
       let resolvedBrandName = initialBrand.name;
 
       if (serverBrands && serverBrands.length > 0) {
@@ -269,7 +281,12 @@ function BrandDetailPage() {
       } else {
         setCars([]);
       }
+    }).finally(() => {
+      if (isMounted) setIsLoadingCars(false);
     });
+    return () => {
+      isMounted = false;
+    };
   }, [brandSlug]);
 
   const filteredCars = useMemo(() => {
@@ -346,7 +363,9 @@ function BrandDetailPage() {
               </h1>
             </div>
             <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
-              {isPriceFilterOn
+              {isLoadingCars
+                ? "Loading Vehicles..."
+                : isPriceFilterOn
                 ? `Showing ${filteredCars.length} of ${cars.length} Vehicles`
                 : `Showing ${filteredCars.length} Vehicles`}
             </span>
@@ -361,8 +380,50 @@ function BrandDetailPage() {
             />
           )}
 
-          {/* If No Cars Available in this brand OR none match active price filter */}
-          {cars.length === 0 ? (
+          {/* Skeleton Loading Grid OR Empty State OR 4-Columns Grid */}
+          {isLoadingCars && cars.length === 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {Array.from({ length: 4 }).map((_, skIdx) => (
+                <div
+                  key={`brand-skeleton-${skIdx}`}
+                  className="bg-[#0f1118] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
+                >
+                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                    <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
+                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
+                      <span className="w-5 h-2 bg-neutral-600/80" />
+                      <span className="w-2 h-2 bg-neutral-700/80" />
+                      <span className="w-2 h-2 bg-neutral-700/80" />
+                    </div>
+                  </div>
+                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <div className="h-3 w-24 bg-neutral-800 animate-pulse" />
+                      <div className="h-5 w-3/4 bg-neutral-700/80 animate-pulse" />
+                    </div>
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-28 bg-neutral-700/80 animate-pulse" />
+                        <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-32 bg-neutral-800 animate-pulse" />
+                        <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 pt-0.5">
+                      <div className="h-3 w-20 bg-neutral-800 animate-pulse" />
+                      <div className="h-3 w-28 bg-neutral-800 animate-pulse" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <div className="h-9 bg-emerald-950/50 border border-emerald-900/40 animate-pulse" />
+                      <div className="h-9 bg-[#FFE600]/20 border border-[#FFE600]/30 animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : cars.length === 0 ? (
             <div className="w-full py-16 px-6 text-center bg-[#0d0f17] border border-neutral-800 rounded-none shadow-xl my-4">
               <div className="w-16 h-16 mx-auto mb-4 rounded-none bg-[#141622] border border-neutral-700 flex items-center justify-center text-[#FFE600]">
                 <Car className="w-8 h-8 text-[#FFE600]" />
@@ -442,9 +503,6 @@ function BrandDetailPage() {
                       : "bg-[#0f1118] border border-neutral-800 shadow-md hover:border-[#FFE600]/40 hover:shadow-xl text-white"
                   }`}
                 >
-                  {/* Full-card light shine sweeping on Flash Deals */}
-                  {isFlash && <div className="flash-card-full-shine" aria-hidden="true" />}
-
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
                     <div className="absolute top-0 left-0 z-30 bg-[#22396F] text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md rounded-none">

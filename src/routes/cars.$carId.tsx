@@ -1059,9 +1059,6 @@ function CarDetailPage() {
                       : "bg-[#12141c] border border-neutral-800 shadow-md hover:shadow-2xl"
                   }`}
                 >
-                  {/* Full-card light shine sweeping on Flash Deals */}
-                  {isFlash && <div className="flash-card-full-shine" aria-hidden="true" />}
-
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
                     <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60 rounded-none">

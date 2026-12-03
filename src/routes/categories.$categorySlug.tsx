@@ -42,7 +42,7 @@ import {
   type CategoryInfo,
   docToProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import supercarsImg from "@/assets/supercars.webp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
@@ -109,7 +109,10 @@ function CategoryDetailPage() {
   // Category Info & Cars
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getAllCategories());
   const [category, setCategory] = useState<CategoryInfo>(() => getCategoryBySlug(categorySlug));
-  const [cars, setCars] = useState<ProductCar[]>(() => getCarsForCategory(categorySlug));
+  const [cars, setCars] = useState<ProductCar[]>(() =>
+    hasFullCarsInMemorySync() ? getCarsForCategory(categorySlug) : []
+  );
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
 
   const filteredCars = useMemo(() => {
     return cars.filter((car) => matchesPriceFilter(car.dailyRate, priceFilter));
@@ -146,18 +149,26 @@ function CategoryDetailPage() {
   };
 
   useEffect(() => {
+    let isMounted = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    // Synchronous initial update
+    // Synchronous initial update when full session cache exists; otherwise show skeleton until server returns
     const initialCat = getCategoryBySlug(categorySlug);
     setCategory(initialCat);
-    setCars(getCarsForCategory(categorySlug));
+    if (hasFullCarsInMemorySync()) {
+      setCars(getCarsForCategory(categorySlug));
+      setIsLoadingCars(false);
+    } else {
+      setCars([]);
+      setIsLoadingCars(true);
+    }
 
     // Live sync both categories and cars together so newly created/updated categories match accurately
     Promise.all([
       getCategoriesServerFn().catch(() => []),
       getCarsServerFn().catch(() => [])
     ]).then(([serverCats, serverCars]) => {
+      if (!isMounted) return;
       let resolvedCat = initialCat;
 
       if (serverCats && serverCats.length > 0) {
@@ -242,7 +253,12 @@ function CategoryDetailPage() {
       } else {
         setCars([]);
       }
+    }).finally(() => {
+      if (isMounted) setIsLoadingCars(false);
     });
+    return () => {
+      isMounted = false;
+    };
   }, [categorySlug]);
 
   // Display top CTA image provided by admin panel if available, otherwise fallback to supercarsImg
@@ -324,7 +340,9 @@ function CategoryDetailPage() {
               {category.name} <span className="text-[#FFE600]">FLEET</span>
             </h2>
             <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
-              {isPriceFilterOn
+              {isLoadingCars
+                ? "Loading Vehicles..."
+                : isPriceFilterOn
                 ? `Showing ${filteredCars.length} of ${cars.length} Vehicles`
                 : `Showing ${filteredCars.length} Vehicles`}
             </span>
@@ -339,8 +357,50 @@ function CategoryDetailPage() {
             />
           )}
 
-          {/* 4-Columns Grid or Luxury Empty State */}
-          {filteredCars.length > 0 ? (
+          {/* Skeleton Loading Grid OR 4-Columns Grid OR Empty State */}
+          {isLoadingCars && cars.length === 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {Array.from({ length: 4 }).map((_, skIdx) => (
+                <div
+                  key={`category-skeleton-${skIdx}`}
+                  className="bg-[#0f1118] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
+                >
+                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                    <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
+                    <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
+                      <span className="w-5 h-2 bg-neutral-600/80" />
+                      <span className="w-2 h-2 bg-neutral-700/80" />
+                      <span className="w-2 h-2 bg-neutral-700/80" />
+                    </div>
+                  </div>
+                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <div className="h-3 w-24 bg-neutral-800 animate-pulse" />
+                      <div className="h-5 w-3/4 bg-neutral-700/80 animate-pulse" />
+                    </div>
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-28 bg-neutral-700/80 animate-pulse" />
+                        <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-32 bg-neutral-800 animate-pulse" />
+                        <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 pt-0.5">
+                      <div className="h-3 w-20 bg-neutral-800 animate-pulse" />
+                      <div className="h-3 w-28 bg-neutral-800 animate-pulse" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <div className="h-9 bg-emerald-950/50 border border-emerald-900/40 animate-pulse" />
+                      <div className="h-9 bg-[#FFE600]/20 border border-[#FFE600]/30 animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredCars.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filteredCars.map((card) => {
               const isFlash = isFlashDealActiveNow(
@@ -372,9 +432,6 @@ function CategoryDetailPage() {
                       : "bg-[#0f1118] border border-neutral-800 shadow-md hover:border-[#FFE600]/40 hover:shadow-xl text-white"
                   }`}
                 >
-                  {/* Full-card light shine sweeping on Flash Deals */}
-                  {isFlash && <div className="flash-card-full-shine" aria-hidden="true" />}
-
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
                     <div className="absolute top-0 left-0 z-30 bg-[#22396F] text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md rounded-none">

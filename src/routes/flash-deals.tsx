@@ -311,9 +311,6 @@ function FlashDealsPage() {
                 onClick={() => navigate({ to: "/cars/$carId", params: { carId: car.id } })}
                 className="bg-gradient-to-b from-[#2a0c16] via-[#16101c] to-[#0c0d12] rounded-none border-2 border-red-500/70 shadow-[0_0_30px_rgba(239,68,68,0.25)] hover:border-red-400 hover:shadow-[0_0_40px_rgba(239,68,68,0.4)] transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
               >
-                {/* Full-card light shine sweeping from left to right */}
-                <div className="flash-card-full-shine" aria-hidden="true" />
-
                 {/* Live Countdown Bar (Compact - matching Homepage Flash Sale card height) */}
                 <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
                   <span className="flex items-center gap-1 text-[10px] text-[#FFE600] font-black">

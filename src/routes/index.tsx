@@ -1046,7 +1046,7 @@ function CarShowcasePage() {
 
   // Pagination for "OUR BEST RENTED": starts at 4 cars, View More reveals the rest
   const [visibleBestRentedCount, setVisibleBestRentedCount] = useState<number>(4);
-
+  
   const visibleHomeCardIdsKey = useMemo(() => {
     const visibleBestIds = filteredBestRentedCars.slice(0, visibleBestRentedCount).map((c) => c.id);
     const flashIds = homeFlashCars.map((c) => c.id);
@@ -1538,23 +1538,6 @@ function CarShowcasePage() {
                   </div>
                 </div>
               </div>
-
-              {/* Top-to-Bottom Ripping Fiber Seam */}
-              <div className="absolute left-1/2 -translate-x-1/2 w-1.5 bg-gradient-to-b from-white via-[#FFE600] to-transparent shadow-[0_0_24px_rgba(255,255,255,0.95)] animate-tear-down-beam pointer-events-none z-30" />
-
-              {/* Flying jagged torn paper scraps along rip path */}
-              <div
-                style={{ clipPath: "polygon(15% 0%, 95% 18%, 80% 92%, 5% 74%)" }}
-                className="absolute top-[22%] left-[48.5%] w-5 h-7 bg-neutral-200/95 shadow-xl animate-scrap-left pointer-events-none z-30"
-              />
-              <div
-                style={{ clipPath: "polygon(5% 12%, 88% 0%, 96% 78%, 22% 96%)" }}
-                className="absolute top-[48%] left-[50.5%] w-6 h-8 bg-neutral-300/95 shadow-xl animate-scrap-right pointer-events-none z-30"
-              />
-              <div
-                style={{ clipPath: "polygon(0% 25%, 90% 5%, 75% 95%, 18% 82%)" }}
-                className="absolute top-[70%] left-[48.8%] w-4 h-6 bg-neutral-100/95 shadow-xl animate-scrap-left pointer-events-none z-30"
-              />
             </div>
           )}
         </div>
@@ -2303,9 +2286,6 @@ function CarShowcasePage() {
                   }}
                   className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
                 >
-                  {/* Full-card light shine sweeping from left to right */}
-                  <div className="flash-card-full-shine" aria-hidden="true" />
-
                   {/* Countdown Timer Bar with Real-Time Live Clock in Hours */}
                   <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
                     <span>FLASH SALE</span>
@@ -2591,9 +2571,6 @@ function CarShowcasePage() {
                         : "bg-[#12141c] border border-neutral-800 shadow-md hover:shadow-2xl"
                     }`}
                   >
-                    {/* Full-card light shine sweeping from left to right on Flash Deals */}
-                    {isFlash && <div className="flash-card-full-shine" aria-hidden="true" />}
-
                     {/* Distinctive Flash Sale Top Ribbon Badge + Live Hours Timing */}
                     {isFlash && (
                       <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60">
