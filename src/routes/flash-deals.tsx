@@ -359,7 +359,7 @@ function FlashDealsPage() {
                 </div>
 
                 {/* Car Preview Box (Auto-fit full car without cropping) */}
-                <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none">
+                <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden select-none rounded-none">
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
                     <Zap className="w-3 h-3 fill-white text-white" />

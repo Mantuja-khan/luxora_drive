@@ -432,9 +432,7 @@ function CategoryDetailPage() {
 
                   {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                   <div
-                    className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
-                      isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
-                    }`}
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
                   >
                     {/* Left & Right Chevrons */}
                     <button

@@ -2300,7 +2300,7 @@ function CarShowcasePage() {
                     onMouseDown={(e) => handleCardTouchStart(item.id, e.clientX, e.target)}
                     onMouseUp={(e) => handleCardTouchEnd(item.id, e.clientX)}
                     onDragStart={(e) => e.preventDefault()}
-                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-[#0b0c10] overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
                   >
                     {/* Discount Badge */}
                     <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
@@ -2585,9 +2585,7 @@ function CarShowcasePage() {
                     {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                     <div
                       style={{ touchAction: "pan-y" }}
-                      className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
-                        isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#0a0c12]"
-                      }`}
+                      className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
                       onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX, e.target)}
                       onTouchEnd={(e) => handleCardTouchEnd(card.id, e.changedTouches[0].clientX)}
                       onMouseDown={(e) => handleCardTouchStart(card.id, e.clientX, e.target)}
@@ -3689,7 +3687,7 @@ function CarShowcasePage() {
 
               {/* Multi-Image Interactive Gallery */}
               <div className="space-y-2">
-                <div className="relative w-full h-56 sm:h-64 bg-[#181a24] rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800">
+                <div className="relative w-full h-56 sm:h-64 bg-black rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800">
                   <button
                     type="button"
                     onClick={() => handleCardPrevImage(selectedCarDetails.id, selectedCarDetails.images.length)}

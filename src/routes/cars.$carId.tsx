@@ -597,7 +597,7 @@ function CarDetailPage() {
           <div className="lg:col-span-7 xl:col-span-7 space-y-3">
             
             {/* Main Image Showcase Card: Full-cover image with floating overlay icons directly on the image */}
-            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[480px] min-h-[260px] sm:min-h-[340px] bg-[#0c0e17] border border-neutral-800 rounded-none overflow-hidden group select-none shadow-2xl">
+            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[480px] min-h-[260px] sm:min-h-[340px] bg-black border border-neutral-800 rounded-none overflow-hidden group select-none shadow-2xl">
               
               {/* Flash Deal Ribbon Badge floating over Main Image */}
               {isFlash && (
@@ -667,7 +667,7 @@ function CarDetailPage() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`relative aspect-video rounded-none border p-0 bg-[#10121a] flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
+                  className={`relative aspect-video rounded-none border p-0 bg-black flex items-center justify-center cursor-pointer overflow-hidden transition-all shadow-md ${
                     activeImageIndex === idx
                       ? "border-2 border-[#FFE600] shadow-[0_0_12px_rgba(255,230,0,0.4)]"
                       : "border-neutral-800 hover:border-neutral-600 opacity-75 hover:opacity-100"
@@ -1078,9 +1078,7 @@ function CarDetailPage() {
                     onMouseDown={(e) => handleRelDragStart(e.clientX, e.target)}
                     onMouseUp={(e) => handleRelDragEnd(e.clientX)}
                     onDragStart={(e) => e.preventDefault()}
-                    className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
-                      isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#0a0c12]"
-                    }`}
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
                   >
                     {/* Left & Right Chevrons */}
                     <button
@@ -1371,7 +1369,7 @@ function CarDetailPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Product First Image at the very top of Enquiry Popup */}
-            <div className="relative w-full h-40 sm:h-44 bg-[#0b0c10] overflow-hidden border-b border-neutral-800 p-2 flex items-center justify-center">
+            <div className="relative w-full h-40 sm:h-44 bg-black overflow-hidden border-b border-neutral-800 p-2 flex items-center justify-center">
               <img
                 src={carImages[0]}
                 alt={car.name}
