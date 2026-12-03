@@ -17,21 +17,24 @@ export const getCars = async (req, res) => {
     if (brand && brand !== "ALL") {
       filter.brand = new RegExp(brand, "i");
     }
+    const andConditions = [];
     if (category && category !== "ALL") {
-      filter.category = new RegExp(category, "i");
-    }
-    if (flashOnly === "true") {
-      filter["flashSale.active"] = true;
-    }
-    if (homeOnly === "true") {
-      filter.featuredOnHome = { $ne: false };
+      const catReg = new RegExp(category, "i");
+      andConditions.push({ $or: [{ category: catReg }, { categories: catReg }] });
     }
     if (search) {
-      filter.$or = [
-        { name: new RegExp(search, "i") },
-        { brand: new RegExp(search, "i") },
-        { location: new RegExp(search, "i") }
-      ];
+      andConditions.push({
+        $or: [
+          { name: new RegExp(search, "i") },
+          { brand: new RegExp(search, "i") },
+          { location: new RegExp(search, "i") }
+        ]
+      });
+    }
+    if (andConditions.length === 1) {
+      Object.assign(filter, andConditions[0]);
+    } else if (andConditions.length > 1) {
+      filter.$and = andConditions;
     }
 
     // IMPORTANT: Do NOT .sort() in MongoDB without index because large base64 image arrays exceed MongoDB's 32MB sort RAM limit (500 error).

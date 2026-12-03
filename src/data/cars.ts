@@ -191,6 +191,7 @@ export interface ProductCar {
   model: string;
   badge: string;
   category: string;
+  categories?: string[];
   tagline: string;
   description: string;
   images: string[];
@@ -215,6 +216,58 @@ export interface ProductCar {
 
 export const CARS_DATABASE: ProductCar[] = [];
 
+export function getCarCategories(car: { category?: string; categories?: string[] }): string[] {
+  const raw: string[] = [];
+  if (Array.isArray(car.categories)) {
+    raw.push(...car.categories);
+  }
+  if (typeof car.category === "string" && car.category.trim()) {
+    raw.push(...car.category.split(",").map((s) => s.trim()));
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    const clean = (item || "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  }
+  return result;
+}
+
+export function carMatchesCategory(
+  car: { category?: string; categories?: string[] },
+  slugOrName: string,
+  activeName?: string,
+  activeSlug?: string
+): boolean {
+  const norm = (slugOrName || "").toLowerCase().trim();
+  const aName = (activeName || norm).toLowerCase().trim();
+  const aSlug = (activeSlug || categoryNameToSlug(aName)).toLowerCase().trim();
+  const cats = getCarCategories(car);
+
+  return cats.some((catRaw) => {
+    const cat = catRaw.toLowerCase().trim();
+    const catSlug = categoryNameToSlug(cat);
+    return (
+      cat === norm ||
+      catSlug === norm ||
+      cat === aName ||
+      catSlug === aSlug ||
+      norm === catSlug.replace(/^rent-/, "") ||
+      catSlug === `rent-${norm}` ||
+      norm.includes(catSlug) ||
+      catSlug.includes(norm) ||
+      cat.includes(norm.replace(/-/g, " ")) ||
+      norm.replace(/-/g, " ").includes(cat) ||
+      cat.includes(aName) ||
+      aName.includes(cat)
+    );
+  });
+}
+
 /**
  * Returns all available fleet carsReturns all available fleet cars, incorporating any custom vehicles added via Admin in localStorage
  */
@@ -225,7 +278,8 @@ export function docToProductCar(c: any): ProductCar {
     brand: c.brand || "Exotic",
     model: c.model || c.name,
     badge: (c.brand || "EXOTIC").toUpperCase(),
-    category: c.category || "Rent Supercars",
+    category: getCarCategories(c)[0] || c.category || "Rent Supercars",
+    categories: getCarCategories(c),
     tagline: c.tagline || c.description?.slice(0, 45) || "VIP LUXURY CAR RENTAL DUBAI",
     description: c.description || "Premium luxury vehicle available in Dubai.",
     images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [luxoraLogoWhite],
@@ -311,15 +365,12 @@ export const getRelatedCars = (currentCarId: string, limit = 4): ProductCar[] =>
   if (!current || !current.category) return [];
 
   const normalizedCurrentId = currentCarId.replace(/-card$/, "").toLowerCase();
-  const targetCat = current.category.toLowerCase().trim();
-  const targetCatSlug = categoryNameToSlug(current.category);
+  const currentCats = getCarCategories(current);
 
   const sameCategoryCars = all.filter((car) => {
     const cId = (car.id || "").toLowerCase();
     if (cId === normalizedCurrentId || cId === currentCarId.toLowerCase()) return false;
-    const oCat = (car.category || "").toLowerCase().trim();
-    const oCatSlug = categoryNameToSlug(car.category || "");
-    return oCat === targetCat || (targetCatSlug !== "" && oCatSlug === targetCatSlug);
+    return currentCats.some((cat) => carMatchesCategory(car, categoryNameToSlug(cat), cat));
   });
 
   return sameCategoryCars.slice(0, limit);
@@ -444,23 +495,8 @@ export function getCategoryBySlug(slug: string): CategoryInfo {
 }
 
 export function getCarsForCategory(slug: string): ProductCar[] {
-  const norm = (slug || "").toLowerCase().trim();
   const all = getAllCars();
-
-  return all.filter((c) => {
-    const cat = (c.category || "").toLowerCase().trim();
-    const catSlug = categoryNameToSlug(cat);
-    return (
-      cat === norm ||
-      catSlug === norm ||
-      norm === catSlug.replace(/^rent-/, "") ||
-      catSlug === `rent-${norm}` ||
-      norm.includes(catSlug) ||
-      catSlug.includes(norm) ||
-      cat.includes(norm.replace(/-/g, " ")) ||
-      norm.replace(/-/g, " ").includes(cat)
-    );
-  });
+  return all.filter((c) => carMatchesCategory(c, slug));
 }
 
 export function getCarsForBrand(brandSlug: string): ProductCar[] {

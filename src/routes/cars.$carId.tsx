@@ -40,7 +40,7 @@ import {
   Check,
   Menu,
 } from "lucide-react";
-import { getCarById, getRelatedCars, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
+import { getCarById, getRelatedCars, getCarCategories, carMatchesCategory, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
 import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
@@ -202,20 +202,18 @@ function CarDetailPage() {
     };
   }, [carId]);
 
-  // Show ONLY cars from the exact same category as the currently open vehicle
+  // Show ONLY cars sharing at least one selected category with the currently open vehicle
   const relatedCars = useMemo(() => {
-    if (!car || !car.category) return [];
-    const targetCat = car.category.toLowerCase().trim();
-    const targetCatSlug = categoryNameToSlug(car.category);
+    if (!car) return [];
+    const currentCats = getCarCategories(car);
+    if (currentCats.length === 0) return [];
     const currentIdLower = (car.id || carId || "").toLowerCase();
 
     return allFleetCars
       .filter((other) => {
         const oId = (other.id || "").toLowerCase();
         if (oId === currentIdLower) return false;
-        const oCat = (other.category || "").toLowerCase().trim();
-        const oCatSlug = categoryNameToSlug(other.category || "");
-        return oCat === targetCat || (targetCatSlug !== "" && oCatSlug === targetCatSlug);
+        return currentCats.some((cat) => carMatchesCategory(other, categoryNameToSlug(cat), cat));
       })
       .slice(0, 3);
   }, [car, carId, allFleetCars]);
@@ -634,16 +632,16 @@ function CarDetailPage() {
                 <ChevronRight className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Main Displayed Car Image (Edge-to-edge covering entire section) */}
+              {/* Main Displayed Car Image (Auto-fit full car without cropping) */}
               <div
-                className="w-full h-full flex items-center justify-center relative cursor-zoom-in overflow-hidden"
+                className="w-full h-full flex items-center justify-center relative cursor-zoom-in overflow-hidden p-2 sm:p-3"
                 onClick={() => openLightbox(activeImageIndex)}
                 title="Click to view full photo lightbox"
               >
                 <img
                   src={carImages[activeImageIndex] || carImages[0]}
                   alt={`${car.name} view ${activeImageIndex + 1}`}
-                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-103 select-none"
+                  className="w-full h-full object-contain object-center select-none"
                 />
               </div>
 
@@ -678,7 +676,7 @@ function CarDetailPage() {
                   <img
                     src={imgSrc}
                     alt={`${car.name} view ${idx + 1}`}
-                    className="w-full h-full object-cover pointer-events-none"
+                    className="w-full h-full object-contain p-0.5 pointer-events-none"
                   />
                 </button>
               ))}
@@ -1135,7 +1133,7 @@ function CarDetailPage() {
                     <img
                       src={cardImgs[cardImageIndex % cardImgs.length] || cardImgs[0]}
                       alt={`${card.name} - View ${(cardImageIndex % cardImgs.length) + 1}`}
-                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -1373,11 +1371,11 @@ function CarDetailPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Product First Image at the very top of Enquiry Popup */}
-            <div className="relative w-full h-40 sm:h-44 bg-[#0b0c10] overflow-hidden border-b border-neutral-800">
+            <div className="relative w-full h-40 sm:h-44 bg-[#0b0c10] overflow-hidden border-b border-neutral-800 p-2 flex items-center justify-center">
               <img
                 src={carImages[0]}
                 alt={car.name}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-contain object-center"
               />
               <button
                 type="button"

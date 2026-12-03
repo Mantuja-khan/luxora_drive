@@ -2354,7 +2354,7 @@ function CarShowcasePage() {
                       alt={`${item.name} - View ${flashImgIdx + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -2653,7 +2653,7 @@ function CarShowcasePage() {
                     alt={`${card.name} - View ${currentCardImgIdx + 1}`}
                     loading="lazy"
                     draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
+                    className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                     key={`${card.id}-${currentCardImgIdx}`}
                   />
                 </div>

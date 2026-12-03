@@ -37,6 +37,7 @@ import {
   getAllCategories,
   ALL_CATEGORIES,
   categoryNameToSlug,
+  carMatchesCategory,
   allCarBrands,
   type ProductCar,
   type CategoryInfo,
@@ -208,24 +209,7 @@ function CategoryDetailPage() {
         const activeSlug = (resolvedCat?.slug || norm).toLowerCase().trim();
 
         const matched = serverCars
-          .filter((c) => {
-            const cat = (c.category || "").toLowerCase().trim();
-            const catSlug = categoryNameToSlug(cat);
-            return (
-              cat === norm ||
-              catSlug === norm ||
-              cat === activeName ||
-              catSlug === activeSlug ||
-              norm === catSlug.replace(/^rent-/, "") ||
-              catSlug === `rent-${norm}` ||
-              norm.includes(catSlug) ||
-              catSlug.includes(norm) ||
-              cat.includes(norm.replace(/-/g, " ")) ||
-              norm.replace(/-/g, " ").includes(cat) ||
-              cat.includes(activeName) ||
-              activeName.includes(cat)
-            );
-          })
+          .filter((c) => carMatchesCategory(c, norm, activeName, activeSlug))
           .map(docToProductCar);
 
         setCars(matched);
@@ -508,7 +492,7 @@ function CategoryDetailPage() {
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>

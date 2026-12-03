@@ -30,6 +30,7 @@ export interface CarDocument {
   name: string;
   brand: string;
   category: string;
+  categories?: string[];
   location: string;
   dailyRate: number;
   originalDailyRate: number;

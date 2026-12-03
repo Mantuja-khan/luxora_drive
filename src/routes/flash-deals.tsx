@@ -30,6 +30,8 @@ import {
 import {
   getAllCars,
   getAllCategories,
+  getCarCategories,
+  carMatchesCategory,
   categoryNameToSlug,
   allCarBrands,
   docToProductCar,
@@ -188,7 +190,7 @@ function FlashDealsPage() {
   const availableFlashCategories = useMemo(() => {
     const cats = new Set<string>();
     flashCars.forEach((c) => {
-      if (c.category) cats.add(c.category);
+      getCarCategories(c).forEach((catName) => cats.add(catName));
     });
     return Array.from(cats);
   }, [flashCars]);
@@ -196,7 +198,7 @@ function FlashDealsPage() {
   // Filtered by Category & Price Range
   const categoryFlashCars = useMemo(() => {
     if (activeCategoryFilter === "ALL") return flashCars;
-    return flashCars.filter((c) => c.category === activeCategoryFilter);
+    return flashCars.filter((c) => carMatchesCategory(c, activeCategoryFilter, activeCategoryFilter));
   }, [flashCars, activeCategoryFilter]);
 
   const filteredFlashCars = useMemo(() => {
@@ -414,7 +416,7 @@ function FlashDealsPage() {
                     alt={car.name}
                     loading="lazy"
                     draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
+                    className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                   />
                 </div>
 

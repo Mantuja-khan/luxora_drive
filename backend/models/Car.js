@@ -32,6 +32,7 @@ const CarSchema = new mongoose.Schema({
   name: { type: String, required: true },
   brand: { type: String, required: true },
   category: { type: String, required: true },
+  categories: [{ type: String }],
   location: { type: String, required: true },
   dailyRate: { type: Number, required: true },
   originalDailyRate: { type: Number },
