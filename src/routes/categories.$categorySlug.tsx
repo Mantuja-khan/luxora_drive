@@ -109,10 +109,8 @@ function CategoryDetailPage() {
   // Category Info & Cars
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getAllCategories());
   const [category, setCategory] = useState<CategoryInfo>(() => getCategoryBySlug(categorySlug));
-  const [cars, setCars] = useState<ProductCar[]>(() =>
-    hasFullCarsInMemorySync() ? getCarsForCategory(categorySlug) : []
-  );
-  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
+  const [cars, setCars] = useState<ProductCar[]>([]);
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(true);
 
   const filteredCars = useMemo(() => {
     return cars.filter((car) => matchesPriceFilter(car.dailyRate, priceFilter));
@@ -150,18 +148,15 @@ function CategoryDetailPage() {
 
   useEffect(() => {
     let isMounted = true;
+    let revealTimer: ReturnType<typeof setTimeout> | null = null;
+    const startedAt = Date.now();
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    // Synchronous initial update when full session cache exists; otherwise show skeleton until server returns
+    // Always show skeleton cleanly when switching/opening a category until its data resolves
     const initialCat = getCategoryBySlug(categorySlug);
     setCategory(initialCat);
-    if (hasFullCarsInMemorySync()) {
-      setCars(getCarsForCategory(categorySlug));
-      setIsLoadingCars(false);
-    } else {
-      setCars([]);
-      setIsLoadingCars(true);
-    }
+    setCars([]);
+    setIsLoadingCars(true);
 
     // Live sync both categories and cars together so newly created/updated categories match accurately
     Promise.all([
@@ -254,10 +249,16 @@ function CategoryDetailPage() {
         setCars([]);
       }
     }).finally(() => {
-      if (isMounted) setIsLoadingCars(false);
+      if (!isMounted) return;
+      const elapsed = Date.now() - startedAt;
+      const remainingWait = Math.max(0, 240 - elapsed);
+      revealTimer = setTimeout(() => {
+        if (isMounted) setIsLoadingCars(false);
+      }, remainingWait);
     });
     return () => {
       isMounted = false;
+      if (revealTimer) clearTimeout(revealTimer);
     };
   }, [categorySlug]);
 
@@ -365,7 +366,7 @@ function CategoryDetailPage() {
                   key={`category-skeleton-${skIdx}`}
                   className="bg-[#0f1118] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
                 >
-                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                  <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-neutral-800/70 animate-pulse">
                     <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
                     <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
                       <span className="w-5 h-2 bg-neutral-600/80" />
@@ -445,9 +446,9 @@ function CategoryDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
+                  {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                   <div
-                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -501,13 +502,13 @@ function CategoryDetailPage() {
                       <Phone className="w-4 h-4 fill-black" />
                     </a>
 
-                    {/* Car Image covering full height & width */}
+                    {/* Car Image auto-adjusted so full car shows clearly without cutting */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>

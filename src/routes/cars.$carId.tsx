@@ -1080,8 +1080,8 @@ function CarDetailPage() {
                     onMouseDown={(e) => handleRelDragStart(e.clientX, e.target)}
                     onMouseUp={(e) => handleRelDragEnd(e.clientX)}
                     onDragStart={(e) => e.preventDefault()}
-                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
-                      isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
+                    className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                      isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#0a0c12]"
                     }`}
                   >
                     {/* Left & Right Chevrons */}
@@ -1131,11 +1131,11 @@ function CarDetailPage() {
                       <Phone className="w-4 h-4 fill-white" />
                     </a>
 
-                    {/* Car Image covering full width & height */}
+                    {/* Car Image auto-adjusted so full car shows clearly without cutting */}
                     <img
                       src={cardImgs[cardImageIndex % cardImgs.length] || cardImgs[0]}
                       alt={`${card.name} - View ${(cardImageIndex % cardImgs.length) + 1}`}
-                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                     />
                   </div>
 

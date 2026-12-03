@@ -2100,14 +2100,12 @@ function CarShowcasePage() {
           <div className="mt-4 sm:mt-6 inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-1.5 sm:py-2 bg-black/60 border border-[#FFE600]/40 backdrop-blur-md rounded-none shadow-lg">
             <span className="w-2 h-2 rounded-full bg-[#FFE600] animate-pulse" />
             <span className="text-xs sm:text-sm md:text-base font-bold tracking-[0.2em] sm:tracking-[0.25em] text-[#FFE600] uppercase font-poppins">
-              DUBAI'S PREMIER LUXURY & SUPERCARS FLEET
-            </span>
+              Dubai's Destination for Luxury & Exotic Car Rentals            </span>
           </div>
 
           {/* Little Description Below Tagline */}
           <p className="mt-5 sm:mt-7 text-xs sm:text-sm md:text-base lg:text-lg text-neutral-300 font-normal leading-relaxed max-w-2xl sm:max-w-3xl drop-shadow-md">
-            Experience ultimate prestige with Dubai's most exclusive supercar, sports, and luxury SUV collection. Instant 30-minute doorstep delivery to your hotel, villa, or DXB VIP terminal with zero hassle and 24/7 dedicated concierge service.
-          </p>
+            Discover an exclusive collection of luxury cars, exotic supercars and premium SUVs in Dubai. Enjoy exceptional vehicles, seamless booking and a premium rental experience tailored to you.          </p>
 
           {/* Two Buttons Below Description: Single Row on All Screen Sizes */}
           <div className="mt-8 sm:mt-10 flex flex-row items-center justify-center gap-2.5 sm:gap-5 w-full max-w-lg sm:max-w-none px-2 sm:px-0">
@@ -2126,7 +2124,7 @@ function CarShowcasePage() {
               className="flex-1 sm:flex-initial min-w-0 sm:min-w-[200px] px-3 sm:px-8 py-3 sm:py-3.5 bg-[#131b2e] hover:bg-[#1a2540] text-white border-2 border-[#22396F] hover:border-[#FFE600] font-bold uppercase tracking-wider text-[11px] sm:text-sm transition-all duration-300 shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer rounded-none whitespace-nowrap"
             >
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FFE600] text-[#FFE600] shrink-0 animate-bounce" />
-              <span>FLASH DEALS</span>
+              <span>EXCLUSIVE DEALS</span>
             </Link>
           </div>
         </div>
@@ -2302,7 +2300,7 @@ function CarShowcasePage() {
                     onMouseDown={(e) => handleCardTouchStart(item.id, e.clientX, e.target)}
                     onMouseUp={(e) => handleCardTouchEnd(item.id, e.clientX)}
                     onDragStart={(e) => e.preventDefault()}
-                    className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-[#0b0c10] overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
                   >
                     {/* Discount Badge */}
                     <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
@@ -2350,13 +2348,13 @@ function CarShowcasePage() {
                       <Phone className="w-3.5 h-3.5 fill-white" />
                     </a>
 
-                    {/* Car Image covering full height & width */}
+                    {/* Car Image auto-adjusted so full car shows cleanly without cutting */}
                     <img
                       src={flashImgs[flashImgIdx] || flashImgs[0]}
                       alt={`${item.name} - View ${flashImgIdx + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -2505,7 +2503,7 @@ function CarShowcasePage() {
                     className="bg-[#12141c] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
                   >
                     {/* Card Image Section Skeleton */}
-                    <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                    <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-neutral-800/70 animate-pulse">
                       <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
                       <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
                         <span className="w-5 h-2 bg-neutral-600/80" />
@@ -2584,11 +2582,11 @@ function CarShowcasePage() {
                       </div>
                     )}
 
-                    {/* Car Preview Box with multi-image slider (Full Cover Image) */}
+                    {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                     <div
                       style={{ touchAction: "pan-y" }}
-                      className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
-                        isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#181a24]"
+                      className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                        isFlash ? "bg-gradient-to-b from-[#3a101d] to-[#180f1a]" : "bg-[#0a0c12]"
                       }`}
                       onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX, e.target)}
                       onTouchEnd={(e) => handleCardTouchEnd(card.id, e.changedTouches[0].clientX)}
@@ -2649,13 +2647,13 @@ function CarShowcasePage() {
                     <Phone className="w-4 h-4 fill-white" />
                   </a>
 
-                  {/* Car Image covering full height & width */}
+                  {/* Car Image auto-adjusted so full car shows clearly without cutting */}
                   <img
                     src={cardImgs[currentCardImgIdx] || cardImgs[0]}
                     alt={`${card.name} - View ${currentCardImgIdx + 1}`}
                     loading="lazy"
                     draggable={false}
-                    className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                    className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                     key={`${card.id}-${currentCardImgIdx}`}
                   />
                 </div>

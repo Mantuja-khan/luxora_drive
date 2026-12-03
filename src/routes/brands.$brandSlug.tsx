@@ -122,24 +122,18 @@ function BrandDetailPage() {
   // Brand Info, Switcher Tabs & Cars with Backend Synchronization
   const [brandsTabs, setBrandsTabs] = useState(allCarBrands);
   const [brand, setBrand] = useState(() => getBrandBySlug(brandSlug));
-  const [cars, setCars] = useState<ProductCar[]>(() =>
-    hasFullCarsInMemorySync() ? getCarsForBrand(brandSlug) : []
-  );
-  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
+  const [cars, setCars] = useState<ProductCar[]>([]);
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(true);
 
   useEffect(() => {
     let isMounted = true;
+    let revealTimer: ReturnType<typeof setTimeout> | null = null;
+    const startedAt = Date.now();
     const norm = (brandSlug || "").toLowerCase().trim();
     const initialBrand = getBrandBySlug(brandSlug);
     setBrand(initialBrand);
-
-    if (hasFullCarsInMemorySync()) {
-      setCars(getCarsForBrand(brandSlug));
-      setIsLoadingCars(false);
-    } else {
-      setCars([]);
-      setIsLoadingCars(true);
-    }
+    setCars([]);
+    setIsLoadingCars(true);
 
     Promise.all([
       getBrandsServerFn().catch(() => []),
@@ -282,10 +276,16 @@ function BrandDetailPage() {
         setCars([]);
       }
     }).finally(() => {
-      if (isMounted) setIsLoadingCars(false);
+      if (!isMounted) return;
+      const elapsed = Date.now() - startedAt;
+      const remainingWait = Math.max(0, 240 - elapsed);
+      revealTimer = setTimeout(() => {
+        if (isMounted) setIsLoadingCars(false);
+      }, remainingWait);
     });
     return () => {
       isMounted = false;
+      if (revealTimer) clearTimeout(revealTimer);
     };
   }, [brandSlug]);
 
@@ -388,7 +388,7 @@ function BrandDetailPage() {
                   key={`brand-skeleton-${skIdx}`}
                   className="bg-[#0f1118] border border-neutral-800 rounded-none overflow-hidden flex flex-col justify-between shadow-md"
                 >
-                  <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-neutral-800/70 animate-pulse">
+                  <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-neutral-800/70 animate-pulse">
                     <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
                     <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5">
                       <span className="w-5 h-2 bg-neutral-600/80" />
@@ -516,9 +516,9 @@ function BrandDetailPage() {
                     </div>
                   )}
 
-                  {/* Car Preview Box with 3-Image Slider (Full Cover Image) */}
+                  {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                   <div
-                    className={`relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
+                    className={`relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none ${
                       isFlash ? "bg-[#0c1220]" : "bg-[#0a0c12]"
                     }`}
                   >
@@ -572,13 +572,13 @@ function BrandDetailPage() {
                       <Phone className="w-4 h-4 fill-black" />
                     </a>
 
-                    {/* Car Image covering full height & width */}
+                    {/* Car Image auto-adjusted so full car shows clearly without cutting */}
                     <img
                       src={cardImgs[cardImageIndex] || cardImgs[0]}
                       alt={`${card.name} - View ${cardImageIndex + 1}`}
                       loading="lazy"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                       key={`${card.id}-${cardImageIndex}`}
                     />
                   </div>

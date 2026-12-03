@@ -35,8 +35,9 @@ import {
   docToProductCar,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
+import flashDealGif from "@/assets/flash deal.gif";
 
 export const Route = createFileRoute("/flash-deals")({
   head: () => ({
@@ -72,21 +73,33 @@ function FlashDealsPage() {
   const [mobileOpenSection, setMobileOpenSection] = useState<"brands" | "categories" | "locations" | "currency" | null>(null);
 
   // Dynamic Categories and Cars from Admin Panel / MongoDB
-  const [dynamicCategories, setDynamicCategories] = useState<string[]>(() => getAllCategories());
-  const [allFleet, setAllFleet] = useState<ProductCar[]>(() => getAllCars());
+  const [dynamicCategories, setDynamicCategories] = useState<string[]>(() => getAllCategories() as any);
+  const [allFleet, setAllFleet] = useState<ProductCar[]>(() =>
+    hasFullCarsInMemorySync() ? getAllCars() : []
+  );
+  const [isLoadingCars, setIsLoadingCars] = useState<boolean>(() => !hasFullCarsInMemorySync());
 
   useEffect(() => {
+    let isMounted = true;
+    if (hasFullCarsInMemorySync()) {
+      setAllFleet(getAllCars());
+      setIsLoadingCars(false);
+    } else {
+      setIsLoadingCars(true);
+    }
+
     getCarsServerFn({ data: { slim: true } })
       .then((serverCars) => {
+        if (!isMounted) return;
         if (serverCars && serverCars.length > 0) {
           const converted = serverCars.map(docToProductCar);
           setAllFleet(converted);
 
           const flashIds = converted
-            .filter((car) => Boolean(car.flashSale?.active || (car as any).isFlashSale))
-            .map((car) => car.id);
+            .filter((car: ProductCar) => Boolean(car.flashSale?.active || (car as any).isFlashSale))
+            .map((car: ProductCar) => car.id);
           hydrateCarsByIds(flashIds, (fullDoc) => {
-            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            if (!isMounted || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
             const targetId = fullDoc.id.toLowerCase();
             setAllFleet((prev) =>
               prev.map((c) =>
@@ -98,15 +111,22 @@ function FlashDealsPage() {
           }).catch(() => {});
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setIsLoadingCars(false);
+      });
 
     getCategoriesServerFn()
       .then((serverCats) => {
-        if (serverCats && serverCats.length > 0) {
-          setDynamicCategories(serverCats.map((c) => c.name));
+        if (isMounted && serverCats && serverCats.length > 0) {
+          setDynamicCategories(serverCats.map((c: any) => c.name));
         }
       })
       .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Active Category Filter for Flash Deals
@@ -204,55 +224,15 @@ function FlashDealsPage() {
       <SiteNavbar selectedCurrency={selectedCurrency} onCurrencyChange={(c) => setSelectedCurrency(c)} />
 
       {/* =========================================================================
-          HERO BANNER FOR FLASH DEALS
+          TOP CTA SECTION FOR FLASH DEALS (FULL-WIDTH GIF BANNER ONLY)
           ========================================================================= */}
-      <section className="relative w-full py-12 sm:py-16 px-4 sm:px-8 lg:px-12 bg-gradient-to-b from-[#180a0f] via-[#0d0a12] to-[#07080b] border-b border-neutral-800/80 overflow-hidden">
-        {/* Subtle background ambient glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-48 bg-red-600/10 blur-[100px] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto flex flex-col items-center text-center relative z-10">
-          {/* Top Live Flash Pill */}
-          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 to-amber-500 text-white font-black text-xs uppercase px-4 py-1.5 shadow-lg shadow-red-950/60 mb-5 tracking-widest rounded-none">
-            <Flame className="w-4 h-4 fill-white text-white animate-pulse" />
-            <span>LIMITED TIME SUPERCAR FLASH SALE</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white uppercase tracking-tight font-serif mb-4">
-            ALL FLASH DEALS &amp; EXOTIC OFFERS
-          </h1>
-
-          <p className="max-w-2xl text-xs sm:text-sm text-neutral-400 font-medium tracking-wide uppercase mb-8">
-            Verified luxury and supercar fleet at steep flash discount rates with free doorstep Dubai delivery, fully comprehensive insurance, and 24/7 VIP concierge.
-          </p>
-
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveCategoryFilter("ALL")}
-              className={`py-2 px-5 text-xs font-black uppercase tracking-wider rounded-none transition-all cursor-pointer border ${
-                activeCategoryFilter === "ALL"
-                  ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md shadow-yellow-500/20 scale-105"
-                  : "bg-neutral-900/80 text-neutral-300 border-neutral-800 hover:bg-neutral-800 hover:text-white"
-              }`}
-            >
-              ALL DEALS ({flashCars.length})
-            </button>
-            {availableFlashCategories.map((catName) => (
-              <button
-                key={catName}
-                type="button"
-                onClick={() => setActiveCategoryFilter(catName)}
-                className={`py-2 px-5 text-xs font-black uppercase tracking-wider rounded-none transition-all cursor-pointer border ${
-                  activeCategoryFilter === catName
-                    ? "bg-[#FFE600] text-black border-[#FFE600] shadow-md shadow-yellow-500/20 scale-105"
-                    : "bg-neutral-900/80 text-neutral-300 border-neutral-800 hover:bg-neutral-800 hover:text-white"
-                }`}
-              >
-                {catName}
-              </button>
-            ))}
-          </div>
+      <section className="w-full bg-[#07080b] border-b border-neutral-800 p-0 m-0 overflow-hidden">
+        <div className="w-full overflow-hidden relative bg-[#07080b]">
+          <img
+            src={flashDealGif}
+            alt="Flash Deals Special Offer"
+            className="w-full h-auto max-h-[560px] object-cover object-center block"
+          />
         </div>
       </section>
 
@@ -271,7 +251,7 @@ function FlashDealsPage() {
             </p>
           </div>
           <span className="text-xs font-black uppercase tracking-wider px-3 py-1 bg-red-600/20 text-red-400 border border-red-500/30">
-            {filteredFlashCars.length} CARS AVAILABLE
+            {isLoadingCars && allFleet.length === 0 ? "LOADING DEALS..." : `${filteredFlashCars.length} CARS AVAILABLE`}
           </span>
         </div>
 
@@ -286,8 +266,60 @@ function FlashDealsPage() {
           </div>
         )}
 
-        {/* Grid or Empty State */}
-        {filteredFlashCars.length > 0 ? (
+        {/* Skeleton Loading Grid OR Flash Deal Cards OR Empty State */}
+        {isLoadingCars && allFleet.length === 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {Array.from({ length: 4 }).map((_, skIdx) => (
+              <div
+                key={`flash-skeleton-${skIdx}`}
+                className="bg-gradient-to-b from-[#201018] via-[#14101a] to-[#0c0d12] rounded-none border-2 border-red-900/40 overflow-hidden flex flex-col justify-between shadow-lg"
+              >
+                {/* Live Countdown Bar Skeleton */}
+                <div className="w-full bg-[#0e1015] px-3.5 py-2 flex items-center justify-between border-b border-neutral-800">
+                  <div className="h-3 w-20 bg-[#FFE600]/30 animate-pulse" />
+                  <div className="h-3 w-24 bg-neutral-700 animate-pulse" />
+                </div>
+
+                {/* Car Preview Box Skeleton */}
+                <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-neutral-800/70 animate-pulse">
+                  <div className="absolute top-2.5 left-3 h-5 w-20 bg-red-900/60" />
+                  <div className="absolute right-3 top-3 w-8 h-8 rounded-full bg-neutral-700/80" />
+                  <div className="absolute bottom-2.5 inset-x-0 flex justify-center items-center gap-1.5">
+                    <span className="w-5 h-1.5 bg-neutral-600/80" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-700/80" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-700/80" />
+                  </div>
+                </div>
+
+                {/* Card Body Skeleton */}
+                <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="h-3 w-24 bg-neutral-800 animate-pulse" />
+                    <div className="h-5 w-3/4 bg-neutral-700/80 animate-pulse" />
+                  </div>
+                  <div className="space-y-2 pt-0.5">
+                    <div className="flex items-center justify-between">
+                      <div className="h-4 w-28 bg-neutral-700/80 animate-pulse" />
+                      <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="h-4 w-32 bg-neutral-800 animate-pulse" />
+                      <div className="h-3 w-16 bg-neutral-800 animate-pulse" />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 pt-0.5">
+                    <div className="h-3 w-20 bg-neutral-800 animate-pulse" />
+                    <div className="h-3 w-28 bg-neutral-800 animate-pulse" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div className="h-9 bg-emerald-950/50 border border-emerald-900/40 animate-pulse" />
+                    <div className="h-9 bg-[#FFE600]/20 border border-[#FFE600]/30 animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredFlashCars.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
           {filteredFlashCars.map((car) => {
             const currentImgIdx = cardImageIndices[car.id] || 0;
@@ -324,8 +356,8 @@ function FlashDealsPage() {
                   </span>
                 </div>
 
-                {/* Car Preview Box (Full bleed cover image) */}
-                <div className="relative w-full aspect-[16/10] sm:aspect-auto sm:h-52 shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none">
+                {/* Car Preview Box (Auto-fit full car without cropping) */}
+                <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-[#0b0c10] overflow-hidden select-none rounded-none">
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
                     <Zap className="w-3 h-3 fill-white text-white" />
@@ -376,13 +408,13 @@ function FlashDealsPage() {
                     <Phone className="w-3.5 h-3.5 fill-black text-black" />
                   </a>
 
-                  {/* Car Image covering the entire area */}
+                  {/* Car Image auto-adjusted so full car shows clearly without cutting */}
                   <img
                     src={images[currentImgIdx] || images[0]}
                     alt={car.name}
                     loading="lazy"
                     draggable={false}
-                    className="absolute inset-0 w-full h-full object-cover object-center block transition-transform duration-300 group-hover:scale-105 select-none pointer-events-none z-10"
+                    className="absolute inset-0 w-full h-full object-contain object-center block transition-opacity duration-200 select-none pointer-events-none z-10"
                   />
                 </div>
 
