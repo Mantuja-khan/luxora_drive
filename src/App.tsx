@@ -10,6 +10,7 @@ import FlashDealsPage from "./routes/flash-deals";
 import AdminDashboardPage from "./routes/admin";
 import ServicesPage from "./routes/services";
 import ContactPage from "./routes/contact";
+import AboutPage from "./routes/about";
 import TermsAndConditionsPage from "./routes/terms-and-conditions";
 import PrivacyPolicyPage from "./routes/privacy-policy";
 import FaqPage from "./routes/faq";
@@ -83,6 +84,8 @@ export default function App() {
         {/* Services, Contact & Legal Pages */}
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/about-us" element={<AboutPage />} />
         <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
         <Route path="/terms" element={<TermsAndConditionsPage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

@@ -278,6 +278,130 @@ function CarDetailPage() {
     return getCarFeatureGroups(car);
   }, [car]);
 
+  // Vehicle Specifications (from Admin customSpecs, falling back to structured Make/Type/Door/Passengers/Gear/Luggages)
+  const displaySpecs = useMemo(() => {
+    if (!car) return [];
+    const custom = Array.isArray(car.customSpecs)
+      ? car.customSpecs.filter((s) => s?.label?.trim() && s?.value?.trim())
+      : [];
+    if (custom.length > 0) {
+      return custom;
+    }
+    const baseSpecs = [
+      { label: "Make", value: car.brand || "" },
+      {
+        label: "Car Type",
+        value:
+          car.category?.replace(/^Rent\s+/i, "") ||
+          car.practicalSpecs?.carType ||
+          "",
+      },
+      {
+        label: "Door",
+        value: `${car.practicalSpecs?.doors || 2} Doors`,
+      },
+      {
+        label: "Passengers",
+        value: `${car.practicalSpecs?.passengers || 2}`,
+      },
+      {
+        label: "Gear",
+        value: car.specs?.gear || car.practicalSpecs?.gear || "Auto",
+      },
+      {
+        label: "Luggages",
+        value: `${car.practicalSpecs?.luggages || 2}`,
+      },
+    ];
+    if (car.specs?.engine) baseSpecs.push({ label: "Engine", value: car.specs.engine });
+    if (car.specs?.power) baseSpecs.push({ label: "Power", value: car.specs.power });
+    if (car.specs?.speed) baseSpecs.push({ label: "Top Speed", value: car.specs.speed });
+    if (car.specs?.accel) baseSpecs.push({ label: "0-100 km/h", value: car.specs.accel });
+    return baseSpecs.filter((s) => s.value.trim().length > 0);
+  }, [car]);
+
+  const renderSpecIcon = (label: string) => {
+    const key = label.toLowerCase();
+    if (key.includes("make") || key.includes("brand")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 29h14.5c2 0 4-.8 5.2-2.2l1.8-2.1a1.6 1.6 0 0 0-2.4-2.1l-2.6 2.2H17a1.5 1.5 0 0 1 0-3h4.5a1.5 1.5 0 0 0 0-3h-8.2c-1.8 0-3.4.9-4.3 2.4L6.5 25.5" fill="#FFE600" stroke="#111" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M13.5 17.5h15l1.5 4h-18l1.5-4Z" fill="#fff" stroke="#111" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M16 14h9l2 3.5h-13L16 14Z" fill="#FFE600" stroke="#111" strokeWidth="1.4" strokeLinejoin="round" />
+          <circle cx="15.5" cy="21.5" r="2" fill="#FFE600" stroke="#111" strokeWidth="1.4" />
+          <circle cx="26.5" cy="21.5" r="2" fill="#FFE600" stroke="#111" strokeWidth="1.4" />
+          <circle cx="10.5" cy="11.5" r="2.2" fill="none" stroke="#111" strokeWidth="1.4" />
+          <path d="M10.5 13.7v4.3M10.5 16.5h2" stroke="#111" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+    }
+    if (key.includes("type") || key.includes("body")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.5 19.5 13 13.5h14l3.5 6" stroke="#111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="7" y="19" width="26" height="8.5" rx="2.5" fill="#fff" stroke="#111" strokeWidth="1.6" />
+          <path d="M7.5 27.5v2.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-2.5M27.5 27.5v2.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-2.5" stroke="#111" strokeWidth="1.6" />
+          <path d="M9.5 22.5h4.5v2H9.5zM26 22.5h4.5v2H26z" fill="#FFE600" stroke="#111" strokeWidth="1.2" />
+          <path d="M16 24.5h8" stroke="#111" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    }
+    if (key.includes("door")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11 20.5 20.5 11H30v17.5a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2v-8Z" fill="#FFE600" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M13 19.5 21 12.5h7v7H13Z" fill="#fff" stroke="#111" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M23.5 22.5h3" stroke="#111" strokeWidth="1.8" strokeLinecap="round" />
+          <rect x="8.5" y="18" width="3.5" height="2.5" rx="0.8" fill="#fff" stroke="#111" strokeWidth="1.4" />
+        </svg>
+      );
+    }
+    if (key.includes("passenger") || key.includes("seat")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15.5 11.5h9l-1-3h-7l-1 3Z" fill="#fff" stroke="#111" strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="20" cy="14.5" r="3.2" fill="#fff" stroke="#111" strokeWidth="1.5" />
+          <path d="M11.5 29c0-4.2 3.8-7.5 8.5-7.5s8.5 3.3 8.5 7.5" fill="#FFE600" stroke="#111" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="20" cy="27.5" r="4.5" fill="#fff" stroke="#111" strokeWidth="1.5" />
+          <path d="M16 27.5h8M20 27.5v4" stroke="#111" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="14.5" cy="26.5" r="1.8" fill="#FFE600" stroke="#111" strokeWidth="1.3" />
+          <circle cx="25.5" cy="26.5" r="1.8" fill="#FFE600" stroke="#111" strokeWidth="1.3" />
+        </svg>
+      );
+    }
+    if (key.includes("gear") || key.includes("trans")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="9" y="14" width="22" height="17" rx="3" fill="#fff" stroke="#111" strokeWidth="1.6" />
+          <path d="M14.5 18.5v8M20 18.5v8M25.5 18.5v8M14.5 22.5h11" stroke="#FFE600" strokeWidth="3" strokeLinecap="round" />
+          <path d="M14.5 18.5v8M20 18.5v8M25.5 18.5v8M14.5 22.5h11" stroke="#111" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M20 14v8.5" stroke="#111" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="20" cy="11" r="3" fill="#FFE600" stroke="#111" strokeWidth="1.5" />
+        </svg>
+      );
+    }
+    if (key.includes("luggage") || key.includes("bag") || key.includes("boot") || key.includes("trunk")) {
+      return (
+        <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 13v-2.5a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5V13" stroke="#111" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="9" y="13" width="22" height="16" rx="2.5" fill="#fff" stroke="#111" strokeWidth="1.6" />
+          <path d="M15 13v16M25 13v16" stroke="#111" strokeWidth="1.3" />
+          <path d="M18.5 18.5 23 23l-3 3-4.5-4.5 3-3Z" fill="#FFE600" stroke="#111" strokeWidth="1.4" strokeLinejoin="round" />
+          <circle cx="12.5" cy="30.5" r="1.2" fill="#111" />
+          <circle cx="27.5" cy="30.5" r="1.2" fill="#111" />
+        </svg>
+      );
+    }
+    return (
+      <svg viewBox="0 0 40 40" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="21" r="10.5" fill="#fff" stroke="#111" strokeWidth="1.6" />
+        <path d="M13 25a8.5 8.5 0 1 1 14 0" stroke="#FFE600" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M20 21l4.5-4.5" stroke="#111" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="20" cy="21" r="2" fill="#FFE600" stroke="#111" strokeWidth="1.4" />
+      </svg>
+    );
+  };
+
   // Gallery state
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -864,6 +988,40 @@ function CarDetailPage() {
 
           </div>
         </div>
+
+        {/* =========================================================================
+            SPECIFICATIONS SECTION (Synced with Admin Panel Specifications)
+            ========================================================================= */}
+        {displaySpecs.length > 0 && (
+          <section className="bg-[#0a0c14] text-white border border-neutral-800 p-6 sm:p-10 lg:p-12 shadow-2xl rounded-none space-y-8">
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
+                SPECIFICATIONS
+              </h3>
+              <div className="relative w-full h-px bg-neutral-800 mt-2">
+                <div className="absolute left-0 -top-0.5 w-10 h-1 bg-[#FFE600] rounded-full shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
+              {displaySpecs.map((spec, idx) => (
+                <div key={`${spec.label}-${idx}`} className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-white border border-neutral-200/90 flex items-center justify-center shrink-0 shadow-sm">
+                    {renderSpecIcon(spec.label)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm sm:text-base font-bold text-white leading-tight">
+                      {spec.label}
+                    </div>
+                    <div className="text-xs sm:text-sm font-normal text-neutral-400 mt-0.5 truncate">
+                      {spec.value}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* =========================================================================
             FEATURE GROUPS SECTION (CATEGORIZED WITH HEADINGS & BULLET POINTS)

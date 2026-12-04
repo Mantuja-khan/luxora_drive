@@ -10,9 +10,11 @@ import {
 export * from "../types/car";
 
 const MONGODB_URI =
-  process.env.MONGODB_URI ||
+  (typeof process !== "undefined" && process.env && process.env["MONGODB_URI"]) ||
   "mongodb+srv://mantujak_db_user:FA63NeJOeabcPEPE@luxoradrives.1rkfccj.mongodb.net/luxoradrive?retryWrites=true&w=majority&appName=luxoradrives";
-const DB_NAME = process.env.MONGODB_DB || "luxoradrive";
+const DB_NAME =
+  (typeof process !== "undefined" && process.env && process.env["MONGODB_DB"]) ||
+  "luxoradrive";
 
 let cachedDb: any = null;
 let isConnected = false;

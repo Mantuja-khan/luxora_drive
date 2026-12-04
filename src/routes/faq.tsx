@@ -109,7 +109,7 @@ export function FaqPage() {
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 sm:px-6 pb-5 pt-1 pl-16 sm:pl-[68px] text-xs sm:text-sm text-neutral-300 leading-relaxed border-t border-neutral-800/70 select-text">
+                    <div className="px-4 sm:px-6 pb-4 sm:pb-5 pt-2 sm:pl-[68px] text-xs sm:text-sm text-neutral-300 leading-relaxed border-t border-neutral-800/70 select-text break-words">
                       {item.a}
                     </div>
                   )}

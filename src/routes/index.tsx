@@ -1596,6 +1596,14 @@ function CarShowcasePage() {
               </Link>
 
               <Link
+                to="/about"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
+              >
+                ABOUT US
+              </Link>
+
+              <Link
                 to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -1894,14 +1902,13 @@ function CarShowcasePage() {
               )}
             </div>
 
-            {/* Phone Number CTA (Desktop) */}
-            <a
-              href="tel:9953255154"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-normal tracking-wider text-white bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 shadow-xs transition-colors cursor-pointer"
+            {/* About Us Page Link (Right Side Navbar) */}
+            <Link
+              to="/about"
+              className="hidden sm:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-neutral-200 hover:text-[#FFE600] bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 hover:border-[#FFE600] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-              <span>9953255154</span>
-            </a>
+              ABOUT US
+            </Link>
 
             {/* Mobile Hamburger Toggle */}
             <button
@@ -2069,6 +2076,93 @@ function CarShowcasePage() {
                   }`}
               />
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/*
+        ABOUT US Section (Directly Below Categories):
+        - Left Side: ABOUT US + OUR PHILOSOPHY + Read More Button -> /about
+        - Right Side: Supercar Showcase Image
+      */}
+      <section
+        id="about-us"
+        className="w-full bg-black text-white border-t border-neutral-800/80 py-14 sm:py-20 px-4 sm:px-8 lg:px-12 relative overflow-hidden z-20"
+      >
+        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-14 relative z-10">
+          {/* Left Column: ABOUT US & OUR PHILOSOPHY Preview */}
+          <div className="lg:col-span-7 space-y-6 select-text">
+            <div className="space-y-2.5">
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FFE600] block">
+                LUXORA DRIVE DUBAI
+              </span>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
+                ABOUT <span className="text-[#FFE600]">US</span>
+              </h2>
+              <p className="text-base sm:text-lg font-bold text-[#FFE600] tracking-tight">
+                Where Luxury Meets the Art of Driving.
+              </p>
+            </div>
+
+            <div className="space-y-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
+              <p>
+                At LUXORA DRIVE, we believe that every journey should be more than just reaching a destination — it
+                should be an experience worth remembering.
+              </p>
+              <p>
+                Born in the heart of Dubai, LUXORA DRIVE is dedicated to redefining luxury mobility through an
+                exclusive collection of premium SUVs, prestigious automobiles and extraordinary supercars. We bring
+                together sophistication, performance and comfort to create a driving experience that reflects your
+                lifestyle.
+              </p>
+              <p>
+                Whether you seek the commanding presence of a luxury SUV, the elegance of a prestigious vehicle or the
+                adrenaline of a world-class supercar, our carefully curated fleet offers something exceptional for every
+                occasion.
+              </p>
+            </div>
+
+            {/* OUR PHILOSOPHY */}
+            <div className="bg-[#0b0d13] border-l-4 border-[#FFE600] p-5 space-y-2">
+              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
+                OUR PHILOSOPHY
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold text-[#FFE600]">
+                Luxury is not simply about the car you drive. It is about how you feel throughout the journey.
+              </p>
+              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                We believe in personalised attention, effortless convenience and service that respects your time. From
+                the moment you make an enquiry to the moment your vehicle is delivered, our focus remains on making
+                every interaction seamless and memorable.
+              </p>
+            </div>
+
+            <div className="pt-1">
+              <Link
+                to="/about"
+                className="inline-flex items-center gap-2 bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm uppercase tracking-wider px-6 py-3 rounded-none transition-transform hover:scale-105 active:scale-95 shadow-lg cursor-pointer"
+              >
+                <span>READ MORE</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Column: Luxury Car Showcase Image */}
+          <div className="lg:col-span-5 flex items-center justify-center">
+            <div className="relative w-full max-w-[620px] bg-black border border-neutral-800/80 p-6 sm:p-8 flex flex-col items-center justify-center group overflow-hidden">
+              <div className="absolute inset-0 bg-[#FFE600]/10 rounded-full blur-3xl group-hover:bg-[#FFE600]/15 transition-all pointer-events-none" />
+              <img
+                src={mclaren765lt}
+                alt="LUXORA DRIVE Supercar Collection Dubai"
+                loading="lazy"
+                className="w-full h-auto max-h-[380px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.85)] relative z-10 transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="w-full pt-5 mt-4 border-t border-neutral-800/80 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-400 relative z-10">
+                <span className="font-bold text-white">Dubai Luxury &amp; Supercar Fleet</span>
+                <span className="font-black text-[#FFE600]">Drive the Extraordinary</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -2893,147 +2987,6 @@ function CarShowcasePage() {
         </div>
       </section>
 
-      {/*
-        ABOUT US Section:
-        - Content on Left Side, High-Impact Supercar Image on Right Side
-      */}
-      <section
-        id="about-us"
-        className="w-full bg-black text-white border-t border-neutral-800/80 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 relative overflow-hidden z-20"
-      >
-        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-start lg:items-center gap-10 lg:gap-14 relative z-10">
-          {/* Left Column: ABOUT US Content */}
-          <div className="lg:col-span-7 space-y-6 select-text">
-            <div className="space-y-2.5">
-              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FFE600] block">
-                LUXORA DRIVE DUBAI
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
-                ABOUT <span className="text-[#FFE600]">US</span>
-              </h2>
-              <p className="text-base sm:text-lg font-bold text-[#FFE600] tracking-tight">
-                Where Luxury Meets the Art of Driving.
-              </p>
-            </div>
-
-            <div className="space-y-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              <p>
-                At LUXORA DRIVE, we believe that every journey should be more than just reaching a destination — it
-                should be an experience worth remembering.
-              </p>
-              <p>
-                Born in the heart of Dubai, LUXORA DRIVE is dedicated to redefining luxury mobility through an
-                exclusive collection of premium SUVs, prestigious automobiles and extraordinary supercars. We bring
-                together sophistication, performance and comfort to create a driving experience that reflects your
-                lifestyle.
-              </p>
-              <p>
-                Whether you seek the commanding presence of a luxury SUV, the elegance of a prestigious vehicle or the
-                adrenaline of a world-class supercar, our carefully curated fleet offers something exceptional for every
-                occasion.
-              </p>
-            </div>
-
-            {/* OUR PHILOSOPHY */}
-            <div className="bg-[#0b0d13] border-l-4 border-[#FFE600] p-5 space-y-2">
-              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
-                OUR PHILOSOPHY
-              </h3>
-              <p className="text-xs sm:text-sm font-semibold text-[#FFE600]">
-                Luxury is not simply about the car you drive. It is about how you feel throughout the journey.
-              </p>
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                We believe in personalised attention, effortless convenience and service that respects your time. From
-                the moment you make an enquiry to the moment your vehicle is delivered, our focus remains on making
-                every interaction seamless and memorable.
-              </p>
-            </div>
-
-            {/* THE LUXORA EXPERIENCE */}
-            <div className="space-y-3">
-              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600] font-cinzel">
-                THE LUXORA EXPERIENCE
-              </h3>
-              <ul className="space-y-2 text-xs sm:text-sm text-neutral-300">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Exceptional Fleet:</strong> A curated selection of luxury cars,
-                    premium SUVs and supercars.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Personalised Service:</strong> Dedicated assistance tailored to your
-                    requirements.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Seamless Convenience:</strong> Convenient vehicle delivery and pick-up
-                    across Dubai, subject to availability.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Transparent Experience:</strong> Clear rental terms with no hidden
-                    costs.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Dedicated Support:</strong> Assistance available 24/7.
-                  </span>
-                </li>
-              </ul>
-            </div>
-
-            {/* OUR PROMISE & Sign-off */}
-            <div className="pt-4 border-t border-neutral-800 space-y-3">
-              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
-                OUR PROMISE
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                At LUXORA DRIVE, we don’t just offer cars for rent. We create experiences defined by elegance, freedom
-                and distinction.
-              </p>
-              <p className="text-xs sm:text-sm text-neutral-200 font-medium">
-                Because extraordinary journeys deserve an extraordinary drive.
-              </p>
-              <div className="pt-1">
-                <div className="text-base sm:text-lg font-black uppercase tracking-widest text-white font-cinzel">
-                  LUXORA DRIVE
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-[#FFE600] italic">
-                  Drive the Extraordinary.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Luxury Car Showcase Image */}
-          <div className="lg:col-span-5 flex items-center justify-center lg:sticky lg:top-28">
-            <div className="relative w-full max-w-[620px] bg-black border border-neutral-800/80 p-6 sm:p-8 flex flex-col items-center justify-center group overflow-hidden">
-              <div className="absolute inset-0 bg-[#FFE600]/10 rounded-full blur-3xl group-hover:bg-[#FFE600]/15 transition-all pointer-events-none" />
-              <img
-                src={mclaren765lt}
-                alt="LUXORA DRIVE Supercar Collection Dubai"
-                loading="lazy"
-                className="w-full h-auto max-h-[420px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.85)] relative z-10 transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="w-full pt-5 mt-4 border-t border-neutral-800/80 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-400 relative z-10">
-                <span className="font-bold text-white">Dubai Luxury &amp; Supercar Fleet</span>
-                <span className="font-black text-[#FFE600]">24/7 Concierge</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* 
         Our Premium Services Section:
         - Sleek dark background matching dark luxury aesthetic
@@ -3162,7 +3115,7 @@ function CarShowcasePage() {
           </h2>
 
           <div className="flex flex-col space-y-2.5">
-            {faqList.map((item, idx) => {
+            {faqList.slice(0, 7).map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div key={item.q} className="w-full">
@@ -3194,6 +3147,16 @@ function CarShowcasePage() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="flex justify-center mt-8">
+            <Link
+              to="/faq"
+              className="inline-flex items-center gap-2 bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm uppercase tracking-wider px-7 py-3 rounded-none transition-transform hover:scale-105 active:scale-95 shadow-lg cursor-pointer"
+            >
+              <span>VIEW MORE FAQs</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </section>
@@ -3290,7 +3253,7 @@ function CarShowcasePage() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  { name: "About Us", to: "/#about-us" },
+                  { name: "About Us", to: "/about" },
                   { name: "Special Offers", to: "/flash-deals" },
                   { name: "Our Services", to: "/services" },
                   { name: "Terms and Conditions", to: "/terms-and-conditions" },
@@ -3401,30 +3364,13 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright & Horizontal Legal Buttons on Right */}
-          <div className="pt-8 border-t border-neutral-900 flex flex-col md:flex-row items-center justify-between text-xs text-neutral-400 gap-4 sm:pr-16 lg:pr-20">
+          {/* Bottom Bar: Copyright */}
+          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
             <div>
               © 2026 LuxoraRent A Car LLC. All Rights Reserved.
             </div>
-            <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 sm:gap-3">
-              <Link
-                to="/terms-and-conditions"
-                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
-              >
-                Terms &amp; Conditions
-              </Link>
-              <Link
-                to="/privacy-policy"
-                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
-              >
-                Privacy Policy
-              </Link>
-              <Link
-                to="/faq"
-                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
-              >
-                FAQ
-              </Link>
+            <div className="text-neutral-500">
+              Luxury Supercar &amp; SUV Rental Dubai
             </div>
           </div>
         </div>

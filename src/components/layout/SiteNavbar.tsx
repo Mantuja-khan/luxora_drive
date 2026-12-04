@@ -352,6 +352,14 @@ export function SiteNavbar({
               </Link>
 
               <Link
+                to="/about"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
+              >
+                ABOUT US
+              </Link>
+
+              <Link
                 to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -623,14 +631,13 @@ export function SiteNavbar({
             )}
           </div>
 
-          {/* Phone Number CTA (Desktop) */}
-          <a
-            href="tel:9953255154"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-normal tracking-wider text-white bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 shadow-xs transition-colors cursor-pointer"
+          {/* About Us Page Link (Right Side Navbar) */}
+          <Link
+            to="/about"
+            className="hidden sm:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-neutral-200 hover:text-[#FFE600] bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 hover:border-[#FFE600] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-            <span>9953255154</span>
-          </a>
+            ABOUT US
+          </Link>
 
           {/* Mobile Hamburger Toggle */}
           <button
