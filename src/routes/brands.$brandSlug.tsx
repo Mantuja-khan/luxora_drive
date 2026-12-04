@@ -30,6 +30,7 @@ import { getCarsServerFn, getBrandsServerFn, hydrateCarsByIds, hasFullCarsInMemo
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -106,9 +107,7 @@ function BrandDetailPage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Inquiry Modal State
-  const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
-  const [inquiryCarName, setInquiryCarName] = useState<string>("");
-  const [inquirySuccess, setInquirySuccess] = useState(false);
+  const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
   // Multi-image indices for card carousels & real-time flash countdown tick
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
@@ -669,7 +668,13 @@ function BrandDetailPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                          setEnquiryCar({
+                            id: card.id,
+                            name: card.name,
+                            images: cardImgs,
+                            dailyRate: card.dailyRate,
+                            selectedPlanLabel: "DAILY Plan",
+                          });
                         }}
                         className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
@@ -687,109 +692,12 @@ function BrandDetailPage() {
 
       <SiteFooter />
 
-      {/* Fast VIP Inquiry Modal */}
-      {isInquiryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md bg-[#0f1118] border border-neutral-800 p-6 sm:p-8 shadow-2xl rounded-none">
-            <button
-              type="button"
-              onClick={() => {
-                setIsInquiryModalOpen(false);
-                setInquirySuccess(false);
-              }}
-              className="absolute top-4 right-4 text-neutral-400 hover:text-white transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="mb-6">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#FFE600] block mb-1">
-                FAST VIP RESERVATION
-              </span>
-              <h3 className="text-xl font-black text-white font-cinzel uppercase">
-                Inquire {inquiryCarName || brand.name}
-              </h3>
-              <p className="text-xs text-neutral-400 mt-1">
-                Direct 30-min delivery anywhere across Dubai &amp; Abu Dhabi.
-              </p>
-            </div>
-
-            {inquirySuccess ? (
-              <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-400" />
-                <p className="font-bold">VIP Inquiry Received!</p>
-                <p className="text-neutral-300">Our concierge will contact your WhatsApp within 5 minutes.</p>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setInquirySuccess(true);
-                  setTimeout(() => {
-                    setIsInquiryModalOpen(false);
-                    setInquirySuccess(false);
-                  }, 2500);
-                }}
-                className="space-y-4 text-xs"
-              >
-                <div>
-                  <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">
-                    Your Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Sheikh Mohammed Al Falasi"
-                    className="w-full px-3 py-2 bg-[#141622] border border-neutral-700 text-white rounded-none focus:outline-none focus:border-[#FFE600]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">
-                    WhatsApp or Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+971 50 000 0000"
-                    className="w-full px-3 py-2 bg-[#141622] border border-neutral-700 text-white rounded-none focus:outline-none focus:border-[#FFE600]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">
-                      Start Date
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      className="w-full px-3 py-2 bg-[#141622] border border-neutral-700 text-white rounded-none focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-neutral-300 font-bold uppercase text-[10px] mb-1">
-                      Rental Plan
-                    </label>
-                    <select className="w-full px-3 py-2 bg-[#141622] border border-neutral-700 text-white rounded-none focus:outline-none focus:border-[#FFE600]">
-                      <option>Daily Rental</option>
-                      <option>Weekly Rental (Save 25%)</option>
-                      <option>Monthly Lease (Best Rate)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold uppercase tracking-wider text-xs transition-colors rounded-none shadow-md cursor-pointer mt-2"
-                >
-                  Submit VIP Inquiry
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Product Card Inquire Now Popup Modal */}
+      <CarEnquiryModal
+        car={enquiryCar}
+        onClose={() => setEnquiryCar(null)}
+        formatPrice={formatPrice}
+      />
     </div>
   );
 }

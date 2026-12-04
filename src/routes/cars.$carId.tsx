@@ -1,5 +1,6 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -39,6 +40,10 @@ import {
   DoorClosed,
   Check,
   Menu,
+  ShieldCheck,
+  CalendarCheck,
+  Wallet,
+  Info,
 } from "lucide-react";
 import { getCarById, getRelatedCars, getCarCategories, carMatchesCategory, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
 import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
@@ -424,17 +429,8 @@ function CarDetailPage() {
   // Selected Rental Duration Plan: 'daily' | 'weekly' | 'monthly'
   const [selectedPlan, setSelectedPlan] = useState<"daily" | "weekly" | "monthly">("daily");
 
-  // Booking Modal State
-  const [showBookingModal, setShowBookingModal] = useState(false);
-  const [bookingFormData, setBookingFormData] = useState({
-    name: "",
-    phone: "",
-    pickupDate: "",
-    returnDate: "",
-    deliveryLocation: "Al Barsha",
-    notes: "",
-  });
-  const [bookingSuccess, setBookingSuccess] = useState(false);
+  // Booking Modal State (shared across main Inquire Now & Related Cars)
+  const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
   // Related cards multi-image slider index map & drag state (same as home page product cards)
   const [relatedCardImageIndices, setRelatedCardImageIndices] = useState<Record<string, number>>({});
@@ -966,7 +962,15 @@ function CarDetailPage() {
               {/* Inquire Now Button (Black / Yellow Accent) */}
               <button
                 type="button"
-                onClick={() => setShowBookingModal(true)}
+                onClick={() =>
+                  setEnquiryCar({
+                    id: car.id,
+                    name: car.name,
+                    images: carImages,
+                    dailyRate: currentRate,
+                    selectedPlanLabel: `${selectedPlan.toUpperCase()} Plan`,
+                  })
+                }
                 className="bg-black hover:bg-neutral-900 text-white border border-[#FFE600]/40 py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#FFE600] shrink-0" />
@@ -989,38 +993,125 @@ function CarDetailPage() {
         </div>
 
         {/* =========================================================================
-            SPECIFICATIONS SECTION (Synced with Admin Panel Specifications)
+            COMPACT SPECIFICATIONS (LEFT) & RENTAL BENEFITS HIGHLIGHTS (RIGHT)
             ========================================================================= */}
-        {displaySpecs.length > 0 && (
-          <section className="bg-[#0a0c14] text-white border border-neutral-800 p-6 sm:p-10 lg:p-12 shadow-2xl rounded-none space-y-8">
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
-                SPECIFICATIONS
-              </h3>
-              <div className="relative w-full h-px bg-neutral-800 mt-2">
-                <div className="absolute left-0 -top-0.5 w-10 h-1 bg-[#FFE600] rounded-full shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+          {displaySpecs.length > 0 && (
+            <section className="lg:col-span-7 bg-[#0a0c14] text-white border border-neutral-800 p-5 sm:p-6 shadow-2xl rounded-none flex flex-col justify-between space-y-5">
+              <div>
+                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
+                  SPECIFICATIONS
+                </h3>
+                <div className="relative w-full h-px bg-neutral-800 mt-1.5">
+                  <div className="absolute left-0 -top-0.5 w-10 h-1 bg-[#FFE600] rounded-full shadow-[0_0_8px_rgba(255,230,0,0.5)]" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-4">
+                {displaySpecs.map((spec, idx) => (
+                  <div key={`${spec.label}-${idx}`} className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0 [&>svg]:w-8 [&>svg]:h-8 sm:[&>svg]:w-9 sm:[&>svg]:h-9">
+                      {renderSpecIcon(spec.label)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">
+                        {spec.label}
+                      </div>
+                      <div className="text-[11px] sm:text-xs font-normal text-neutral-400 mt-0.5 truncate">
+                        {spec.value}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Rental Benefits Panel (Shown on Right Side of Specifications) */}
+          <aside
+            className={`${
+              displaySpecs.length > 0 ? "lg:col-span-5" : "lg:col-span-12"
+            } bg-[#0a0c14] text-white border border-neutral-800 p-5 sm:p-6 shadow-2xl rounded-none flex flex-col justify-center`}
+          >
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:gap-y-3.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Insurance included
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0 text-[11px] font-black">
+                  0%
+                </span>
+                <span
+                  className="text-xs sm:text-[13px] font-bold text-white leading-tight inline-flex items-center gap-1"
+                  title="Zero security deposit option available on selected vehicles subject to eligibility"
+                >
+                  <span>No deposit option</span>
+                  <Info className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <Car className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Own fleet
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <Clock className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Working 24/7
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <Truck className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Delivery &amp; pick-up
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <RotateCcw className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Late return
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <CalendarCheck className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  Free cancellation
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4 stroke-[1.8]" />
+                </span>
+                <span className="text-xs sm:text-[13px] text-neutral-200 leading-tight">
+                  No hidden costs
+                </span>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5 sm:gap-x-8 sm:gap-y-6">
-              {displaySpecs.map((spec, idx) => (
-                <div key={`${spec.label}-${idx}`} className="flex items-center gap-2.5 sm:gap-4 min-w-0">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
-                    {renderSpecIcon(spec.label)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-base font-bold text-white leading-tight truncate">
-                      {spec.label}
-                    </div>
-                    <div className="text-[11px] sm:text-sm font-normal text-neutral-400 mt-0.5 truncate">
-                      {spec.value}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+          </aside>
+        </div>
 
         {/* =========================================================================
             FEATURE GROUPS SECTION (CATEGORIZED WITH HEADINGS & BULLET POINTS)
@@ -1350,7 +1441,7 @@ function CarDetailPage() {
                       </span>
                     </div>
 
-                    {/* Action Buttons: WhatsApp & View Details */}
+                    {/* Action Buttons: Official WhatsApp & Inquire Now Popup */}
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <a
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(card.name)}`}
@@ -1359,18 +1450,30 @@ function CarDetailPage() {
                         onClick={(e) => e.stopPropagation()}
                         className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="w-3.5 h-3.5 fill-white shrink-0"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                        </svg>
                         <span>WhatsApp</span>
                       </a>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                          setEnquiryCar({
+                            id: card.id,
+                            name: card.name,
+                            images: cardImgs,
+                            dailyRate: card.dailyRate,
+                            selectedPlanLabel: "DAILY Plan",
+                          });
                         }}
                         className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
-                        <ArrowRight className="w-3.5 h-3.5" /> View Details
+                        <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                       </button>
                     </div>
                   </div>
@@ -1515,139 +1618,12 @@ function CarDetailPage() {
         </div>
       )}
 
-      {/* =========================================================================
-          INQUIRE NOW / BOOKING RESERVATION MODAL (ROUNDED NONE - BLACK THEME)
-          ========================================================================= */}
-      {showBookingModal && (
-        <div
-          className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => setShowBookingModal(false)}
-        >
-          <div
-            className="bg-[#10121a] rounded-none max-w-md w-full max-h-[92vh] overflow-y-auto text-white shadow-2xl relative border border-neutral-800 my-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Product First Image at the very top of Enquiry Popup */}
-            <div className="relative w-full h-40 sm:h-44 bg-black overflow-hidden border-b border-neutral-800 p-2 flex items-center justify-center">
-              <img
-                src={carImages[0]}
-                alt={car.name}
-                className="w-full h-full object-contain object-center"
-              />
-              <button
-                type="button"
-                onClick={() => setShowBookingModal(false)}
-                className="absolute top-3 right-3 w-8 h-8 bg-black/75 hover:bg-black text-white border border-white/20 flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Close popup"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Product Name & Selected Plan Header */}
-            <div className="px-5 sm:px-6 pt-4 pb-3 border-b border-neutral-800">
-              <h3 className="text-base sm:text-lg font-extrabold uppercase font-poster text-white leading-tight">
-                {car.name}
-              </h3>
-              <p className="text-[11px] text-[#FFE600] font-bold mt-0.5">
-                {selectedPlan.toUpperCase()} Plan: {formatCurrency(currentRate)} / day
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6">
-              {bookingSuccess ? (
-                <div className="py-6 text-center space-y-3">
-                  <CheckCircle2 className="w-12 h-12 text-[#FFE600] mx-auto" />
-                  <h4 className="font-extrabold text-base text-white">Inquiry Received!</h4>
-                  <p className="text-xs text-neutral-400">
-                    Our VIP Concierge will contact you within 15 minutes to confirm delivery at your hotel or villa in Dubai.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowBookingModal(false)}
-                    className="mt-4 px-6 py-2 bg-[#FFE600] text-black font-extrabold text-xs rounded-none cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setBookingSuccess(true);
-                  }}
-                  className="space-y-3 text-xs"
-                >
-                  <div>
-                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Your Full Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. John Doe"
-                      value={bookingFormData.name}
-                      onChange={(e) => setBookingFormData({ ...bookingFormData, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Mobile / WhatsApp Number</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="+971 50 123 4567"
-                      value={bookingFormData.phone}
-                      onChange={(e) => setBookingFormData({ ...bookingFormData, phone: e.target.value })}
-                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Pickup Date</label>
-                      <input
-                        type="date"
-                        required
-                        value={bookingFormData.pickupDate}
-                        onChange={(e) => setBookingFormData({ ...bookingFormData, pickupDate: e.target.value })}
-                        className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Return Date</label>
-                      <input
-                        type="date"
-                        required
-                        value={bookingFormData.returnDate}
-                        onChange={(e) => setBookingFormData({ ...bookingFormData, returnDate: e.target.value })}
-                        className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Delivery Location in Dubai</label>
-                    <select
-                      value={bookingFormData.deliveryLocation}
-                      onChange={(e) => setBookingFormData({ ...bookingFormData, deliveryLocation: e.target.value })}
-                      className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
-                    >
-                      <option value="Al Barsha">Al Barsha</option>
-                    </select>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold uppercase text-xs tracking-wider rounded-none transition-colors mt-2 cursor-pointer"
-                  >
-                    Confirm Reservation Inquiry
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* INQUIRE NOW / BOOKING RESERVATION MODAL (Shared with Related Product Cards) */}
+      <CarEnquiryModal
+        car={enquiryCar}
+        onClose={() => setEnquiryCar(null)}
+        formatPrice={formatCurrency}
+      />
     </div>
   );
 }

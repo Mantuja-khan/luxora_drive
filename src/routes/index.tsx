@@ -14,6 +14,7 @@ import {
   matchesPriceFilter,
 } from "@/lib/price-filter";
 import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
+import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import {
   ChevronLeft,
   ChevronRight,
@@ -1000,6 +1001,7 @@ function CarShowcasePage() {
   const [progress, setProgress] = useState(0);
   const [bookingCar, setBookingCar] = useState<CarItem | null>(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
   // Dedicated Car Details Page / Modal state (opened via yellow arrow button)
   const [selectedCarDetails, setSelectedCarDetails] = useState<PorscheProductCard | null>(null);
@@ -2656,16 +2658,22 @@ function CarShowcasePage() {
                       </svg>
                       <span>WhatsApp</span>
                     </a>
-                    <button
-                      type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate({ to: "/cars/$carId", params: { carId: card.id } });
-                          }}
-                          className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
-                    >
-                      <Calendar className="w-3.5 h-3.5" /> Inquire Now
-                    </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEnquiryCar({
+                            id: card.id,
+                            name: card.name,
+                            images: cardImgs,
+                            dailyRate: card.dailyRate,
+                            selectedPlanLabel: "DAILY Plan",
+                          });
+                        }}
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                      >
+                        <Calendar className="w-3.5 h-3.5" /> Inquire Now
+                      </button>
                   </div>
                 </div>
               </div>
@@ -3814,6 +3822,13 @@ function CarShowcasePage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Product Card Inquire Now Popup Modal (matches Product Details Enquiry Popup) */}
+      <CarEnquiryModal
+        car={enquiryCar}
+        onClose={() => setEnquiryCar(null)}
+        formatPrice={formatPrice}
+      />
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -112,6 +113,7 @@ function CategoryDetailPage() {
   const [category, setCategory] = useState<CategoryInfo>(() => getCategoryBySlug(categorySlug));
   const [cars, setCars] = useState<ProductCar[]>([]);
   const [isLoadingCars, setIsLoadingCars] = useState<boolean>(true);
+  const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
   const filteredCars = useMemo(() => {
     return cars.filter((car) => matchesPriceFilter(car.dailyRate, priceFilter));
@@ -583,7 +585,13 @@ function CategoryDetailPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                          setEnquiryCar({
+                            id: card.id,
+                            name: card.name,
+                            images: cardImgs,
+                            dailyRate: card.dailyRate,
+                            selectedPlanLabel: "DAILY Plan",
+                          });
                         }}
                         className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#ffd900] text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
@@ -769,6 +777,12 @@ function CategoryDetailPage() {
       </section>
 
       <SiteFooter />
+
+      <CarEnquiryModal
+        car={enquiryCar}
+        onClose={() => setEnquiryCar(null)}
+        formatPrice={formatPrice}
+      />
 
     </div>
   );

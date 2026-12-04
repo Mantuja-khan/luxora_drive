@@ -1,5 +1,6 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -133,6 +134,7 @@ function FlashDealsPage() {
 
   // Active Category Filter for Flash Deals
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>("ALL");
+  const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
   // Multi-image slider indices
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
@@ -498,7 +500,13 @@ function FlashDealsPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate({ to: "/cars/$carId", params: { carId: car.id } });
+                        setEnquiryCar({
+                          id: car.id,
+                          name: car.name,
+                          images: images,
+                          dailyRate: car.dailyRate,
+                          selectedPlanLabel: "FLASH DEAL Plan",
+                        });
                       }}
                       className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer text-center"
                     >
@@ -550,6 +558,12 @@ function FlashDealsPage() {
       </section>
 
       <SiteFooter />
+
+      <CarEnquiryModal
+        car={enquiryCar}
+        onClose={() => setEnquiryCar(null)}
+        formatPrice={formatPrice}
+      />
     </div>
   );
 }
