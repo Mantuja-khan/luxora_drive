@@ -2077,26 +2077,47 @@ function CarShowcasePage() {
 
       {/*
         ABOUT US Section (Directly Below Categories):
-        - Left Side: ABOUT US + OUR PHILOSOPHY + Read More Button -> /about
-        - Right Side: Supercar Showcase Image
+        - Left Side: ABOUT US + Read More Button -> /about
+        - On small screens: small layered cars sit horizontally right beside ABOUT US heading
+        - On desktop: layered cars sit cleanly on Right Side
       */}
       <section
         id="about-us"
-        className="w-full bg-black text-white border-t border-neutral-800/80 py-14 sm:py-20 px-4 sm:px-8 lg:px-12 relative overflow-hidden z-20"
+        className="w-full bg-black text-white border-t border-neutral-800/80 py-12 sm:py-20 px-4 sm:px-8 lg:px-12 relative overflow-hidden z-20"
       >
-        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-14 relative z-10">
-          {/* Left Column: ABOUT US & OUR PHILOSOPHY Preview */}
-          <div className="lg:col-span-7 space-y-6 select-text">
-            <div className="space-y-2.5">
-              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FFE600] block">
-                LUXORA DRIVE DUBAI
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
-                ABOUT <span className="text-[#FFE600]">US</span>
-              </h2>
-              <p className="text-base sm:text-lg font-bold text-[#FFE600] tracking-tight">
-                Where Luxury Meets the Art of Driving.
-              </p>
+        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-14 relative z-10">
+          {/* Left Column: ABOUT US Intro + Read More */}
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6 select-text">
+            {/* Header Row: Horizontal with mini layered car images on small screens */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1.5 sm:space-y-2.5 min-w-0 flex-1">
+                <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-[#FFE600] block">
+                  LUXORA DRIVE DUBAI
+                </span>
+                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
+                  ABOUT <span className="text-[#FFE600]">US</span>
+                </h2>
+                <p className="text-xs sm:text-lg font-bold text-[#FFE600] tracking-tight leading-snug">
+                  Where Luxury Meets the Art of Driving.
+                </p>
+              </div>
+
+              {/* Small Screens Only: Compact horizontal layered car images beside ABOUT US */}
+              <div className="lg:hidden relative w-[124px] sm:w-[190px] h-[72px] sm:h-[110px] shrink-0 flex items-center justify-center">
+                <div className="absolute inset-2 bg-[#FFE600]/10 rounded-full blur-xl pointer-events-none" />
+                <img
+                  src={mercedesG63Maybach}
+                  alt="LUXORA DRIVE Luxury SUV Fleet"
+                  loading="lazy"
+                  className="absolute right-0 top-0 w-[76%] h-auto max-h-[52px] sm:max-h-[80px] object-contain opacity-90 drop-shadow-[0_8px_14px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
+                />
+                <img
+                  src={lamboHuracanSto}
+                  alt="LUXORA DRIVE Supercar Collection"
+                  loading="lazy"
+                  className="absolute left-0 bottom-0 w-[80%] h-auto max-h-[56px] sm:max-h-[86px] object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+                />
+              </div>
             </div>
 
             <div className="space-y-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
@@ -2117,21 +2138,6 @@ function CarShowcasePage() {
               </p>
             </div>
 
-            {/* OUR PHILOSOPHY */}
-            <div className="bg-[#0b0d13] border-l-4 border-[#FFE600] p-5 space-y-2">
-              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
-                OUR PHILOSOPHY
-              </h3>
-              <p className="text-xs sm:text-sm font-semibold text-[#FFE600]">
-                Luxury is not simply about the car you drive. It is about how you feel throughout the journey.
-              </p>
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                We believe in personalised attention, effortless convenience and service that respects your time. From
-                the moment you make an enquiry to the moment your vehicle is delivered, our focus remains on making
-                every interaction seamless and memorable.
-              </p>
-            </div>
-
             <div className="pt-1">
               <Link
                 to="/about"
@@ -2143,21 +2149,21 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Right Column: Layered Car Showcase (service_img_1 & service_img_2 front-and-back) */}
-          <div className="lg:col-span-5 flex items-center justify-center w-full min-w-0">
-            <div className="relative w-full max-w-[340px] sm:max-w-[460px] lg:max-w-[540px] h-[240px] sm:h-[330px] lg:h-[390px] mx-auto overflow-hidden sm:overflow-visible flex items-center justify-center">
+          {/* Desktop Right Column: Layered Car Showcase (service_img_1 & service_img_2 front-and-back) */}
+          <div className="hidden lg:flex lg:col-span-5 items-center justify-center w-full min-w-0">
+            <div className="relative w-full max-w-[540px] h-[390px] mx-auto flex items-center justify-center">
               <div className="absolute inset-8 bg-[#FFE600]/10 rounded-full blur-3xl pointer-events-none" />
               <img
                 src={mercedesG63Maybach}
                 alt="LUXORA DRIVE Luxury SUV Fleet"
                 loading="lazy"
-                className="absolute right-0 sm:right-2 top-2 sm:top-4 w-[76%] sm:w-[78%] h-auto max-h-[180px] sm:max-h-[250px] lg:max-h-[285px] object-contain opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
+                className="absolute right-2 top-4 w-[78%] h-auto max-h-[285px] object-contain opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
               />
               <img
                 src={lamboHuracanSto}
                 alt="LUXORA DRIVE Supercar Collection"
                 loading="lazy"
-                className="absolute left-0 sm:left-2 bottom-2 sm:bottom-4 w-[80%] sm:w-[82%] h-auto max-h-[190px] sm:max-h-[260px] lg:max-h-[295px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+                className="absolute left-2 bottom-4 w-[82%] h-auto max-h-[295px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
               />
             </div>
           </div>
