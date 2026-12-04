@@ -1418,6 +1418,14 @@ function CarShowcasePage() {
                 HOME
               </a>
 
+              <Link
+                to="/about"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
+              >
+                ABOUT US
+              </Link>
+
               {/* ALL BRANDS Accordion */}
               <div className="border-b border-neutral-800/80">
                 <button
@@ -1596,14 +1604,6 @@ function CarShowcasePage() {
               </Link>
 
               <Link
-                to="/about"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
-              >
-                ABOUT US
-              </Link>
-
-              <Link
                 to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -1672,6 +1672,9 @@ function CarShowcasePage() {
             <a href="#home" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               HOME
             </a>
+            <Link to="/about" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+              ABOUT US
+            </Link>
 
             {/* All Brands Dropdown in Mega Grid */}
             <div
@@ -1901,14 +1904,6 @@ function CarShowcasePage() {
                 </div>
               )}
             </div>
-
-            {/* About Us Page Link (Right Side Navbar) */}
-            <Link
-              to="/about"
-              className="hidden sm:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-neutral-200 hover:text-[#FFE600] bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 hover:border-[#FFE600] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-            >
-              ABOUT US
-            </Link>
 
             {/* Mobile Hamburger Toggle */}
             <button
@@ -2148,20 +2143,22 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Right Column: Luxury Car Showcase Image */}
-          <div className="lg:col-span-5 flex items-center justify-center">
-            <div className="relative w-full max-w-[620px] bg-black border border-neutral-800/80 p-6 sm:p-8 flex flex-col items-center justify-center group overflow-hidden">
-              <div className="absolute inset-0 bg-[#FFE600]/10 rounded-full blur-3xl group-hover:bg-[#FFE600]/15 transition-all pointer-events-none" />
+          {/* Right Column: Layered Car Showcase (service_img_1 & service_img_2 front-and-back) */}
+          <div className="lg:col-span-5 flex items-center justify-center w-full min-w-0">
+            <div className="relative w-full max-w-[340px] sm:max-w-[460px] lg:max-w-[540px] h-[240px] sm:h-[330px] lg:h-[390px] mx-auto overflow-hidden sm:overflow-visible flex items-center justify-center">
+              <div className="absolute inset-8 bg-[#FFE600]/10 rounded-full blur-3xl pointer-events-none" />
               <img
-                src={mclaren765lt}
-                alt="LUXORA DRIVE Supercar Collection Dubai"
+                src={mercedesG63Maybach}
+                alt="LUXORA DRIVE Luxury SUV Fleet"
                 loading="lazy"
-                className="w-full h-auto max-h-[380px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.85)] relative z-10 transition-transform duration-500 group-hover:scale-105"
+                className="absolute right-0 sm:right-2 top-2 sm:top-4 w-[76%] sm:w-[78%] h-auto max-h-[180px] sm:max-h-[250px] lg:max-h-[285px] object-contain opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
               />
-              <div className="w-full pt-5 mt-4 border-t border-neutral-800/80 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-400 relative z-10">
-                <span className="font-bold text-white">Dubai Luxury &amp; Supercar Fleet</span>
-                <span className="font-black text-[#FFE600]">Drive the Extraordinary</span>
-              </div>
+              <img
+                src={lamboHuracanSto}
+                alt="LUXORA DRIVE Supercar Collection"
+                loading="lazy"
+                className="absolute left-0 sm:left-2 bottom-2 sm:bottom-4 w-[80%] sm:w-[82%] h-auto max-h-[190px] sm:max-h-[260px] lg:max-h-[295px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+              />
             </div>
           </div>
         </div>

@@ -175,6 +175,14 @@ export function SiteNavbar({
                 HOME
               </Link>
 
+              <Link
+                to="/about"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
+              >
+                ABOUT US
+              </Link>
+
               {/* ALL BRANDS Accordion */}
               <div className="border-b border-neutral-800/80">
                 <button
@@ -352,14 +360,6 @@ export function SiteNavbar({
               </Link>
 
               <Link
-                to="/about"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
-              >
-                ABOUT US
-              </Link>
-
-              <Link
                 to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-white py-2.5 flex items-center gap-2 hover:text-[#FFE600] transition-colors"
@@ -399,6 +399,9 @@ export function SiteNavbar({
         <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
           <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
             HOME
+          </Link>
+          <Link to="/about" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            ABOUT US
           </Link>
 
           {/* All Brands Dropdown in Mega Grid */}
@@ -630,14 +633,6 @@ export function SiteNavbar({
               </div>
             )}
           </div>
-
-          {/* About Us Page Link (Right Side Navbar) */}
-          <Link
-            to="/about"
-            className="hidden sm:inline-flex items-center text-xs font-semibold uppercase tracking-wider text-neutral-200 hover:text-[#FFE600] bg-neutral-900/90 hover:bg-neutral-800 px-3.5 py-1.5 rounded-none border border-neutral-700 hover:border-[#FFE600] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-          >
-            ABOUT US
-          </Link>
 
           {/* Mobile Hamburger Toggle */}
           <button
