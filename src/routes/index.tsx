@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
+import { faqList, type FaqItem } from "@/data/faq";
+export type { FaqItem };
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
 import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import {
@@ -46,29 +48,16 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import ferarri1 from "../assets/ferarri1.webp";
-import ferarri2 from "../assets/ferarri2.webp";
-import ferarri3 from "../assets/ferarri3.webp";
-import ferarri4 from "../assets/ferarri4.webp";
-import ferarri5 from "../assets/ferarri5.webp";
-
-
-import ferarriblack1 from "../assets/ferarriblack1.webp";
-import ferarriblack2 from "../assets/ferarriblack2.webp";
-import ferarriblack3 from "../assets/ferarriblack3.webp";
-import ferarriblack4 from "../assets/ferarriblack4.webp";
-import ferarriblack5 from "../assets/ferarriblack5.webp";
-
 import mclaren765lt from "@/assets/mclaren-765lt.png";
-import bmwM5Cs from "@/assets/bmw-m5-cs.png";
-import audiRsQ8 from "@/assets/audi-rs-q8.png";
+
 import porscheGt3Rs from "@/assets/porsche-gt3-rs.png";
-import porscheRed from "@/assets/porsche-red.png";
+import porscheRed from "@/assets/service_img_3.webp";
 import dubaiSuv from "@/assets/dubai_custom_suv.webp";
 import lamboHuracanTiffany from "@/assets/lambo-huracan-tiffany.png";
 import lamboHuracanWhite from "@/assets/lambo-huracan-white.png";
 import lamboEvoCoupe from "@/assets/lambo-evo-coupe.png";
-import lamboHuracanSto from "@/assets/lambo-huracan-sto.png";
-import mercedesG63Maybach from "@/assets/mercedes-g63-maybach.png";
+import lamboHuracanSto from "@/assets/service_img_2.webp";
+import mercedesG63Maybach from "@/assets/service_img_1.webp";
 import mapGif from "@/assets/MAP.gif";
 import faqCarBg from "@/assets/faq-car-bg.webp";
 import luxoraLogo from "@/assets/luxora-logo.png";
@@ -76,127 +65,14 @@ import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import loadingWebp from "@/assets/loading.webp";
 import heroVideo from "@/assets/herovideo.mp4";
 
-import camaro1 from "../assets/camaro1.webp";
-import camaro2 from "../assets/camaro2.webp";
-import camaro3 from "../assets/camaro3.webp";
-import camaro4 from "../assets/camaro4.webp";
-import camaro5 from "../assets/camaro5.webp";
 
 
-// Sky / Tiffany LV Patrol Images
-import sky1 from "@/assets/sky1.png";
-import sky2 from "@/assets/sky2.webp";
-import sky3 from "@/assets/sky3.webp";
-import sky4 from "@/assets/sky4.webp";
-import img1 from "@/assets/img1.webp";
-import img3 from "@/assets/img3.webp";
-import img4 from "@/assets/img4.webp";
-import img5 from "@/assets/img5.webp";
 
-// White Platinum Patrol Images
-import white1 from "@/assets/white1.webp";
-import white2 from "@/assets/white2.webp";
-import white3 from "@/assets/white3.webp";
-import white4 from "@/assets/white4.webp";
-import white5 from "@/assets/white5.webp";
 
-// Brown / Executive Tan Patrol Images
-import brown1 from "@/assets/brown1.webp";
-import brown2 from "@/assets/brown2.webp";
-import brown3 from "@/assets/brown3.webp";
-import brown4 from "@/assets/brown4.webp";
-import brown5 from "@/assets/brown5.webp";
 
-// Car / Hermes Orange Edition Patrol Images
-import car1 from "@/assets/car1.webp";
-import car2 from "@/assets/car2.webp";
-import car3 from "@/assets/car3.webp";
-import car4 from "@/assets/car4.webp";
 
-// Lambo Tiffany EVO Spyder Images (lambo0 to lambo4)
-import lambo0 from "@/assets/lambo0.png";
-import lambo1 from "@/assets/lambo1.webp";
-import lambo2 from "@/assets/lambo2.webp";
-import lambo3 from "@/assets/lambo3.webp";
-import lambo4 from "@/assets/lambo4.webp";
 
-// Lambo Blue EVO Spyder Images (blue1 to blue5)
-import blue1 from "@/assets/blue1.webp";
-import blue2 from "@/assets/blue2.webp";
-import blue3 from "@/assets/blue3.webp";
-import blue4 from "@/assets/blue4.webp";
-import blue5 from "@/assets/blue5.webp";
 
-// Lambo Yellow EVO Spyder Images (yellow1 to yellow6)
-import yellow1 from "@/assets/yellow1.webp";
-import yellow2 from "@/assets/yellow2.webp";
-import yellow3 from "@/assets/yellow3.webp";
-import yellow4 from "@/assets/yellow4.webp";
-import yellow5 from "@/assets/yellow5.webp";
-import yellow6 from "@/assets/yellow6.webp";
-
-// Land Rover Defender White Images (whitesuv1-whitesuv5 & suv1-suv6)
-import whitesuv1 from "@/assets/whitesuv1.webp";
-import whitesuv2 from "@/assets/whitesuv2.webp";
-import whitesuv3 from "@/assets/whitesuv3.webp";
-import whitesuv4 from "@/assets/whitesuv4.webp";
-import whitesuv5 from "@/assets/whitesuv5.webp";
-import suv1 from "@/assets/suv1.webp";
-import suv2 from "@/assets/suv2.webp";
-import suv3 from "@/assets/suv3.webp";
-import suv4 from "@/assets/suv4.webp";
-import suv5 from "@/assets/suv5.webp";
-import suv6 from "@/assets/suv6.webp";
-
-// Land Rover Defender Black Edition Images (suvblack1 to suvblack5)
-import suvblack1 from "@/assets/suvblack1.webp";
-import suvblack2 from "@/assets/suvblack2.webp";
-import suvblack3 from "@/assets/suvblack3.webp";
-import suvblack4 from "@/assets/suvblack4.webp";
-import suvblack5 from "@/assets/suvblack5.webp";
-
-// Sports Camaro SS Orange Images (sports1 to sports5)
-import sports1 from "@/assets/sports1.webp";
-import sports2 from "@/assets/sports2.webp";
-import sports3 from "@/assets/sports3.webp";
-import sports4 from "@/assets/sports4.webp";
-import sports5 from "@/assets/sports5.webp";
-
-// Ferrari F8 Tributo Yellow Racing Livery Images (tributo1 to tributo5)
-import tributo1 from "@/assets/tributo1.webp";
-import tributo2 from "@/assets/tributo2.webp";
-import tributo3 from "@/assets/tributo3.webp";
-import tributo4 from "@/assets/tributo4.webp";
-import tributo5 from "@/assets/tributo5.webp";
-
-// Nissan Patrol Orange Custom Two-Tone Images (orange1 to orange5)
-import orange1 from "@/assets/orange1.webp";
-import orange2 from "@/assets/orange2.webp";
-import orange3 from "@/assets/orange3.webp";
-import orange4 from "@/assets/orange4.webp";
-import orange5 from "@/assets/orange5.webp";
-
-// Lumma CLR LD Defender Acid Green Images (rover1 to rover5)
-import rover1 from "@/assets/rover1.webp";
-import rover2 from "@/assets/rover2.webp";
-import rover3 from "@/assets/rover3.webp";
-import rover4 from "@/assets/rover4.webp";
-import rover5 from "@/assets/rover5.webp";
-
-// Ferrari Roma White Images (rumo1 to rumo5)
-import rumo1 from "@/assets/rumo1.webp";
-import rumo2 from "@/assets/rumo2.webp";
-import rumo3 from "@/assets/rumo3.webp";
-import rumo4 from "@/assets/rumo4.webp";
-import rumo5 from "@/assets/rumo5.webp";
-
-// Jeep Gladiator Rubicon Fire Red Images (jeep1 to jeep6)
-import jeep1 from "@/assets/jeep1.webp";
-import jeep2 from "@/assets/jeep2.webp";
-import jeep3 from "@/assets/jeep3.webp";
-import jeep4 from "@/assets/jeep4.webp";
-import jeep5 from "@/assets/jeep5.webp";
-import jeep6 from "@/assets/jeep6.webp";
 export interface CarItem {
   id: string;
   make: string;
@@ -763,50 +639,7 @@ const dubaiLocations: RentalLocation[] = [
   { id: "al-barsha", name: "Al Barsha", subtitle: "Hub near Mall of the Emirates", carsAvailable: 48, deliveryTime: "15 mins", x: 50, y: 22 },
 ];
 
-export interface FaqItem {
-  q: string;
-  a: string;
-}
-
-const faqList: FaqItem[] = [
-  {
-    q: "What Are The Benefits Of Monthly Car Rental?",
-    a: "For long-term monthly car rental service in Dubai, LuxoraRent a Car offers more attractive and discounted per-day prices. Also, for your long trip to Dubai or a business stay here in the city, you will not have to depend on local transport. Additionally, our fully maintained car will not need any extra effort from you. It will be like owning the car for a month but minus all the maintenance requirements.",
-  },
-  {
-    q: "Is There A Car Delivery Service Available In Dubai?",
-    a: "Yes, we provide free doorstep car delivery and pick-up services across all key locations in Dubai, including Dubai International Airport (DXB), your private hotel, residence, or office 24/7.",
-  },
-  {
-    q: "What Is The Deposit Policy?",
-    a: "We offer zero-deposit rental packages across many luxury, SUV, and sports models. For vehicles requiring a security deposit, it is processed securely via credit card and fully refunded within 14 to 21 working days after clearance of Salik tolls and traffic fines.",
-  },
-  {
-    q: "What Is The Policy If I Violate Any Traffic Rules?",
-    a: "Any traffic violations, speeding fines, or parking penalties incurred during your rental period will be settled by the renter according to official RTA and Dubai Police records, plus nominal administrative fees.",
-  },
-  {
-    q: "Is Salik Gate Crossing Covered In The Rental Fee?",
-    a: "Salik (Dubai toll gate) charges are recorded automatically as you pass through toll gates. A fee of 5 AED per gate crossing will be charged and billed at the conclusion of your rental duration.",
-  },
-  {
-    q: "Is It Possible To Extend The Length Of My Rent A Car In Dubai Agreement?",
-    a: "Yes, you can easily extend your rental agreement at any time by notifying our concierge team via WhatsApp or phone at least 24 hours prior to the contract expiration date.",
-  },
-  {
-    q: "What Documents Are Required To Rent A Car In Dubai?",
-    a: "UAE residents must provide a valid UAE Driving License and Emirates ID. Tourists and international visitors require a Passport, Entry Visit Visa with stamp, home country Driving License, and an International Driving Permit (IDP) where applicable.",
-  },
-  {
-    q: "Is There An Age Limit For Car Rental Service In Dubai?",
-    a: "The minimum legal age to rent standard vehicles is 21 years old. For select exotic supercars and high-horsepower luxury sports cars, the minimum required age is 23 or 25 years with valid driving experience.",
-  },
-  {
-    q: "What Happens In Case Of An Accident Or Breakdown?",
-    a: "In the unlikely event of an accident or mechanical failure, do not move the vehicle unless instructed, call Dubai Police (999) to obtain an official police report, and contact our 24/7 emergency dispatch line for instant roadside assistance and a replacement vehicle.",
-  },
-];
-
+// Shared FAQ list imported from @/data/faq
 export interface CarBrandItem {
   id: string;
   name: string;
@@ -921,7 +754,6 @@ function CarShowcasePage() {
     }
     return defaultBrands;
   });
-
   useEffect(() => {
     // Fetch live categories from Backend API
     getCategoriesServerFn()
@@ -2192,7 +2024,6 @@ function CarShowcasePage() {
                   </Link>
                 );
               }
-
               return (
                 <Link
                   key={cat.id}
@@ -3062,6 +2893,147 @@ function CarShowcasePage() {
         </div>
       </section>
 
+      {/*
+        ABOUT US Section:
+        - Content on Left Side, High-Impact Supercar Image on Right Side
+      */}
+      <section
+        id="about-us"
+        className="w-full bg-black text-white border-t border-neutral-800/80 py-16 sm:py-24 px-4 sm:px-8 lg:px-12 relative overflow-hidden z-20"
+      >
+        <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-start lg:items-center gap-10 lg:gap-14 relative z-10">
+          {/* Left Column: ABOUT US Content */}
+          <div className="lg:col-span-7 space-y-6 select-text">
+            <div className="space-y-2.5">
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FFE600] block">
+                LUXORA DRIVE DUBAI
+              </span>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-cinzel tracking-tight uppercase leading-tight">
+                ABOUT <span className="text-[#FFE600]">US</span>
+              </h2>
+              <p className="text-base sm:text-lg font-bold text-[#FFE600] tracking-tight">
+                Where Luxury Meets the Art of Driving.
+              </p>
+            </div>
+
+            <div className="space-y-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
+              <p>
+                At LUXORA DRIVE, we believe that every journey should be more than just reaching a destination — it
+                should be an experience worth remembering.
+              </p>
+              <p>
+                Born in the heart of Dubai, LUXORA DRIVE is dedicated to redefining luxury mobility through an
+                exclusive collection of premium SUVs, prestigious automobiles and extraordinary supercars. We bring
+                together sophistication, performance and comfort to create a driving experience that reflects your
+                lifestyle.
+              </p>
+              <p>
+                Whether you seek the commanding presence of a luxury SUV, the elegance of a prestigious vehicle or the
+                adrenaline of a world-class supercar, our carefully curated fleet offers something exceptional for every
+                occasion.
+              </p>
+            </div>
+
+            {/* OUR PHILOSOPHY */}
+            <div className="bg-[#0b0d13] border-l-4 border-[#FFE600] p-5 space-y-2">
+              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
+                OUR PHILOSOPHY
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold text-[#FFE600]">
+                Luxury is not simply about the car you drive. It is about how you feel throughout the journey.
+              </p>
+              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                We believe in personalised attention, effortless convenience and service that respects your time. From
+                the moment you make an enquiry to the moment your vehicle is delivered, our focus remains on making
+                every interaction seamless and memorable.
+              </p>
+            </div>
+
+            {/* THE LUXORA EXPERIENCE */}
+            <div className="space-y-3">
+              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600] font-cinzel">
+                THE LUXORA EXPERIENCE
+              </h3>
+              <ul className="space-y-2 text-xs sm:text-sm text-neutral-300">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Exceptional Fleet:</strong> A curated selection of luxury cars,
+                    premium SUVs and supercars.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Personalised Service:</strong> Dedicated assistance tailored to your
+                    requirements.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Seamless Convenience:</strong> Convenient vehicle delivery and pick-up
+                    across Dubai, subject to availability.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Transparent Experience:</strong> Clear rental terms with no hidden
+                    costs.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Dedicated Support:</strong> Assistance available 24/7.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* OUR PROMISE & Sign-off */}
+            <div className="pt-4 border-t border-neutral-800 space-y-3">
+              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white font-cinzel">
+                OUR PROMISE
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                At LUXORA DRIVE, we don’t just offer cars for rent. We create experiences defined by elegance, freedom
+                and distinction.
+              </p>
+              <p className="text-xs sm:text-sm text-neutral-200 font-medium">
+                Because extraordinary journeys deserve an extraordinary drive.
+              </p>
+              <div className="pt-1">
+                <div className="text-base sm:text-lg font-black uppercase tracking-widest text-white font-cinzel">
+                  LUXORA DRIVE
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-[#FFE600] italic">
+                  Drive the Extraordinary.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Luxury Car Showcase Image */}
+          <div className="lg:col-span-5 flex items-center justify-center lg:sticky lg:top-28">
+            <div className="relative w-full max-w-[620px] bg-black border border-neutral-800/80 p-6 sm:p-8 flex flex-col items-center justify-center group overflow-hidden">
+              <div className="absolute inset-0 bg-[#FFE600]/10 rounded-full blur-3xl group-hover:bg-[#FFE600]/15 transition-all pointer-events-none" />
+              <img
+                src={mclaren765lt}
+                alt="LUXORA DRIVE Supercar Collection Dubai"
+                loading="lazy"
+                className="w-full h-auto max-h-[420px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.85)] relative z-10 transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="w-full pt-5 mt-4 border-t border-neutral-800/80 flex items-center justify-between text-[11px] uppercase tracking-widest text-neutral-400 relative z-10">
+                <span className="font-bold text-white">Dubai Luxury &amp; Supercar Fleet</span>
+                <span className="font-black text-[#FFE600]">24/7 Concierge</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 
         Our Premium Services Section:
         - Sleek dark background matching dark luxury aesthetic
@@ -3318,12 +3290,12 @@ function CarShowcasePage() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  { name: "About Us", to: "/#tailor-dubai" },
+                  { name: "About Us", to: "/#about-us" },
                   { name: "Special Offers", to: "/flash-deals" },
                   { name: "Our Services", to: "/services" },
-                  { name: "Terms and Conditions", to: "/#faq" },
-                  { name: "Privacy Policy", to: "/#faq" },
-                  { name: "FAQ'S", to: "/#faq" },
+                  { name: "Terms and Conditions", to: "/terms-and-conditions" },
+                  { name: "Privacy Policy", to: "/privacy-policy" },
+                  { name: "FAQ'S", to: "/faq" },
                   { name: "Contact Us", to: "/contact" },
                   { name: "Sitemap", to: "/" },
                 ].map((item) => (
@@ -3429,13 +3401,30 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright */}
-          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
+          {/* Bottom Bar: Copyright & Horizontal Legal Buttons on Right */}
+          <div className="pt-8 border-t border-neutral-900 flex flex-col md:flex-row items-center justify-between text-xs text-neutral-400 gap-4 sm:pr-16 lg:pr-20">
             <div>
               © 2026 LuxoraRent A Car LLC. All Rights Reserved.
             </div>
-            <div className="text-neutral-500">
-              Luxury Supercar &amp; SUV Rental Dubai
+            <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 sm:gap-3">
+              <Link
+                to="/terms-and-conditions"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                Terms &amp; Conditions
+              </Link>
+              <Link
+                to="/privacy-policy"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/faq"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                FAQ
+              </Link>
             </div>
           </div>
         </div>

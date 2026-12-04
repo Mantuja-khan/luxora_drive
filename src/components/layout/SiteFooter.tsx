@@ -48,12 +48,12 @@ export function SiteFooter() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  { name: "About Us", href: "/#tailor-dubai" },
+                  { name: "About Us", href: "/#about-us" },
                   { name: "Special Offers", href: "/flash-deals" },
                   { name: "Our Services", href: "/services" },
-                  { name: "Terms and Conditions", href: "/#faq" },
-                  { name: "Privacy Policy", href: "/#faq" },
-                  { name: "FAQ'S", href: "/#faq" },
+                  { name: "Terms and Conditions", href: "/terms-and-conditions" },
+                  { name: "Privacy Policy", href: "/privacy-policy" },
+                  { name: "FAQ'S", href: "/faq" },
                   { name: "Contact Us", href: "/contact" },
                   { name: "Sitemap", href: "/" },
                 ].map((item) => (
@@ -116,9 +116,8 @@ export function SiteFooter() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  "Yacht Charter Service",
-                  "Limousine Service",
-                  "Helicopter Tour Service",
+                  "VIP Airport pick up & drop off ",
+                  "Corporate & business cars",
                   "Desert Safari Service",
                 ].map((item) => (
                   <li key={item}>
@@ -163,13 +162,30 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright */}
-          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
+          {/* Bottom Bar: Copyright & Horizontal Legal Buttons on Right */}
+          <div className="pt-8 border-t border-neutral-900 flex flex-col md:flex-row items-center justify-between text-xs text-neutral-400 gap-4 sm:pr-16 lg:pr-20">
             <div>
-              © 2026 Faster Rent A Car LLC. All Rights Reserved.
+              © 2026 Luxora Drive LLC. All Rights Reserved.
             </div>
-            <div className="text-neutral-500">
-              Luxury Supercar &amp; SUV Rental Dubai
+            <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 sm:gap-3">
+              <Link
+                to="/terms-and-conditions"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                Terms &amp; Conditions
+              </Link>
+              <Link
+                to="/privacy-policy"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/faq"
+                className="px-3.5 py-1.5 bg-[#12141c] hover:bg-[#FFE600] text-neutral-200 hover:text-black border border-neutral-800 hover:border-[#FFE600] text-[11px] font-bold uppercase tracking-wider transition-colors"
+              >
+                FAQ
+              </Link>
             </div>
           </div>
         </div>

@@ -10,14 +10,25 @@ import FlashDealsPage from "./routes/flash-deals";
 import AdminDashboardPage from "./routes/admin";
 import ServicesPage from "./routes/services";
 import ContactPage from "./routes/contact";
+import TermsAndConditionsPage from "./routes/terms-and-conditions";
+import PrivacyPolicyPage from "./routes/privacy-policy";
+import FaqPage from "./routes/faq";
 
-// Automatically scroll to top on every route transition
+// Automatically scroll to top on every route transition (preserve hash scrolling when #anchor is provided)
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (hash) {
+      const targetId = hash.replace(/^#/, "");
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+      return;
+    }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 }
@@ -69,9 +80,14 @@ export default function App() {
         {/* Flash Deals / Special Offers */}
         <Route path="/flash-deals" element={<FlashDealsPage />} />
 
-        {/* Services & Contact Pages */}
+        {/* Services, Contact & Legal Pages */}
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
+        <Route path="/terms" element={<TermsAndConditionsPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/faq" element={<FaqPage />} />
 
         {/* Admin Management Dashboard (Private Direct Access URL) */}
         <Route path="/luxora-control" element={<AdminDashboardPage />} />
