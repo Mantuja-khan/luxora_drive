@@ -37,7 +37,6 @@ const CarSchema = new mongoose.Schema({
   dailyRate: { type: Number, required: true },
   originalDailyRate: { type: Number },
   weeklyRate: { type: Number },
-  originalWeeklyRate: { type: Number },
   monthlyRate: { type: Number },
   originalMonthlyRate: { type: Number },
   images: [{ type: String }],

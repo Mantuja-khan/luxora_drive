@@ -501,7 +501,7 @@ function BrandDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
+              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
               const monthlyOriginalRate = brandMonthly.baseTotal;
               const monthlyPct = brandMonthly.discountPercent > 0 ? `SAVE ${brandMonthly.discountPercent}%` : "";
 

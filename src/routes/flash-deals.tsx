@@ -361,7 +361,7 @@ function FlashDealsPage() {
                 : 25);
             const badgeText = car.flashSale?.badgeText || `SAVE ${discountPercent}%`;
 
-            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
+            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
             const monthlyOriginalRate = flashMonthly.baseTotal;
             const monthlyPct = flashMonthly.discountPercent > 0 ? `SAVE ${flashMonthly.discountPercent}%` : "";
 

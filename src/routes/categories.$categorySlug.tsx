@@ -426,7 +426,7 @@ function CategoryDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "25%";
 
-              const catMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
+              const catMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
               const monthlyOriginalRate = catMonthly.baseTotal;
               const monthlyPct = catMonthly.discountPercent > 0 ? `SAVE ${catMonthly.discountPercent}%` : "";
 

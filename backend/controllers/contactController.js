@@ -1,5 +1,3 @@
-import nodemailer from "nodemailer";
-
 const escapeHtml = (str = "") =>
   String(str)
     .replace(/&/g, "&amp;")
@@ -36,6 +34,7 @@ export const sendContactEmail = async (req, res) => {
       });
     }
 
+    const { default: nodemailer } = await import("nodemailer");
     const transporter = nodemailer.createTransport({
       service: "gmail",
       auth: {

@@ -798,7 +798,7 @@ function CarShowcasePage() {
         if (serverCars && serverCars.length > 0) {
           const converted: PorscheProductCard[] = serverCars.map((c) => {
             const mRate = c.monthlyRate || c.dailyRate * 22;
-            const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate, c.originalMonthlyRate);
+            const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate);
             return {
               id: c.id,
               topBadge: c.brand?.toUpperCase(),
@@ -2368,7 +2368,7 @@ function CarShowcasePage() {
 
                       {/* Monthly Rate */}
                       {(() => {
-                        const flashMonthly = computeMonthlyDiscount(item.dailyRate, item.monthlyRate, item.originalMonthlyRate);
+                        const flashMonthly = computeMonthlyDiscount(item.dailyRate, item.monthlyRate);
                         return (
                           <div className="flex items-baseline justify-between">
                             <div className="flex items-baseline gap-1">
@@ -2684,7 +2684,7 @@ function CarShowcasePage() {
                     </div>
                     {/* Monthly Rate */}
                     {(() => {
-                      const bestMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
+                      const bestMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
                       return (
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-1">

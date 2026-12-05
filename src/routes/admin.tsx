@@ -90,7 +90,6 @@ interface CarFormState {
   dailyRate: number;
   originalDailyRate: number;
   weeklyRate: number;
-  originalWeeklyRate: number;
   monthlyRate: number;
   originalMonthlyRate: number;
   images: string[];
@@ -138,7 +137,6 @@ const emptyCarFormState: CarFormState = {
   dailyRate: 1000,
   originalDailyRate: 1200,
   weeklyRate: 6000,
-  originalWeeklyRate: 7000,
   monthlyRate: 20000,
   originalMonthlyRate: 25000,
   images: [],
@@ -607,9 +605,8 @@ function AdminDashboardPage() {
       dailyRate: car.dailyRate,
       originalDailyRate: car.originalDailyRate,
       weeklyRate: car.weeklyRate,
-      originalWeeklyRate: car.originalWeeklyRate || Math.round(car.dailyRate * 7),
       monthlyRate: car.monthlyRate,
-      originalMonthlyRate: car.originalMonthlyRate || Math.round(car.dailyRate * 30),
+      originalMonthlyRate: car.originalMonthlyRate,
       images: [...car.images],
       newImageUrl: "",
       description: car.description,
@@ -917,9 +914,8 @@ function AdminDashboardPage() {
       dailyRate: Number(carFormData.dailyRate),
       originalDailyRate: Number(carFormData.originalDailyRate) || Number(carFormData.dailyRate),
       weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
-      originalWeeklyRate: Number(carFormData.originalWeeklyRate) || 0,
       monthlyRate: Number(carFormData.monthlyRate) || Number(carFormData.dailyRate) * 22,
-      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || 0,
+      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || Number(carFormData.dailyRate) * 30,
       images: carFormData.images.length > 0 ? carFormData.images : ["/supercars.webp"],
       description: carFormData.description,
       specs: carFormData.specs,
@@ -2693,7 +2689,7 @@ function AdminDashboardPage() {
                   <DollarSign className="w-3.5 h-3.5 text-[#FFE600]" /> 2. Rental Pricing (AED)
                 </h4>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Daily Price (AED)</label>
                     <input
@@ -2707,7 +2703,7 @@ function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price (AED)</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price</label>
                     <input
                       type="number"
                       min={0}
@@ -2729,34 +2725,12 @@ function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Weekly Price (AED)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={carFormData.originalWeeklyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, originalWeeklyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-
-                  <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Monthly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
                       value={carFormData.monthlyRate}
                       onChange={(e) => setCarFormData({ ...carFormData, monthlyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Monthly Price (AED)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={carFormData.originalMonthlyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, originalMonthlyRate: Number(e.target.value) })}
                       className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>

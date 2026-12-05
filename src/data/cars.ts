@@ -200,7 +200,6 @@ export interface ProductCar {
   dailyRate: number;
   originalDailyRate: number;
   weeklyRate: number;
-  originalWeeklyRate?: number;
   monthlyRate: number;
   originalMonthlyRate: number;
   securityDeposit: number;
@@ -289,9 +288,8 @@ export function docToProductCar(c: any): ProductCar {
     dailyRate: Number(c.dailyRate) || 1500,
     originalDailyRate: Number(c.originalDailyRate) || Number(c.dailyRate) || 2000,
     weeklyRate: Number(c.weeklyRate) || Number(c.dailyRate) * 6,
-    originalWeeklyRate: Number(c.originalWeeklyRate) || undefined,
     monthlyRate: Number(c.monthlyRate) || Number(c.dailyRate) * 22,
-    originalMonthlyRate: Number(c.originalMonthlyRate) || 0,
+    originalMonthlyRate: Number(c.originalMonthlyRate) || Number(c.dailyRate) * 30,
     securityDeposit: Number(c.securityDeposit) || 2000,
     minAge: Number(c.minAge) || 21,
     includedMileage: c.includedMileage || "250 KM / Day",

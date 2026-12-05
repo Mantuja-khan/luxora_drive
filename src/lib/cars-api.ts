@@ -45,13 +45,17 @@ const cleanJson = <T>(val: T): T => {
 };
 
 // Target Backend API URL for luxoradrive.com production or local dev
-export const BACKEND_URL =
+const envBackendUrl =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
   (typeof process !== "undefined" && (process.env.VITE_BACKEND_URL || process.env.VITE_API_URL || process.env.BACKEND_URL)) ||
-  (typeof window !== "undefined" && window.location.hostname === "localhost"
+  "";
+
+export const BACKEND_URL =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
     ? "http://localhost:4002"
-    : "https://api.luxoradrive.com");
+    : envBackendUrl || "https://api.luxoradrive.com";
 
 function getAdminToken(): string | null {
   if (typeof window === "undefined") return null;

@@ -645,11 +645,11 @@ function CarDetailPage() {
       ? car.flashSale.discountPercent
       : 0;
 
-  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate, car.originalWeeklyRate);
+  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate);
   const weeklyOriginal = weeklyComputed.baseTotal;
   const weeklySavePct = weeklyComputed.discountPercent;
 
-  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
+  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
   const monthlyOriginal = monthlyComputed.baseTotal;
   const monthlySavePct = monthlyComputed.discountPercent;
 
@@ -1296,7 +1296,7 @@ function CarDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
+              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
               const monthlyOriginalRate = relMonthly.baseTotal;
               const monthlyPct = relMonthly.discountPercent > 0 ? `${relMonthly.discountPercent}%` : "";
 
