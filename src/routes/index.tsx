@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { faqList, type FaqItem } from "@/data/faq";
 export type { FaqItem };
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds, getSiteSettingsServerFn, getSavedSiteSettingsSync, type SiteSettingsData } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, type SiteSettingsData } from "@/lib/cars-api";
 import { buildWhatsAppUrl, buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import {
@@ -843,12 +843,33 @@ function CarShowcasePage() {
 
           // Exclusively show cars from Admin Panel / Backend API
           setDynamicCars(converted);
-        } else {
-          setDynamicCars([]);
         }
       })
       .catch(() => {})
       .finally(() => setIsLoadingCars(false));
+
+    const unsubscribeCars = onCarsUpdated((updatedList) => {
+      if (!updatedList || updatedList.length === 0) return;
+      const imgMap = new Map(updatedList.map((u) => [u.id.toLowerCase(), u.images]));
+      setDynamicCars((prev) =>
+        prev.map((card) => {
+          const imgs = imgMap.get(card.id.toLowerCase());
+          if (
+            imgs &&
+            imgs.length > 0 &&
+            (card.images.length === 0 ||
+              (card.images.length === 1 && card.images[0] === luxoraLogoWhite) ||
+              imgs.length > card.images.length)
+          ) {
+            return { ...card, images: imgs };
+          }
+          return card;
+        })
+      );
+    });
+    return () => {
+      unsubscribeCars();
+    };
   }, []);
 
   // Real-time 1s clock for Flash Deal countdowns & auto-expiry
@@ -893,11 +914,14 @@ function CarShowcasePage() {
     let active = true;
     const ids = visibleHomeCardIdsKey.split("|").filter(Boolean);
     hydrateCarsByIds(ids, (fullDoc) => {
-      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
       const targetId = fullDoc.id.toLowerCase();
       setDynamicCars((prev) =>
         prev.map((c) =>
-          c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+          c.id.toLowerCase() === targetId &&
+          (c.images.length === 0 ||
+            (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
+            fullDoc.images.length > c.images.length)
             ? { ...c, images: fullDoc.images }
             : c
         )

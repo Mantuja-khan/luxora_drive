@@ -40,7 +40,7 @@ import {
   docToProductCar,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import flashDealGif from "@/assets/flash deal.gif";
 
@@ -104,11 +104,14 @@ function FlashDealsPage() {
             .filter((car: ProductCar) => Boolean(car.flashSale?.active || (car as any).isFlashSale))
             .map((car: ProductCar) => car.id);
           hydrateCarsByIds(flashIds, (fullDoc) => {
-            if (!isMounted || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            if (!isMounted || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
             const targetId = fullDoc.id.toLowerCase();
             setAllFleet((prev) =>
               prev.map((c) =>
-                c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+                c.id.toLowerCase() === targetId &&
+                (c.images.length === 0 ||
+                  (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
+                  fullDoc.images.length > c.images.length)
                   ? { ...c, images: fullDoc.images }
                   : c
               )
@@ -121,6 +124,26 @@ function FlashDealsPage() {
         if (isMounted) setIsLoadingCars(false);
       });
 
+    const unsubscribeCars = onCarsUpdated((updatedList) => {
+      if (!isMounted || !updatedList || updatedList.length === 0) return;
+      const imgMap = new Map(updatedList.map((u) => [u.id.toLowerCase(), u.images]));
+      setAllFleet((prev) =>
+        prev.map((c) => {
+          const imgs = imgMap.get(c.id.toLowerCase());
+          if (
+            imgs &&
+            imgs.length > 0 &&
+            (c.images.length === 0 ||
+              (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
+              imgs.length > c.images.length)
+          ) {
+            return { ...c, images: imgs };
+          }
+          return c;
+        })
+      );
+    });
+
     getCategoriesServerFn()
       .then((serverCats) => {
         if (isMounted && serverCats && serverCats.length > 0) {
@@ -131,6 +154,7 @@ function FlashDealsPage() {
 
     return () => {
       isMounted = false;
+      unsubscribeCars();
     };
   }, []);
 

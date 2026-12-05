@@ -80,7 +80,12 @@ async function callBackend<T>(endpoint: string, options: RequestInit = {}): Prom
 
   const token = getAdminToken();
   const method = (options.method || "GET").toUpperCase();
-  const timeoutMs = method === "GET" ? 30000 : 30000;
+  const isHeavyCatalogGet =
+    method === "GET" &&
+    (endpoint.startsWith("/api/cars") ||
+      endpoint.startsWith("/api/categories") ||
+      endpoint.startsWith("/api/brands"));
+  const timeoutMs = isHeavyCatalogGet ? 180000 : 45000;
 
   try {
     const controller = new AbortController();
@@ -177,12 +182,12 @@ export function sortCarsByOrder<T extends { order?: number; createdAt?: string }
 }
 
 function persistCarsToStorage(cars: CarDocument[]) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !cars || cars.length === 0) return;
   try {
     localStorage.setItem("luxora_fleet_cars", JSON.stringify(cars));
     localStorage.setItem("luxora_fleet_cars_mode", "full");
   } catch {
-    // Fallback when base64 gallery images exceed 5MB localStorage quota: save cover image only
+    // Fallback 1: save cover image only
     try {
       const slimCars = cars.map((c) => ({
         ...c,
@@ -190,7 +195,14 @@ function persistCarsToStorage(cars: CarDocument[]) {
       }));
       localStorage.setItem("luxora_fleet_cars", JSON.stringify(slimCars));
       localStorage.setItem("luxora_fleet_cars_mode", "slim");
-    } catch {}
+    } catch {
+      // Fallback 2: if 193 cover images exceed 5MB localStorage quota, store lightweight metadata (~300KB)
+      try {
+        const metaCars = cars.map((c) => ({ ...c, images: [] }));
+        localStorage.setItem("luxora_fleet_cars", JSON.stringify(metaCars));
+        localStorage.setItem("luxora_fleet_cars_mode", "meta");
+      } catch {}
+    }
   }
 }
 
@@ -270,6 +282,131 @@ export function getCachedCarByIdSync(id: string): CarDocument | undefined {
 // CAR SERVER FUNCTIONS
 // ==========================================
 
+const carsUpdatedListeners = new Set<(cars: CarDocument[]) => void>();
+
+export function onCarsUpdated(listener: (cars: CarDocument[]) => void): () => void {
+  carsUpdatedListeners.add(listener);
+  return () => {
+    carsUpdatedListeners.delete(listener);
+  };
+}
+
+function notifyCarsUpdated(cars: CarDocument[]) {
+  const snapshot = cleanJson(cars);
+  for (const listener of carsUpdatedListeners) {
+    try {
+      listener(snapshot);
+    } catch {}
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new CustomEvent("luxora:cars-updated", { detail: snapshot }));
+    } catch {}
+  }
+}
+
+function mergeWithExistingImages(cars: CarDocument[]): CarDocument[] {
+  const storedMap = new Map<string, CarDocument>();
+  if (memoryCarsCache) {
+    for (const c of memoryCarsCache) {
+      if (c.id) storedMap.set(c.id.toLowerCase(), c);
+    }
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem("luxora_fleet_cars");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const c of parsed) {
+            if (c?.id && !storedMap.has(c.id.toLowerCase())) {
+              storedMap.set(c.id.toLowerCase(), c);
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+  return cars.map((c) => {
+    const key = c.id ? c.id.toLowerCase() : "";
+    const cachedFull = key ? memoryCarByIdCache.get(key) : undefined;
+    const stored = key ? storedMap.get(key) : undefined;
+    const bestImages =
+      Array.isArray(c.images) && c.images.length > 0
+        ? c.images
+        : cachedFull && Array.isArray(cachedFull.images) && cachedFull.images.length > 0
+        ? cachedFull.images
+        : stored && Array.isArray(stored.images) && stored.images.length > 0
+        ? stored.images
+        : [];
+    return { ...c, images: bestImages };
+  });
+}
+
+let inFlightCoverHydration: Promise<void> | null = null;
+
+async function hydrateMissingCoverImages(cars: CarDocument[]) {
+  if (inFlightCoverHydration) return inFlightCoverHydration;
+  const missing = cars.filter((c) => c.id && (!Array.isArray(c.images) || c.images.length === 0));
+  if (missing.length === 0) return;
+
+  const prioritized = [...missing].sort((a, b) => {
+    const aPrio = (a.flashSale?.active ? 2 : 0) + (a.featuredOnHome !== false ? 1 : 0);
+    const bPrio = (b.flashSale?.active ? 2 : 0) + (b.featuredOnHome !== false ? 1 : 0);
+    return bPrio - aPrio;
+  });
+
+  const BATCH_SIZE = 10;
+  const batches: string[][] = [];
+  for (let i = 0; i < prioritized.length; i += BATCH_SIZE) {
+    batches.push(prioritized.slice(i, i + BATCH_SIZE).map((c) => c.id));
+  }
+
+  inFlightCoverHydration = (async () => {
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < batches.length) {
+        const batchIds = batches[cursor++];
+        if (!batchIds || batchIds.length === 0) continue;
+        try {
+          const res = await callBackend<CarDocument[]>(
+            `/api/cars?slim=true&ids=${encodeURIComponent(batchIds.join(","))}`
+          );
+          if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+            const imgMap = new Map<string, string[]>();
+            for (const doc of res.data) {
+              if (doc?.id && Array.isArray(doc.images) && doc.images.length > 0) {
+                const k = doc.id.toLowerCase();
+                imgMap.set(k, doc.images);
+                if (!fetchedFullCarIds.has(k)) {
+                  memoryCarByIdCache.set(k, doc);
+                }
+              }
+            }
+            if (imgMap.size > 0 && memoryCarsCache) {
+              memoryCarsCache = memoryCarsCache.map((c) => {
+                const key = c.id?.toLowerCase();
+                const foundImgs = key ? imgMap.get(key) : undefined;
+                if (foundImgs && foundImgs.length > (c.images?.length || 0)) {
+                  return { ...c, images: foundImgs };
+                }
+                return c;
+              });
+              persistCarsToStorage(memoryCarsCache);
+              notifyCarsUpdated(memoryCarsCache);
+            }
+          }
+        } catch {}
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  })().finally(() => {
+    inFlightCoverHydration = null;
+  });
+
+  return inFlightCoverHydration;
+}
+
 export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (payload?: any) => {
   const forceRefresh = Boolean(payload?.data?.forceRefresh);
   // Default to fast slim list (~2s vs ~17s 50MB full dump); visible cards hydrate full images via hydrateCarsByIds
@@ -281,14 +418,8 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
     (slim || memoryCarsIsFull) &&
     Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS
   ) {
-    // Preserve any per-car full images already hydrated in memoryCarByIdCache
-    const merged = memoryCarsCache.map((c) => {
-      const full = c.id ? memoryCarByIdCache.get(c.id.toLowerCase()) : undefined;
-      if (full && Array.isArray(full.images) && full.images.length > (c.images?.length || 0)) {
-        return full;
-      }
-      return c;
-    });
+    const merged = mergeWithExistingImages(memoryCarsCache);
+    if (slim) void hydrateMissingCoverImages(merged);
     return cleanJson(merged);
   }
   if (!forceRefresh && inFlightCarsReq && (slim || inFlightCarsIsFull)) {
@@ -298,20 +429,29 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
   inFlightCarsIsFull = !slim;
   inFlightCarsReq = (async () => {
     try {
-      const endpoint = slim ? "/api/cars?slim=true" : "/api/cars";
+      const endpoint = slim ? "/api/cars?slim=true&noImages=true" : "/api/cars";
       const res = await callBackend<CarDocument[]>(endpoint);
-      if (res.ok && Array.isArray(res.data)) {
-        const synced = updateCarsMemoryCache(res.data, !slim);
-        return synced.map((c) => {
-          const full = c.id ? memoryCarByIdCache.get(c.id.toLowerCase()) : undefined;
-          if (full && Array.isArray(full.images) && full.images.length > (c.images?.length || 0)) {
-            return full;
-          }
-          return c;
-        });
+      if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        const merged = mergeWithExistingImages(res.data);
+        const synced = updateCarsMemoryCache(
+          merged,
+          !slim && merged.every((c) => (c.images?.length || 0) > 0)
+        );
+        if (slim) void hydrateMissingCoverImages(synced);
+        return synced;
+      }
+      // Keep cached fleet intact instead of wiping out cars on transient network error/timeout
+      const cached = getCachedCarsSync();
+      if (cached && cached.length > 0) {
+        memoryCarsCache = cached;
+        memoryCarsFetchedAt = Date.now();
+        return cached;
       }
       const cars = await getAllCars();
-      return updateCarsMemoryCache(cars, true);
+      if (cars.length > 0) {
+        return updateCarsMemoryCache(cars, true);
+      }
+      return [];
     } finally {
       inFlightCarsReq = null;
       inFlightCarsIsFull = false;

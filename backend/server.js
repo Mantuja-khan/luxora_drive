@@ -1,6 +1,7 @@
 import "./config/env.js";
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import { connectDB } from "./config/db.js";
 import carRoutes from "./routes/carRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -56,6 +57,7 @@ app.options("*", (req, res) => {
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+app.use(compression({ threshold: 1024 }));
 
 // Prevent stale HTTP caching on API endpoints
 app.use("/api", (req, res, next) => {

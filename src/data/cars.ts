@@ -1,4 +1,6 @@
 import mclaren765lt from "@/assets/mclaren-765lt.png";
+import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
+export const DEFAULT_CAR_PLACEHOLDER_IMAGE = luxoraLogoWhite;
 import { getCachedCarsSync, getCachedCarByIdSync } from "@/lib/cars-api";
 import bmwM5Cs from "@/assets/bmw-m5-cs.png";
 import audiRsQ8 from "@/assets/audi-rs-q8.png";

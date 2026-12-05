@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import {
   getCarsServerFn,
+  onCarsUpdated,
   getCarByIdServerFn,
   createCarServerFn,
   updateCarServerFn,
@@ -504,6 +505,25 @@ function AdminDashboardPage() {
       setIsLoadingCars(false);
     }
   };
+
+  useEffect(() => {
+    const unsubscribe = onCarsUpdated((updatedList) => {
+      if (!updatedList || updatedList.length === 0) return;
+      const imgMap = new Map(updatedList.map((u) => [u.id.toLowerCase(), u.images]));
+      setCars((prev) =>
+        prev.map((c) => {
+          const imgs = imgMap.get(c.id.toLowerCase());
+          if (imgs && imgs.length > 0 && imgs.length > (c.images?.length || 0)) {
+            return { ...c, images: imgs };
+          }
+          return c;
+        })
+      );
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   const handleOpenAddCarModal = () => {
     const defaultBrand = brands.length > 0 ? brands[0].name : "Porsche";

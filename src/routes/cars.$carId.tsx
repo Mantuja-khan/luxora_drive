@@ -234,11 +234,14 @@ function CarDetailPage() {
     let active = true;
     const ids = relatedIdsKey.split("|").filter(Boolean);
     hydrateCarsByIds(ids, (fullDoc) => {
-      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
       const targetId = fullDoc.id.toLowerCase();
       setAllFleetCars((prev) =>
         prev.map((item) =>
-          item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
+          item.id.toLowerCase() === targetId &&
+          (item.images.length === 0 ||
+            (item.images.length === 1 && item.images[0] === luxoraLogoWhite) ||
+            fullDoc.images.length > item.images.length)
             ? { ...item, images: fullDoc.images }
             : item
         )

@@ -46,7 +46,7 @@ import {
   type CategoryInfo,
   docToProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import supercarsImg from "@/assets/supercars.webp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
@@ -222,19 +222,20 @@ function CategoryDetailPage() {
         hydrateCarsByIds(
           matched.map((m) => m.id),
           (fullDoc) => {
-            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
+            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
             const targetId = fullDoc.id.toLowerCase();
             setCars((prev) =>
               prev.map((c) =>
-                c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
+                c.id.toLowerCase() === targetId &&
+                (c.images.length === 0 ||
+                  (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
+                  fullDoc.images.length > c.images.length)
                   ? { ...c, images: fullDoc.images }
                   : c
               )
             );
           }
         ).catch(() => {});
-      } else {
-        setCars([]);
       }
     }).finally(() => {
       if (!isMounted) return;
@@ -244,8 +245,28 @@ function CategoryDetailPage() {
         if (isMounted) setIsLoadingCars(false);
       }, remainingWait);
     });
+    const unsubscribeCars = onCarsUpdated((updatedList) => {
+      if (!isMounted || !updatedList || updatedList.length === 0) return;
+      const imgMap = new Map(updatedList.map((u) => [u.id.toLowerCase(), u.images]));
+      setCars((prev) =>
+        prev.map((c) => {
+          const imgs = imgMap.get(c.id.toLowerCase());
+          if (
+            imgs &&
+            imgs.length > 0 &&
+            (c.images.length === 0 ||
+              (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
+              imgs.length > c.images.length)
+          ) {
+            return { ...c, images: imgs };
+          }
+          return c;
+        })
+      );
+    });
     return () => {
       isMounted = false;
+      unsubscribeCars();
       if (revealTimer) clearTimeout(revealTimer);
     };
   }, [categorySlug]);

@@ -8,10 +8,10 @@ const sortCarsByOrder = (cars) =>
     return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
   });
 
-// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, imageLimit)
+// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, noImages, imageLimit, ids, skip, limit)
 export const getCars = async (req, res) => {
   try {
-    const { brand, category, flashOnly, homeOnly, search, slim, imageLimit } = req.query;
+    const { brand, category, flashOnly, homeOnly, search, slim, noImages, imageLimit, ids, skip, limit } = req.query;
     const filter = {};
 
     if (brand && brand !== "ALL") {
@@ -21,6 +21,21 @@ export const getCars = async (req, res) => {
     if (category && category !== "ALL") {
       const catReg = new RegExp(category, "i");
       andConditions.push({ $or: [{ category: catReg }, { categories: catReg }] });
+    }
+    if (flashOnly === "true") {
+      andConditions.push({ "flashSale.active": true });
+    }
+    if (homeOnly === "true") {
+      andConditions.push({ featuredOnHome: { $ne: false } });
+    }
+    if (ids && typeof ids === "string") {
+      const idList = ids
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      if (idList.length > 0) {
+        andConditions.push({ id: { $in: idList } });
+      }
     }
     if (search) {
       andConditions.push({
@@ -38,10 +53,13 @@ export const getCars = async (req, res) => {
     }
 
     // IMPORTANT: Do NOT .sort() in MongoDB without index because large base64 image arrays exceed MongoDB's 32MB sort RAM limit (500 error).
-    // When slim=true, project only the 1st cover image ($slice: 1) or imageLimit slices for fast list/card loading.
+    // Fast metadata mode (noImages=true or imageLimit=0) omits heavy base64 images (~300KB for ~200 cars);
+    // slim=true projects only the 1st cover image ($slice: 1).
     const parsedLimit = Number(imageLimit);
     const projection =
-      parsedLimit > 0
+      noImages === "true" || imageLimit === "0"
+        ? { images: 0 }
+        : parsedLimit > 0
         ? { images: { $slice: parsedLimit } }
         : slim === "true"
         ? { images: { $slice: 1 } }
@@ -61,8 +79,12 @@ export const getCars = async (req, res) => {
       flashOnly === "true"
         ? hydratedCars.filter((car) => Boolean(car.flashSale?.active))
         : hydratedCars;
-    const cars = sortCarsByOrder(finalList);
-    return res.json({ success: true, count: cars.length, data: cars });
+    const sortedCars = sortCarsByOrder(finalList);
+    const parsedSkip = Math.max(0, Number(skip) || 0);
+    const parsedPageLimit = Number(limit);
+    const cars =
+      parsedPageLimit > 0 ? sortedCars.slice(parsedSkip, parsedSkip + parsedPageLimit) : sortedCars;
+    return res.json({ success: true, count: cars.length, total: sortedCars.length, data: cars });
   } catch (error) {
     console.error("[Get Cars Error]:", error);
     return res.status(500).json({ success: false, message: error.message });
