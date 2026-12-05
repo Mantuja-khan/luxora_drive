@@ -4,6 +4,7 @@ import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link } from "@/lib/router";
 import { faqList } from "@/data/faq";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/faq" as any)({
   head: () => ({
@@ -61,10 +62,10 @@ export function FaqPage() {
 
               <div className="flex items-center gap-3 shrink-0">
                 <a
-                  href="https://wa.me/9953255154"
+                  href={buildWhatsAppUrl("Hi Luxora Drive, I have a question from your FAQ page about renting a luxury car in Dubai.")}
                   target="_blank"
                   rel="noreferrer"
-                  className="bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs uppercase tracking-wider px-5 py-3 transition-colors flex items-center gap-2"
+                  className="bg-[#FFE600] hover:bg-white text-black hover:text-black font-black text-xs uppercase tracking-wider px-5 py-3 transition-colors flex items-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Ask Concierge</span>

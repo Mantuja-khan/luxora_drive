@@ -1,6 +1,7 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
+import { buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -336,7 +337,7 @@ function FlashDealsPage() {
                 : 25);
             const badgeText = car.flashSale?.badgeText || `SAVE ${discountPercent}%`;
 
-            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
+            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
             const monthlyOriginalRate = flashMonthly.baseTotal;
             const monthlyPct = flashMonthly.discountPercent > 0 ? `SAVE ${flashMonthly.discountPercent}%` : "";
 
@@ -486,7 +487,13 @@ function FlashDealsPage() {
                   {/* Buttons */}
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <a
-                      href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Deal%20for%20the%20${encodeURIComponent(car.name)}`}
+                      href={buildCarDetailsWhatsAppUrl({
+                        carName: car.name,
+                        category: car.category,
+                        dailyRateText: formatPrice(car.dailyRate),
+                        monthlyRateText: formatPrice(car.monthlyRate),
+                        isFlashDeal: true,
+                      })}
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}

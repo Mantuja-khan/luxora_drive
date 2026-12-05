@@ -6,6 +6,8 @@ import carRoutes from "./routes/carRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import brandRoutes from "./routes/brandRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -80,7 +82,8 @@ app.get("/", (req, res) => {
       flashSaleFilter: "/api/cars?flashOnly=true",
       homeFeaturedFilter: "/api/cars?homeOnly=true",
       categories: "/api/categories",
-      brands: "/api/brands"
+      brands: "/api/brands",
+      contact: "/api/contact"
     }
   });
 });
@@ -95,7 +98,8 @@ app.get("/api", (req, res) => {
       auth: "/api/auth/login",
       cars: "/api/cars",
       categories: "/api/categories",
-      brands: "/api/brands"
+      brands: "/api/brands",
+      contact: "/api/contact"
     }
   });
 });
@@ -105,6 +109,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/cars", carRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/brands", brandRoutes);
+app.use("/api/settings", settingsRoutes);
+app.use("/api/contact", contactRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

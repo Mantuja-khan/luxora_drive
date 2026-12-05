@@ -31,6 +31,7 @@ import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
+import { buildWhatsAppUrl, buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -442,10 +443,10 @@ function BrandDetailPage() {
                   Explore All Available Fleet
                 </Link>
                 <a
-                  href={`https://wa.me/?text=Hello%20Luxora%20Drive%2C%20I%20am%20inquiring%20about%20${encodeURIComponent(brand.name)}%20vehicles`}
+                  href={buildWhatsAppUrl(`Hi Luxora Drive, I would like full details and availability for your ${brand.name} vehicles in Dubai.`)}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-6 py-3 bg-[#1E7E34] hover:bg-[#186429] text-white font-extrabold text-xs uppercase tracking-wider transition-colors shadow-md rounded-none flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-3 bg-[#1E7E34] hover:bg-white text-white hover:text-black font-extrabold text-xs uppercase tracking-wider transition-colors shadow-md rounded-none flex items-center gap-2 cursor-pointer"
                 >
                   <span>WhatsApp VIP Concierge</span>
                 </a>
@@ -487,7 +488,7 @@ function BrandDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
               const monthlyOriginalRate = brandMonthly.baseTotal;
               const monthlyPct = brandMonthly.discountPercent > 0 ? `SAVE ${brandMonthly.discountPercent}%` : "";
 
@@ -648,9 +649,13 @@ function BrandDetailPage() {
                     {/* Action Buttons: WhatsApp & Inquire Now */}
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <a
-                        href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(
-                          card.name
-                        )}`}
+                        href={buildCarDetailsWhatsAppUrl({
+                          carName: card.name,
+                          category: card.category,
+                          dailyRateText: formatPrice(card.dailyRate),
+                          monthlyRateText: formatPrice(card.monthlyRate),
+                          isFlashDeal: isFlash,
+                        })}
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}

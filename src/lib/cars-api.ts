@@ -45,7 +45,7 @@ const cleanJson = <T>(val: T): T => {
 };
 
 // Target Backend API URL for luxoradrive.com production or local dev
-const BACKEND_URL =
+export const BACKEND_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
   (typeof process !== "undefined" && (process.env.VITE_BACKEND_URL || process.env.VITE_API_URL || process.env.BACKEND_URL)) ||
@@ -818,4 +818,78 @@ export const deleteBrandServerFn = createServerFn({ method: "POST" })
     const success = await deleteBrand(data.id);
     memoryBrandsCache = null;
     return cleanJson({ success });
+  });
+
+// ==========================================
+// SITE SETTINGS (Flash Sale Heading, etc.)
+// ==========================================
+
+export interface SiteSettingsData {
+  flashSaleHeading: string;
+  flashSaleSubheading: string;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+  flashSaleHeading: "SUPERCAR FLASH SALE",
+  flashSaleSubheading: "LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF",
+};
+
+const SITE_SETTINGS_STORAGE_KEY = "luxora_site_settings";
+
+export function getSavedSiteSettingsSync(): SiteSettingsData {
+  if (typeof window === "undefined") return { ...DEFAULT_SITE_SETTINGS };
+  try {
+    const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        flashSaleHeading: parsed?.flashSaleHeading || DEFAULT_SITE_SETTINGS.flashSaleHeading,
+        flashSaleSubheading: parsed?.flashSaleSubheading || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+      };
+    }
+  } catch {}
+  return { ...DEFAULT_SITE_SETTINGS };
+}
+
+export const getSiteSettingsServerFn = createServerFn({ method: "GET" }).handler(async () => {
+  const res = await callBackend<SiteSettingsData>("/api/settings");
+  if (res.ok && res.data) {
+    const merged: SiteSettingsData = {
+      flashSaleHeading: res.data.flashSaleHeading || DEFAULT_SITE_SETTINGS.flashSaleHeading,
+      flashSaleSubheading: res.data.flashSaleSubheading || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+    };
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+      } catch {}
+    }
+    return cleanJson(merged);
+  }
+  return cleanJson(getSavedSiteSettingsSync());
+});
+
+export const updateSiteSettingsServerFn = createServerFn({ method: "POST" })
+  .validator((data: Partial<SiteSettingsData>) => cleanJson(data))
+  .handler(async ({ data }) => {
+    const nextLocal: SiteSettingsData = {
+      flashSaleHeading: data.flashSaleHeading?.trim() || DEFAULT_SITE_SETTINGS.flashSaleHeading,
+      flashSaleSubheading: data.flashSaleSubheading?.trim() || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+    };
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(nextLocal));
+        window.dispatchEvent(new CustomEvent("luxora:settings-updated", { detail: nextLocal }));
+      } catch {}
+    }
+
+    const res = await callBackend<SiteSettingsData>("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify(nextLocal),
+    });
+
+    if (res.ok && res.data) {
+      return cleanJson(res.data);
+    }
+    return cleanJson(nextLocal);
   });

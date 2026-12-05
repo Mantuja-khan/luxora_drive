@@ -49,6 +49,7 @@ import {
 } from "lucide-react";
 import { getCarById, getRelatedCars, getCarCategories, carMatchesCategory, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
 import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
+import { buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
 
@@ -641,11 +642,11 @@ function CarDetailPage() {
       ? car.flashSale.discountPercent
       : 0;
 
-  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate);
+  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate, car.originalWeeklyRate);
   const weeklyOriginal = weeklyComputed.baseTotal;
   const weeklySavePct = weeklyComputed.discountPercent;
 
-  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
+  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
   const monthlyOriginal = monthlyComputed.baseTotal;
   const monthlySavePct = monthlyComputed.discountPercent;
 
@@ -824,33 +825,37 @@ function CarDetailPage() {
               </h1>
             </div>
 
-            {/* 3-Row Tiered Pricing Box (Black Theme, Rounded None) */}
-            <div className="bg-[#12141f] border border-neutral-800 rounded-none p-2.5 sm:p-4 space-y-2 shadow-xl">
-              
+            {/* 3-Row Tiered Pricing Box (Dark Luxury Theme + Protruding SAVE Badge Style) */}
+            <div className="bg-[#12141f] border border-neutral-800 rounded-none p-3 sm:p-4 pt-5 sm:pt-5 space-y-4 shadow-xl">
               {/* Row 1: DAILY RATE */}
               <div
                 onClick={() => setSelectedPlan("daily")}
-                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                className={`relative px-3.5 sm:px-5 py-3.5 sm:py-4 rounded-none grid grid-cols-12 items-center gap-2 cursor-pointer transition-all ${
                   selectedPlan === "daily"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center shrink-0">
-                  {dailySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
-                      SAVE {dailySavePct}%
-                    </span>
-                  )}
+                {dailySavePct > 0 && (
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                    SAVE {dailySavePct}%
+                  </span>
+                )}
+
+                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                  DAILY
                 </div>
 
-                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
-                  <span className="text-sm sm:text-base font-black text-white">
-                    {formatCurrency(car.dailyRate)}{" "}
-                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Day</span>
-                  </span>
+                <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
+                  <span className="text-sm sm:text-lg font-black text-white">
+                    {formatCurrency(car.dailyRate)}
+                  </span>{" "}
+                  <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Day</span>
+                </div>
+
+                <div className="col-span-3 text-right whitespace-nowrap">
                   {car.originalDailyRate > car.dailyRate && (
-                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
+                    <span className="text-xs sm:text-sm text-neutral-500 line-through">
                       {formatCurrency(car.originalDailyRate)}
                     </span>
                   )}
@@ -860,27 +865,32 @@ function CarDetailPage() {
               {/* Row 2: WEEKLY RATE */}
               <div
                 onClick={() => setSelectedPlan("weekly")}
-                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                className={`relative px-3.5 sm:px-5 py-3.5 sm:py-4 rounded-none grid grid-cols-12 items-center gap-2 cursor-pointer transition-all ${
                   selectedPlan === "weekly"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center shrink-0">
-                  {weeklySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
-                      SAVE {weeklySavePct}%
-                    </span>
-                  )}
+                {weeklySavePct > 0 && (
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                    SAVE {weeklySavePct}%
+                  </span>
+                )}
+
+                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                  WEEKLY
                 </div>
 
-                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
-                  <span className="text-sm sm:text-base font-black text-white">
-                    {formatCurrency(car.weeklyRate)}{" "}
-                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Weekly</span>
-                  </span>
+                <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
+                  <span className="text-sm sm:text-lg font-black text-white">
+                    {formatCurrency(car.weeklyRate)}
+                  </span>{" "}
+                  <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Weekly</span>
+                </div>
+
+                <div className="col-span-3 text-right whitespace-nowrap">
                   {weeklyOriginal > car.weeklyRate && (
-                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
+                    <span className="text-xs sm:text-sm text-neutral-500 line-through">
                       {formatCurrency(weeklyOriginal)}
                     </span>
                   )}
@@ -890,27 +900,32 @@ function CarDetailPage() {
               {/* Row 3: MONTHLY RATE */}
               <div
                 onClick={() => setSelectedPlan("monthly")}
-                className={`p-2.5 sm:p-3 rounded-none flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                className={`relative px-3.5 sm:px-5 py-3.5 sm:py-4 rounded-none grid grid-cols-12 items-center gap-2 cursor-pointer transition-all ${
                   selectedPlan === "monthly"
                     ? "bg-[#1c1f2e] border-2 border-[#FFE600] shadow-md"
                     : "bg-[#0f1118] border border-neutral-800 hover:border-neutral-700"
                 }`}
               >
-                <div className="flex items-center shrink-0">
-                  {monthlySavePct > 0 && (
-                    <span className="bg-black text-[#FFE600] text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-xs">
-                      SAVE {monthlySavePct}%
-                    </span>
-                  )}
+                {monthlySavePct > 0 && (
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                    SAVE {monthlySavePct}%
+                  </span>
+                )}
+
+                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                  MONTHLY
                 </div>
 
-                <div className="flex items-baseline gap-2 sm:gap-3 ml-auto">
-                  <span className="text-sm sm:text-base font-black text-white">
-                    {formatCurrency(car.monthlyRate)}{" "}
-                    <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Monthly</span>
-                  </span>
+                <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
+                  <span className="text-sm sm:text-lg font-black text-white">
+                    {formatCurrency(car.monthlyRate)}
+                  </span>{" "}
+                  <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Monthly</span>
+                </div>
+
+                <div className="col-span-3 text-right whitespace-nowrap">
                   {monthlyOriginal > car.monthlyRate && (
-                    <span className="text-[10px] sm:text-xs text-neutral-500 line-through">
+                    <span className="text-xs sm:text-sm text-neutral-500 line-through">
                       {formatCurrency(monthlyOriginal)}
                     </span>
                   )}
@@ -923,11 +938,12 @@ function CarDetailPage() {
               
               {/* WhatsApp Button (Green -> White bg & Black text on hover) */}
               <a
-                href={`https://wa.me/?text=Hi%20Luxora%20Drive%2C%20I%20want%20to%20rent%20the%20${encodeURIComponent(
-                  car.name
-                )}%20(${selectedPlan.toUpperCase()}%20PLAN%20at%20${encodeURIComponent(
-                  formatCurrency(currentRate)
-                )})`}
+                href={buildCarDetailsWhatsAppUrl({
+                  carName: car.name,
+                  category: car.category,
+                  planText: `${selectedPlan.toUpperCase()} Plan: ${formatCurrency(currentRate)}/day`,
+                  isFlashDeal: isFlash,
+                })}
                 target="_blank"
                 rel="noreferrer"
                 className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
@@ -1277,7 +1293,7 @@ function CarDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
               const monthlyOriginalRate = relMonthly.baseTotal;
               const monthlyPct = relMonthly.discountPercent > 0 ? `${relMonthly.discountPercent}%` : "";
 
@@ -1436,7 +1452,13 @@ function CarDetailPage() {
                     {/* Action Buttons: Official WhatsApp & Inquire Now Popup */}
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <a
-                        href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20renting%20the%20${encodeURIComponent(card.name)}`}
+                        href={buildCarDetailsWhatsAppUrl({
+                          carName: card.name,
+                          category: card.category,
+                          dailyRateText: formatCurrency(card.dailyRate),
+                          monthlyRateText: formatCurrency(card.monthlyRate),
+                          isFlashDeal: isFlash,
+                        })}
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}

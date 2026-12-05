@@ -1,5 +1,6 @@
 import { Link } from "@/lib/router";
-import { MapPin, Phone, MessageCircle, Mail, Key } from "lucide-react";
+import { MapPin, Phone, Mail, Key } from "lucide-react";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import porscheRed from "@/assets/porsche-red.png";
 
@@ -18,7 +19,7 @@ export function SiteFooter() {
 
         <div className="w-full max-w-[1720px] mx-auto space-y-14 relative z-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-10 items-start">
-            {/* Column 1: Brand & CONTINUE READING Button */}
+            {/* Column 1: Brand Description */}
             <div className="flex flex-col items-start space-y-5">
               {/* White Brand Logo without extra text */}
               <div className="flex items-center">
@@ -33,12 +34,6 @@ export function SiteFooter() {
               <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed font-normal">
                 Faster Luxury Car Rental Dubai professional Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
               </p>
-              <a
-                href="/#tailor-dubai"
-                className="inline-block bg-[#2A2B2D] hover:bg-[#383A3D] text-white font-black text-xs uppercase px-7 py-3 tracking-wider transition-all border-b-4 border-[#FFE600] shadow-[0_4px_0_#FFE600] cursor-pointer"
-              >
-                CONTINUE READING
-              </a>
             </div>
 
             {/* Column 2: USEFUL LINKS */}
@@ -147,8 +142,20 @@ export function SiteFooter() {
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <MessageCircle className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="https://wa.me/9953255154" className="hover:text-[#FFE600] font-normal text-white">
+                  <svg
+                    viewBox="0 0 32 32"
+                    className="w-4 h-4 fill-[#FFE600] shrink-0"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                  </svg>
+                  <a
+                    href={buildWhatsAppUrl("Hi Luxora Drive, I would like to enquire about renting a car in Dubai.")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#FFE600] font-normal text-white"
+                  >
                     9953255154
                   </a>
                 </li>
@@ -176,7 +183,7 @@ export function SiteFooter() {
 
       {/* Floating WhatsApp Action Button in Bottom-Right Corner (Actual WhatsApp icon + Blinking Pulse) */}
       <a
-        href="https://wa.me/9953255154"
+        href={buildWhatsAppUrl("Hi Luxora Drive, I would like details about renting a luxury car in Dubai.")}
         target="_blank"
         rel="noreferrer"
         aria-label="WhatsApp VIP Concierge"

@@ -54,7 +54,10 @@ import {
   createBrandServerFn,
   updateBrandServerFn,
   deleteBrandServerFn,
-  sortCarsByOrder
+  sortCarsByOrder,
+  getSavedSiteSettingsSync,
+  getSiteSettingsServerFn,
+  updateSiteSettingsServerFn
 } from "../lib/cars-api";
 import {
   type CarDocument,
@@ -86,6 +89,7 @@ interface CarFormState {
   dailyRate: number;
   originalDailyRate: number;
   weeklyRate: number;
+  originalWeeklyRate: number;
   monthlyRate: number;
   originalMonthlyRate: number;
   images: string[];
@@ -133,6 +137,7 @@ const emptyCarFormState: CarFormState = {
   dailyRate: 1000,
   originalDailyRate: 1200,
   weeklyRate: 6000,
+  originalWeeklyRate: 7000,
   monthlyRate: 20000,
   originalMonthlyRate: 25000,
   images: [],
@@ -250,6 +255,12 @@ function AdminDashboardPage() {
   const [flashModalDealPrice, setFlashModalDealPrice] = useState<number>(0);
   const [flashModalBadge, setFlashModalBadge] = useState<string>("25% FLASH SALE");
   const [isSavingFlashModal, setIsSavingFlashModal] = useState<boolean>(false);
+
+  // Home Flash Deals Section Heading Settings
+  const [flashHeadingInput, setFlashHeadingInput] = useState<string>(() => getSavedSiteSettingsSync().flashSaleHeading);
+  const [flashSubheadingInput, setFlashSubheadingInput] = useState<string>(() => getSavedSiteSettingsSync().flashSaleSubheading);
+  const [isSavingHeading, setIsSavingHeading] = useState<boolean>(false);
+  const [headingSavedMsg, setHeadingSavedMsg] = useState<string>("");
 
   // Category Modal State
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
@@ -387,6 +398,35 @@ function AdminDashboardPage() {
     fetchCars();
     fetchCategories();
     fetchBrands();
+    getSiteSettingsServerFn()
+      .then((settings) => {
+        if (settings) {
+          setFlashHeadingInput(settings.flashSaleHeading);
+          setFlashSubheadingInput(settings.flashSaleSubheading);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleSaveFlashHeadingSettings = async () => {
+    setIsSavingHeading(true);
+    setHeadingSavedMsg("");
+    try {
+      const saved = await updateSiteSettingsServerFn({
+        data: {
+          flashSaleHeading: flashHeadingInput,
+          flashSaleSubheading: flashSubheadingInput,
+        },
+      });
+      setFlashHeadingInput(saved.flashSaleHeading);
+      setFlashSubheadingInput(saved.flashSaleSubheading);
+      setHeadingSavedMsg("Saved to Home Page!");
+      setTimeout(() => setHeadingSavedMsg(""), 2500);
+    } catch {
+      setHeadingSavedMsg("Saved locally!");
+    } finally {
+      setIsSavingHeading(false);
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -547,8 +587,9 @@ function AdminDashboardPage() {
       dailyRate: car.dailyRate,
       originalDailyRate: car.originalDailyRate,
       weeklyRate: car.weeklyRate,
+      originalWeeklyRate: car.originalWeeklyRate || Math.round(car.dailyRate * 7),
       monthlyRate: car.monthlyRate,
-      originalMonthlyRate: car.originalMonthlyRate,
+      originalMonthlyRate: car.originalMonthlyRate || Math.round(car.dailyRate * 30),
       images: [...car.images],
       newImageUrl: "",
       description: car.description,
@@ -856,8 +897,9 @@ function AdminDashboardPage() {
       dailyRate: Number(carFormData.dailyRate),
       originalDailyRate: Number(carFormData.originalDailyRate) || Number(carFormData.dailyRate),
       weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
+      originalWeeklyRate: Number(carFormData.originalWeeklyRate) || 0,
       monthlyRate: Number(carFormData.monthlyRate) || Number(carFormData.dailyRate) * 22,
-      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || Number(carFormData.dailyRate) * 30,
+      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || 0,
       images: carFormData.images.length > 0 ? carFormData.images : ["/supercars.webp"],
       description: carFormData.description,
       specs: carFormData.specs,
@@ -898,6 +940,14 @@ function AdminDashboardPage() {
           });
           setCarSaveMessage({ type: "success", text: "New vehicle created and live on fleet!" });
         }
+      }
+      if (carFormData.flashSale.active) {
+        await updateSiteSettingsServerFn({
+          data: {
+            flashSaleHeading: flashHeadingInput,
+            flashSaleSubheading: flashSubheadingInput,
+          },
+        }).catch(() => {});
       }
       setTimeout(() => {
         setIsCarModalOpen(false);
@@ -1068,6 +1118,12 @@ function AdminDashboardPage() {
         try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(next)); } catch {}
         return next;
       });
+      await updateSiteSettingsServerFn({
+        data: {
+          flashSaleHeading: flashHeadingInput,
+          flashSaleSubheading: flashSubheadingInput,
+        },
+      }).catch(() => {});
       setFlashModalCar(null);
     } catch (err: any) {
       alert(`Failed to activate flash deal: ${err?.message || "Please login again"}`);
@@ -1810,6 +1866,49 @@ function AdminDashboardPage() {
                   }`}
                 >
                   👁️ Home Only
+                </button>
+              </div>
+            </div>
+
+            {/* Home Flash Deals Section Heading Editor */}
+            <div className="bg-[#12141e] border border-neutral-800 p-3.5 sm:p-4 rounded-none flex flex-col lg:flex-row lg:items-end gap-3 justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#FFE600] mb-1">
+                    Home Flash Deals Main Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={flashHeadingInput}
+                    onChange={(e) => setFlashHeadingInput(e.target.value)}
+                    placeholder="e.g. SUPERCAR FLASH SALE"
+                    className="w-full px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-bold focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                    Home Flash Deals Subheading
+                  </label>
+                  <input
+                    type="text"
+                    value={flashSubheadingInput}
+                    onChange={(e) => setFlashSubheadingInput(e.target.value)}
+                    placeholder="e.g. LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF"
+                    className="w-full px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {headingSavedMsg && (
+                  <span className="text-[11px] font-bold text-emerald-400">{headingSavedMsg}</span>
+                )}
+                <button
+                  type="button"
+                  disabled={isSavingHeading}
+                  onClick={handleSaveFlashHeadingSettings}
+                  className="px-4 py-2 bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider cursor-pointer transition-colors"
+                >
+                  {isSavingHeading ? "Saving..." : "Save Heading"}
                 </button>
               </div>
             </div>
@@ -2574,7 +2673,7 @@ function AdminDashboardPage() {
                   <DollarSign className="w-3.5 h-3.5 text-[#FFE600]" /> 2. Rental Pricing (AED)
                 </h4>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Daily Price (AED)</label>
                     <input
@@ -2588,7 +2687,7 @@ function AdminDashboardPage() {
                   </div>
 
                   <div>
-                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price</label>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price (AED)</label>
                     <input
                       type="number"
                       min={0}
@@ -2610,12 +2709,34 @@ function AdminDashboardPage() {
                   </div>
 
                   <div>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Weekly Price (AED)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={carFormData.originalWeeklyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, originalWeeklyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+
+                  <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Monthly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
                       value={carFormData.monthlyRate}
                       onChange={(e) => setCarFormData({ ...carFormData, monthlyRate: Number(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Monthly Price (AED)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={carFormData.originalMonthlyRate}
+                      onChange={(e) => setCarFormData({ ...carFormData, originalMonthlyRate: Number(e.target.value) })}
                       className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
@@ -2804,6 +2925,29 @@ function AdminDashboardPage() {
                           className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs"
                         />
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Custom Home Flash Deals Section Heading */}
+                  <div className="p-3 bg-neutral-950 border border-neutral-800 space-y-2">
+                    <label className="block text-[#FFE600] font-bold uppercase text-[10px]">
+                      Home Page Flash Deals Section Heading (Shown Above Flash Cards)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        value={flashHeadingInput}
+                        onChange={(e) => setFlashHeadingInput(e.target.value)}
+                        placeholder="Heading (e.g. SUPERCAR FLASH SALE)"
+                        className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={flashSubheadingInput}
+                        onChange={(e) => setFlashSubheadingInput(e.target.value)}
+                        placeholder="Subheading (e.g. LIMITED TIME SPECIALS)"
+                        className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs"
+                      />
                     </div>
                   </div>
                   </div>
@@ -3637,6 +3781,26 @@ function AdminDashboardPage() {
                   value={flashModalBadge}
                   onChange={(e) => setFlashModalBadge(e.target.value)}
                   className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white"
+                />
+              </div>
+
+              <div className="p-3 bg-neutral-950 border border-neutral-800 space-y-2">
+                <label className="block text-[#FFE600] font-bold uppercase text-[10px]">
+                  Home Page Flash Deals Heading
+                </label>
+                <input
+                  type="text"
+                  value={flashHeadingInput}
+                  onChange={(e) => setFlashHeadingInput(e.target.value)}
+                  placeholder="e.g. SUPERCAR FLASH SALE"
+                  className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs font-bold"
+                />
+                <input
+                  type="text"
+                  value={flashSubheadingInput}
+                  onChange={(e) => setFlashSubheadingInput(e.target.value)}
+                  placeholder="Subheading (optional)"
+                  className="w-full px-3 py-1.5 bg-neutral-900 border border-neutral-800 text-white text-xs"
                 />
               </div>
 

@@ -1,6 +1,8 @@
 import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link } from "@/lib/router";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { BACKEND_URL } from "@/lib/cars-api";
 import { useState, useEffect } from "react";
 import {
   ChevronRight,
@@ -10,8 +12,8 @@ import {
   Clock,
   CheckCircle2,
   Send,
-  MessageCircle,
   Sparkles,
+  ExternalLink,
 } from "lucide-react";
 
 export const Route = createFileRoute("/contact" as any)({
@@ -39,20 +41,39 @@ export function ContactPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     document.title = "Contact Us | Luxora Drive Dubai";
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || "Failed to send message. Please try again.");
+      }
+      setSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to send inquiry. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const whatsappPrefillUrl = `https://wa.me/9953255154?text=${encodeURIComponent(
+  const whatsappPrefillUrl = buildWhatsAppUrl(
     `Hi Luxora Drive,\nName: ${formData.name}\nPhone: ${formData.phone}\nService: ${formData.serviceType}\nLocation: ${formData.location}\nMessage: ${formData.message}`
-  )}`;
+  );
 
   return (
     <div className="min-h-screen bg-[#07080b] text-white select-none overflow-x-hidden antialiased flex flex-col">
@@ -114,7 +135,7 @@ export function ContactPage() {
                   </a>
 
                   <a
-                    href="https://wa.me/9953255154"
+                    href={buildWhatsAppUrl("Hi Luxora Drive, I am contacting you from your website and would like rental details.")}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:bg-white hover:text-black hover:border-white transition-colors group"
@@ -355,13 +376,20 @@ export function ContactPage() {
                     />
                   </div>
 
+                  {submitError && (
+                    <div className="p-3 bg-red-950/50 border border-red-700/70 text-red-200 text-xs">
+                      {submitError}
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row gap-3 pt-2">
                     <button
                       type="submit"
-                      className="flex-1 py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      disabled={submitting}
+                      className="flex-1 py-3 bg-[#FFE600] hover:bg-yellow-400 disabled:opacity-60 text-black font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>Submit Inquiry</span>
+                      <span>{submitting ? "Sending..." : "Submit Inquiry"}</span>
                     </button>
                     <a
                       href="tel:9953255154"
@@ -373,6 +401,44 @@ export function ContactPage() {
                   </div>
                 </form>
               )}
+            </div>
+          </div>
+
+          {/* Live Google Map: Al Barsha, Dubai Showroom Location */}
+          <div className="w-full max-w-[1600px] mx-auto mt-10 bg-[#11131b] border border-neutral-800 p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3.5">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#FFE600] block">
+                  LIVE SHOWROOM LOCATION
+                </span>
+                <h2 className="text-lg sm:text-xl font-black text-white uppercase font-cinzel flex items-center gap-2 mt-0.5">
+                  <MapPin className="w-5 h-5 text-[#FFE600] shrink-0" />
+                  <span>Al Barsha, Dubai — United Arab Emirates</span>
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Rose 2 - 17a St - Al Barsha, Sheikh Zayed Road, Dubai, UAE
+                </p>
+              </div>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Al+Barsha,+Dubai,+United+Arab+Emirates"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0b0c12] border border-neutral-700 hover:border-[#FFE600] hover:bg-white hover:text-black text-white text-xs font-bold uppercase tracking-wider transition-colors self-start sm:self-center"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open in Google Maps</span>
+              </a>
+            </div>
+
+            <div className="w-full h-[320px] sm:h-[400px] bg-black border border-neutral-800 overflow-hidden">
+              <iframe
+                title="Luxora Drive - Al Barsha, Dubai Live Location Map"
+                src="https://maps.google.com/maps?q=Al%20Barsha%2C%20Dubai%2C%20United%20Arab%20Emirates&t=&z=13&ie=UTF8&iwloc=&output=embed"
+                className="w-full h-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
             </div>
           </div>
         </section>

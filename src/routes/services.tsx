@@ -1,6 +1,7 @@
 import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link } from "@/lib/router";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { useState, useEffect } from "react";
 import {
   ChevronRight,
@@ -188,7 +189,7 @@ export function ServicesPage() {
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <a
-                    href="https://wa.me/9953255154"
+                    href={buildWhatsAppUrl("Hi Luxora Drive, I would like to enquire about your luxury car rental services in Dubai.")}
                     target="_blank"
                     rel="noreferrer"
                     className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-none transition-colors flex items-center gap-2"
@@ -270,9 +271,7 @@ export function ServicesPage() {
 
                     <div className="grid grid-cols-2 gap-2.5 pt-6 mt-6 border-t border-neutral-800">
                       <a
-                        href={`https://wa.me/9953255154?text=${encodeURIComponent(
-                          `Hi Luxora Drive, I would like to enquire about ${service.title}.`
-                        )}`}
+                        href={buildWhatsAppUrl(`Hi Luxora Drive, I would like to enquire about your "${service.title}" service in Dubai. Please share details!`)}
                         target="_blank"
                         rel="noreferrer"
                         className="group flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-3 text-xs font-bold transition-colors"
