@@ -62,20 +62,56 @@ export function SiteNavbar({
     "brands" | "categories" | "locations" | "currency" | null
   >(null);
 
-  const [categoriesList, setCategoriesList] = useState<{ id: string; title: string }[]>(fallbackCategories);
-  const [brandsList, setBrandsList] = useState(defaultBrands);
+  const [categoriesList, setCategoriesList] = useState<{ id: string; title: string }[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        if (localStorage.getItem("luxora_cache_version") === "4") {
+          const savedCats = localStorage.getItem("luxora_admin_categories");
+          if (savedCats) {
+            const parsed = JSON.parse(savedCats);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((c: any) => ({ id: c.slug, title: c.name }));
+            }
+          }
+        }
+      } catch {}
+    }
+    return [];
+  });
+  const [brandsList, setBrandsList] = useState<typeof defaultBrands>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        if (localStorage.getItem("luxora_cache_version") === "4") {
+          const savedBrands = localStorage.getItem("luxora_admin_brands");
+          if (savedBrands) {
+            const parsed = JSON.parse(savedBrands);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((b: any) => ({
+                id: b.slug || b.id,
+                name: (b.name || "").toUpperCase(),
+                count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+                logo: b.logo || b.image,
+              }));
+            }
+          }
+        }
+      } catch {}
+    }
+    return [];
+  });
 
   useEffect(() => {
-    // Dynamic Categories from Server
+    // Dynamic Categories from MongoDB Backend
     getCategoriesServerFn()
       .then((cats) => {
         if (cats && cats.length > 0) {
+          try { localStorage.setItem("luxora_admin_categories", JSON.stringify(cats)); } catch {}
           setCategoriesList(cats.map((c) => ({ id: c.slug, title: c.name })));
         }
       })
       .catch(() => {});
 
-    // Dynamic Brands with Logos from Server
+    // Dynamic Brands with Logos from MongoDB Backend
     getBrandsServerFn()
       .then((serverBrands) => {
         if (serverBrands && serverBrands.length > 0) {
@@ -91,26 +127,6 @@ export function SiteNavbar({
         }
       })
       .catch(() => {});
-
-    // Sync localStorage brands if present
-    if (typeof window !== "undefined") {
-      try {
-        const savedBrands = localStorage.getItem("luxora_admin_brands");
-        if (savedBrands) {
-          const parsed = JSON.parse(savedBrands);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setBrandsList(
-              parsed.map((b: any) => ({
-                id: b.slug || b.id,
-                name: (b.name || "").toUpperCase(),
-                count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
-                logo: b.logo || b.image,
-              }))
-            );
-          }
-        }
-      } catch {}
-    }
   }, []);
 
   // Lock body scroll when mobile menu is open

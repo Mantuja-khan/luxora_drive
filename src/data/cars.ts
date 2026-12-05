@@ -284,7 +284,7 @@ export function docToProductCar(c: any): ProductCar {
     categories: getCarCategories(c),
     tagline: c.tagline || c.description?.slice(0, 45) || "VIP LUXURY CAR RENTAL DUBAI",
     description: c.description || "Premium luxury vehicle available in Dubai.",
-    images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+    images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
     dailyRate: Number(c.dailyRate) || 1500,
     originalDailyRate: Number(c.originalDailyRate) || Number(c.dailyRate) || 2000,
     weeklyRate: Number(c.weeklyRate) || Number(c.dailyRate) * 6,

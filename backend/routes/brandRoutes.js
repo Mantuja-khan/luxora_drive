@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getBrands,
+  getBrandMedia,
   getBrandBySlug,
   createBrand,
   updateBrand,
@@ -12,6 +13,8 @@ const router = express.Router();
 
 // Public routes
 router.get("/", getBrands);
+router.get("/:slugOrId/image", getBrandMedia("image"));
+router.get("/:slugOrId/logo", getBrandMedia("logo"));
 router.get("/:slugOrId", getBrandBySlug);
 
 // Protected Admin routes

@@ -2,6 +2,7 @@ import express from "express";
 import {
   getCars,
   getCarById,
+  getCarImage,
   createCar,
   updateCar,
   deleteCar,
@@ -14,6 +15,7 @@ const router = express.Router();
 
 // Public routes
 router.get("/", getCars);
+router.get("/:id/image/:idx", getCarImage);
 router.get("/:id", getCarById);
 
 // Protected Admin routes

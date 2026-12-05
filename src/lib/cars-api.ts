@@ -237,8 +237,32 @@ export function invalidateFleetCache() {
   fetchedFullCarIds.clear();
 }
 
+const CACHE_SCHEMA_VERSION = "4";
+if (typeof window !== "undefined") {
+  try {
+    if (localStorage.getItem("luxora_cache_version") !== CACHE_SCHEMA_VERSION) {
+      localStorage.removeItem("luxora_fleet_cars");
+      localStorage.removeItem("luxora_fleet_cars_mode");
+      localStorage.removeItem("luxora_admin_categories");
+      localStorage.removeItem("luxora_admin_brands");
+      localStorage.setItem("luxora_cache_version", CACHE_SCHEMA_VERSION);
+    }
+  } catch {}
+}
+
 export function hasFullCarsInMemorySync(): boolean {
-  return Boolean(memoryCarsCache && memoryCarsCache.length > 0);
+  if (memoryCarsCache && memoryCarsCache.length > 0) return true;
+  if (typeof window !== "undefined") {
+    try {
+      const mode = localStorage.getItem("luxora_fleet_cars_mode");
+      const raw = localStorage.getItem("luxora_fleet_cars");
+      if (raw && mode !== "meta") {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0;
+      }
+    } catch {}
+  }
+  return false;
 }
 
 export function hasFullCarByIdSync(id: string): boolean {
@@ -423,7 +447,6 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
     Date.now() - memoryCarsFetchedAt < CACHE_TTL_MS
   ) {
     const merged = mergeWithExistingImages(memoryCarsCache);
-    if (slim) void hydrateMissingCoverImages(merged);
     return cleanJson(merged);
   }
   if (!forceRefresh && inFlightCarsReq && (slim || inFlightCarsIsFull)) {
@@ -433,7 +456,7 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
   inFlightCarsIsFull = !slim;
   inFlightCarsReq = (async () => {
     try {
-      const endpoint = slim ? "/api/cars?slim=true&noImages=true" : "/api/cars";
+      const endpoint = slim ? "/api/cars?slim=true" : "/api/cars";
       const res = await callBackend<CarDocument[]>(endpoint);
       if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
         const merged = mergeWithExistingImages(res.data);
@@ -441,19 +464,14 @@ export const getCarsServerFn = createServerFn({ method: "GET" }).handler(async (
           merged,
           !slim && merged.every((c) => (c.images?.length || 0) > 0)
         );
-        if (slim) void hydrateMissingCoverImages(synced);
         return synced;
       }
-      // Keep cached fleet intact instead of wiping out cars on transient network error/timeout
+      // Keep cached MongoDB fleet intact instead of falling back to hardcoded demo data
       const cached = getCachedCarsSync();
       if (cached && cached.length > 0) {
         memoryCarsCache = cached;
         memoryCarsFetchedAt = Date.now();
         return cached;
-      }
-      const cars = await getAllCars();
-      if (cars.length > 0) {
-        return updateCarsMemoryCache(cars, true);
       }
       return [];
     } finally {
@@ -807,10 +825,19 @@ export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(a
         memoryCategoriesFetchedAt = Date.now();
         return res.data;
       }
-      const categories = await getAllCategories();
-      memoryCategoriesCache = categories;
-      memoryCategoriesFetchedAt = Date.now();
-      return categories;
+      // Never inject hardcoded 4-category fallback; use cached MongoDB categories if available
+      if (typeof window !== "undefined") {
+        try {
+          const stored = localStorage.getItem("luxora_admin_categories");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch {}
+      }
+      return memoryCategoriesCache || [];
     } finally {
       inFlightCategoriesReq = null;
     }
@@ -896,10 +923,18 @@ export const getBrandsServerFn = createServerFn({ method: "GET" }).handler(async
         memoryBrandsFetchedAt = Date.now();
         return res.data;
       }
-      const brands = await getAllBrands();
-      memoryBrandsCache = brands;
-      memoryBrandsFetchedAt = Date.now();
-      return brands;
+      if (typeof window !== "undefined") {
+        try {
+          const stored = localStorage.getItem("luxora_admin_brands");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch {}
+      }
+      return memoryBrandsCache || [];
     } finally {
       inFlightBrandsReq = null;
     }

@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getCategories,
+  getCategoryMedia,
   getCategoryBySlug,
   createCategory,
   updateCategory,
@@ -12,6 +13,8 @@ const router = express.Router();
 
 // Public routes
 router.get("/", getCategories);
+router.get("/:slugOrId/image", getCategoryMedia("image"));
+router.get("/:slugOrId/top-cta-image", getCategoryMedia("topCtaImage"));
 router.get("/:slugOrId", getCategoryBySlug);
 
 // Protected Admin routes

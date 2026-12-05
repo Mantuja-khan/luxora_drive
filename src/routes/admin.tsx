@@ -63,10 +63,7 @@ import {
 import {
   type CarDocument,
   type CategoryDocument,
-  type BrandDocument,
-  INITIAL_FLEET,
-  INITIAL_CATEGORIES,
-  INITIAL_BRANDS
+  type BrandDocument
 } from "../types/car";
 import { Button } from "@/components/ui/button";
 import { isFlashDealActiveNow, getFlashRemainingSeconds } from "@/lib/flash-sale";
@@ -220,7 +217,7 @@ function AdminDashboardPage() {
   const [lockNowTick, setLockNowTick] = useState<number>(() => Date.now());
 
   // Cars State
-  const [cars, setCars] = useState<CarDocument[]>(INITIAL_FLEET);
+  const [cars, setCars] = useState<CarDocument[]>([]);
   const [isLoadingCars, setIsLoadingCars] = useState<boolean>(false);
   const [filterBrand, setFilterBrand] = useState<string>("ALL");
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
@@ -231,11 +228,11 @@ function AdminDashboardPage() {
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
 
   // Categories State
-  const [categories, setCategories] = useState<CategoryDocument[]>(INITIAL_CATEGORIES);
+  const [categories, setCategories] = useState<CategoryDocument[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState<boolean>(false);
 
   // Brands State
-  const [brands, setBrands] = useState<BrandDocument[]>(INITIAL_BRANDS);
+  const [brands, setBrands] = useState<BrandDocument[]>([]);
   const [isLoadingBrands, setIsLoadingBrands] = useState<boolean>(false);
 
   // Car Modal State
@@ -498,7 +495,7 @@ function AdminDashboardPage() {
         setCars(sorted);
       }
     } catch {
-      setCars(sortCarsByOrder(INITIAL_FLEET));
+      // Keep existing MongoDB list on transient fetch error
     } finally {
       setIsLoadingCars(false);
     }
@@ -1161,7 +1158,7 @@ function AdminDashboardPage() {
         try { localStorage.setItem("luxora_admin_categories", JSON.stringify(list)); } catch {}
       }
     } catch {
-      setCategories(INITIAL_CATEGORIES);
+      // Keep existing MongoDB categories on transient fetch error
     } finally {
       setIsLoadingCategories(false);
     }
@@ -1360,7 +1357,7 @@ function AdminDashboardPage() {
         try { localStorage.setItem("luxora_admin_brands", JSON.stringify(list)); } catch {}
       }
     } catch {
-      setBrands(INITIAL_BRANDS);
+      // Keep existing MongoDB brands on transient fetch error
     } finally {
       setIsLoadingBrands(false);
     }

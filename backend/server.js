@@ -8,6 +8,9 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import brandRoutes from "./routes/brandRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import { loadAllCarsMeta, warmCarCoverImages } from "./controllers/carController.js";
+import { loadAllBrands } from "./controllers/brandController.js";
+import { loadAllCategories } from "./controllers/categoryController.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -63,16 +66,25 @@ try {
   console.warn("[Backend] compression package unavailable; continuing without gzip middleware.");
 }
 
-// Prevent stale HTTP caching on API endpoints
+// Prevent stale HTTP caching on JSON API endpoints (binary media routes set public image caching)
 app.use("/api", (req, res, next) => {
+  if (/\/(image(\/\d+)?|logo|top-cta-image)(\?|$)/.test(req.originalUrl || "")) {
+    return next();
+  }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
   next();
 });
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB and warm in-memory caches immediately
+connectDB().then((conn) => {
+  if (conn) {
+    Promise.all([loadAllCategories(), loadAllBrands(), loadAllCarsMeta()])
+      .then(() => warmCarCoverImages())
+      .catch((err) => console.warn("[Cache Warmup Warning]:", err?.message || err));
+  }
+});
 
 // API Health Check & Info
 app.get("/", (req, res) => {

@@ -670,17 +670,19 @@ function CarShowcasePage() {
   const [dynamicCategories, setDynamicCategories] = useState<RentalCategory[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const stored = localStorage.getItem("luxora_admin_categories");
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((c: any) => ({
-              id: c.slug || categoryNameToSlug(c.name),
-              title: (c.name || "").toUpperCase(),
-              count: c.carsCount ? `${c.carsCount} Cars` : "Available",
-              image: c.image || c.topCtaImage || lamboEvoCoupe,
-              isFlash: c.slug?.includes("flash") || (c.name || "").toLowerCase().includes("flash")
-            }));
+        if (localStorage.getItem("luxora_cache_version") === "4") {
+          const stored = localStorage.getItem("luxora_admin_categories");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((c: any) => ({
+                id: c.slug || categoryNameToSlug(c.name),
+                title: (c.name || "").toUpperCase(),
+                count: c.carsCount ? `${c.carsCount} Cars` : "Available",
+                image: c.image || c.topCtaImage || lamboEvoCoupe,
+                isFlash: c.slug?.includes("flash") || (c.name || "").toLowerCase().includes("flash")
+              }));
+            }
           }
         }
       } catch {}
@@ -697,7 +699,7 @@ function CarShowcasePage() {
         topBadge: c.brand?.toUpperCase(),
         category: c.category,
         name: c.name,
-        images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+        images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
         dailyRate: c.dailyRate,
         originalDailyRate: c.originalDailyRate || c.dailyRate,
         dailyDiscount:
@@ -741,21 +743,23 @@ function CarShowcasePage() {
   const [dynamicBrands, setDynamicBrands] = useState<CarBrandItem[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const stored = localStorage.getItem("luxora_admin_brands");
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((b: any) => ({
-              id: b.slug || b.id,
-              name: (b.name || "").toUpperCase(),
-              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
-              logo: b.logo || b.image
-            }));
+        if (localStorage.getItem("luxora_cache_version") === "4") {
+          const stored = localStorage.getItem("luxora_admin_brands");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((b: any) => ({
+                id: b.slug || b.id,
+                name: (b.name || "").toUpperCase(),
+                count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+                logo: b.logo || b.image
+              }));
+            }
           }
         }
       } catch {}
     }
-    return defaultBrands;
+    return [];
   });
   useEffect(() => {
     // Fetch live categories from Backend API
@@ -804,7 +808,7 @@ function CarShowcasePage() {
               topBadge: c.brand?.toUpperCase(),
               category: c.category,
               name: c.name,
-              images: c.images && c.images.length > 0 ? c.images : [luxoraLogoWhite],
+              images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
               dailyRate: c.dailyRate,
               originalDailyRate: c.originalDailyRate || c.dailyRate,
               dailyDiscount:
@@ -2247,8 +2251,8 @@ function CarShowcasePage() {
             {/* Flash Sale Cards from Database - Sleek Dark Titanium Aesthetics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               {homeFlashCars.map((item) => {
-                const flashImgs = item.images && item.images.length > 0 ? item.images : [luxoraLogoWhite];
-                const flashImgIdx = (cardImageIndices[item.id] || 0) % flashImgs.length;
+                const flashImgs = item.images && item.images.length > 0 ? item.images : [];
+                const flashImgIdx = flashImgs.length > 0 ? (cardImageIndices[item.id] || 0) % flashImgs.length : 0;
                 const realFlashRemSec = getFlashRemainingSeconds(item.flashSale?.endsAt, nowTick);
                 const displayTimerSec = realFlashRemSec !== null ? realFlashRemSec : (flashSaleSeconds[item.id] ?? 24 * 3600);
                 return (
@@ -2328,13 +2332,16 @@ function CarShowcasePage() {
                     </a>
 
                     {/* Car Image auto-adjusted so full car shows cleanly without cutting */}
-                    <img
-                      src={flashImgs[flashImgIdx] || flashImgs[0]}
-                      alt={`${item.name} - View ${flashImgIdx + 1}`}
-                      loading="lazy"
-                      draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
-                    />
+                    {(flashImgs[flashImgIdx] || flashImgs[0]) && (
+                      <img
+                        src={flashImgs[flashImgIdx] || flashImgs[0]}
+                        alt={`${item.name} - View ${flashImgIdx + 1}`}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                      />
+                    )}
                   </div>
 
                   {/* Card Body */}
@@ -2549,8 +2556,8 @@ function CarShowcasePage() {
                   nowTick
                 );
                 const bestCardRemSec = isFlash ? getFlashRemainingSeconds(card.flashSale?.endsAt, nowTick) : null;
-                const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
-                const currentCardImgIdx = (cardImageIndices[card.id] || 0) % cardImgs.length;
+                const cardImgs = card.images && card.images.length > 0 ? card.images : [];
+                const currentCardImgIdx = cardImgs.length > 0 ? (cardImageIndices[card.id] || 0) % cardImgs.length : 0;
 
                 return (
                   <div
@@ -2645,14 +2652,17 @@ function CarShowcasePage() {
                   </a>
 
                   {/* Car Image auto-adjusted so full car shows clearly without cutting */}
-                  <img
-                    src={cardImgs[currentCardImgIdx] || cardImgs[0]}
-                    alt={`${card.name} - View ${currentCardImgIdx + 1}`}
-                    loading="lazy"
-                    draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
-                    key={`${card.id}-${currentCardImgIdx}`}
-                  />
+                  {(cardImgs[currentCardImgIdx] || cardImgs[0]) && (
+                    <img
+                      src={cardImgs[currentCardImgIdx] || cardImgs[0]}
+                      alt={`${card.name} - View ${currentCardImgIdx + 1}`}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                      key={`${card.id}-${currentCardImgIdx}`}
+                    />
+                  )}
                 </div>
                 {/* Card Body */}
                 <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">

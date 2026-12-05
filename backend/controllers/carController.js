@@ -1,4 +1,15 @@
 import { Car } from "../models/Car.js";
+import {
+  getRequestOrigin,
+  getCarsMetaCache,
+  setCarsMetaCache,
+  getCarsMetaInFlight,
+  setCarsMetaInFlight,
+  getCachedCarImage,
+  setCachedCarImage,
+  sendParsedMedia,
+  invalidateCarsCache,
+} from "../utils/mediaCache.js";
 
 const sortCarsByOrder = (cars) =>
   [...cars].sort((a, b) => {
@@ -8,83 +19,149 @@ const sortCarsByOrder = (cars) =>
     return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
   });
 
-// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, noImages, imageLimit, ids, skip, limit)
+const buildCarImageUrls = (car, origin, slimLimit = 0, noImages = false) => {
+  if (noImages) return [];
+  const total = Number(car.imageCount ?? (Array.isArray(car.images) ? car.images.length : 0)) || 0;
+  if (total === 0) return [];
+  const count = slimLimit > 0 ? Math.min(total, slimLimit) : total;
+  const ver = car.updatedAt ? new Date(car.updatedAt).getTime() : 1;
+  return Array.from({ length: count }, (_, idx) => `${origin}/api/cars/${encodeURIComponent(car.id)}/image/${idx}?v=${ver}`);
+};
+
+const hydrateExpiredFlash = (car, now) => {
+  if (car.flashSale?.active && car.flashSale?.endsAt) {
+    const endMs = new Date(car.flashSale.endsAt).getTime();
+    if (Number.isFinite(endMs) && endMs <= now) {
+      return { ...car, flashSale: { ...car.flashSale, active: false } };
+    }
+  }
+  return car;
+};
+
+let coverWarmingPromise = null;
+
+export const loadAllCarsMeta = async () => {
+  const cached = getCarsMetaCache();
+  if (cached) return cached;
+
+  const existingInFlight = getCarsMetaInFlight();
+  if (existingInFlight) return existingInFlight;
+
+  const reqPromise = (async () => {
+    const rawCars = await Car.aggregate([
+      { $match: {} },
+      { $addFields: { imageCount: { $size: { $ifNull: ["$images", []] } } } },
+      { $project: { images: 0 } },
+    ]);
+    const sorted = sortCarsByOrder(rawCars);
+    setCarsMetaCache(sorted);
+    return sorted;
+  })().finally(() => {
+    setCarsMetaInFlight(null);
+  });
+
+  setCarsMetaInFlight(reqPromise);
+  return reqPromise;
+};
+
+export const warmCarCoverImages = async () => {
+  if (coverWarmingPromise) return coverWarmingPromise;
+  coverWarmingPromise = (async () => {
+    try {
+      const meta = await loadAllCarsMeta();
+      const ids = meta.filter((c) => Number(c.imageCount) > 0 && !getCachedCarImage(c.id, 0)).map((c) => c.id);
+      const BATCH = 15;
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const sliceIds = ids.slice(i, i + BATCH);
+        const docs = await Car.find(
+          { id: { $in: sliceIds } },
+          { id: 1, images: { $slice: 1 } }
+        ).lean();
+        for (const doc of docs) {
+          if (doc?.id && Array.isArray(doc.images) && doc.images[0]) {
+            setCachedCarImage(doc.id, 0, doc.images[0]);
+          }
+        }
+      }
+      if (ids.length > 0) {
+        console.log(`[Cache] Warmed ${ids.length} car cover images in memory.`);
+      }
+    } catch (err) {
+      console.warn("[Cache] Car cover warmup warning:", err?.message || err);
+    } finally {
+      coverWarmingPromise = null;
+    }
+  })();
+  return coverWarmingPromise;
+};
+
+// GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, noImages, imageLimit, ids, skip, limit, raw)
 export const getCars = async (req, res) => {
   try {
-    const { brand, category, flashOnly, homeOnly, search, slim, noImages, imageLimit, ids, skip, limit } = req.query;
-    const filter = {};
+    const { brand, category, flashOnly, homeOnly, search, slim, noImages, imageLimit, ids, skip, limit, raw } = req.query;
+
+    if (raw === "true") {
+      const filter = {};
+      if (brand && brand !== "ALL") filter.brand = new RegExp(brand, "i");
+      const rawDocs = await Car.find(filter).lean();
+      return res.json({ success: true, count: rawDocs.length, data: sortCarsByOrder(rawDocs) });
+    }
+
+    const allMeta = await loadAllCarsMeta();
+    const now = Date.now();
+
+    let filtered = allMeta.map((car) => hydrateExpiredFlash(car, now));
 
     if (brand && brand !== "ALL") {
-      filter.brand = new RegExp(brand, "i");
+      const brandReg = new RegExp(brand, "i");
+      filtered = filtered.filter((c) => brandReg.test(String(c.brand || "")));
     }
-    const andConditions = [];
     if (category && category !== "ALL") {
       const catReg = new RegExp(category, "i");
-      andConditions.push({ $or: [{ category: catReg }, { categories: catReg }] });
+      filtered = filtered.filter(
+        (c) =>
+          catReg.test(String(c.category || "")) ||
+          (Array.isArray(c.categories) && c.categories.some((x) => catReg.test(String(x || ""))))
+      );
     }
     if (flashOnly === "true") {
-      andConditions.push({ "flashSale.active": true });
+      filtered = filtered.filter((c) => Boolean(c.flashSale?.active));
     }
     if (homeOnly === "true") {
-      andConditions.push({ featuredOnHome: { $ne: false } });
+      filtered = filtered.filter((c) => c.featuredOnHome !== false);
     }
     if (ids && typeof ids === "string") {
-      const idList = ids
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      if (idList.length > 0) {
-        andConditions.push({ id: { $in: idList } });
+      const idSet = new Set(ids.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+      if (idSet.size > 0) {
+        filtered = filtered.filter((c) => idSet.has(String(c.id || "").toLowerCase()));
       }
     }
     if (search) {
-      andConditions.push({
-        $or: [
-          { name: new RegExp(search, "i") },
-          { brand: new RegExp(search, "i") },
-          { location: new RegExp(search, "i") }
-        ]
-      });
-    }
-    if (andConditions.length === 1) {
-      Object.assign(filter, andConditions[0]);
-    } else if (andConditions.length > 1) {
-      filter.$and = andConditions;
+      const searchReg = new RegExp(search, "i");
+      filtered = filtered.filter(
+        (c) =>
+          searchReg.test(String(c.name || "")) ||
+          searchReg.test(String(c.brand || "")) ||
+          searchReg.test(String(c.location || ""))
+      );
     }
 
-    // IMPORTANT: Do NOT .sort() in MongoDB without index because large base64 image arrays exceed MongoDB's 32MB sort RAM limit (500 error).
-    // Fast metadata mode (noImages=true or imageLimit=0) omits heavy base64 images (~300KB for ~200 cars);
-    // slim=true projects only the 1st cover image ($slice: 1).
+    const origin = getRequestOrigin(req);
     const parsedLimit = Number(imageLimit);
-    const projection =
-      noImages === "true" || imageLimit === "0"
-        ? { images: 0 }
-        : parsedLimit > 0
-        ? { images: { $slice: parsedLimit } }
-        : slim === "true"
-        ? { images: { $slice: 1 } }
-        : {};
-    const rawCars = await Car.find(filter, projection).lean();
-    const now = Date.now();
-    const hydratedCars = rawCars.map((car) => {
-      if (car.flashSale?.active && car.flashSale?.endsAt) {
-        const endMs = new Date(car.flashSale.endsAt).getTime();
-        if (Number.isFinite(endMs) && endMs <= now) {
-          return { ...car, flashSale: { ...car.flashSale, active: false } };
-        }
-      }
-      return car;
-    });
-    const finalList =
-      flashOnly === "true"
-        ? hydratedCars.filter((car) => Boolean(car.flashSale?.active))
-        : hydratedCars;
-    const sortedCars = sortCarsByOrder(finalList);
+    const omitImages = noImages === "true" || imageLimit === "0";
+    const sliceLimit = parsedLimit > 0 ? parsedLimit : slim === "true" ? 1 : 0;
+
+    const withImageUrls = filtered.map((car) => ({
+      ...car,
+      images: buildCarImageUrls(car, origin, sliceLimit, omitImages),
+    }));
+
     const parsedSkip = Math.max(0, Number(skip) || 0);
     const parsedPageLimit = Number(limit);
-    const cars =
-      parsedPageLimit > 0 ? sortedCars.slice(parsedSkip, parsedSkip + parsedPageLimit) : sortedCars;
-    return res.json({ success: true, count: cars.length, total: sortedCars.length, data: cars });
+    const paged =
+      parsedPageLimit > 0 ? withImageUrls.slice(parsedSkip, parsedSkip + parsedPageLimit) : withImageUrls;
+
+    return res.json({ success: true, count: paged.length, total: withImageUrls.length, data: paged });
   } catch (error) {
     console.error("[Get Cars Error]:", error);
     return res.status(500).json({ success: false, message: error.message });
@@ -96,15 +173,80 @@ export const getCarById = async (req, res) => {
   try {
     const rawId = req.params.id || "";
     const escapedId = rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    if (req.query.raw === "true") {
+      const car =
+        (await Car.findOne({ id: rawId }).lean()) ||
+        (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }).lean());
+      if (!car) {
+        return res.status(404).json({ success: false, message: "Car not found" });
+      }
+      return res.json({ success: true, data: car });
+    }
+
+    // Serve lightweight fast response with proxy image URLs from cache when available
+    const allMeta = await loadAllCarsMeta();
+    const metaMatch = allMeta.find((c) => String(c.id || "").toLowerCase() === rawId.toLowerCase());
+    if (metaMatch) {
+      const origin = getRequestOrigin(req);
+      const hydrated = hydrateExpiredFlash(metaMatch, Date.now());
+      return res.json({
+        success: true,
+        data: {
+          ...hydrated,
+          images: buildCarImageUrls(hydrated, origin, 0, false),
+        },
+      });
+    }
+
     const car =
       (await Car.findOne({ id: rawId }).lean()) ||
       (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }).lean());
     if (!car) {
       return res.status(404).json({ success: false, message: "Car not found" });
     }
-    return res.json({ success: true, data: car });
+    const origin = getRequestOrigin(req);
+    return res.json({
+      success: true,
+      data: {
+        ...hydrateExpiredFlash(car, Date.now()),
+        images: buildCarImageUrls(car, origin, 0, false),
+      },
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// GET /api/cars/:id/image/:idx (Fast binary image serving with RAM cache + browser HTTP cache)
+export const getCarImage = async (req, res) => {
+  try {
+    const rawId = req.params.id || "";
+    const idx = Math.max(0, Number(req.params.idx) || 0);
+
+    const cached = getCachedCarImage(rawId, idx);
+    if (cached) {
+      return sendParsedMedia(res, cached);
+    }
+
+    const escapedId = rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const doc =
+      (await Car.findOne({ id: rawId }, { id: 1, images: 1 }).lean()) ||
+      (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }, { id: 1, images: 1 }).lean());
+
+    if (!doc || !Array.isArray(doc.images) || doc.images.length === 0) {
+      return res.status(404).end();
+    }
+
+    doc.images.forEach((imgStr, i) => {
+      if (imgStr) setCachedCarImage(doc.id || rawId, i, imgStr);
+    });
+
+    const parsed = getCachedCarImage(doc.id || rawId, idx);
+    return sendParsedMedia(res, parsed);
+  } catch (error) {
+    console.error("[Get Car Image Error]:", error);
+    return res.status(500).end();
   }
 };
 
@@ -123,7 +265,14 @@ export const createCar = async (req, res) => {
     });
 
     await car.save();
-    return res.status(201).json({ success: true, message: "Car created in MongoDB", data: car });
+    invalidateCarsCache(newId);
+    const origin = getRequestOrigin(req);
+    const plain = car.toObject();
+    return res.status(201).json({
+      success: true,
+      message: "Car created in MongoDB",
+      data: { ...plain, images: buildCarImageUrls(plain, origin, 0, false) }
+    });
   } catch (error) {
     console.error("[Create Car Error]:", error);
     return res.status(400).json({ success: false, message: error.message });
@@ -139,6 +288,29 @@ export const updateCar = async (req, res) => {
       updates.order = Number.isFinite(parsedOrder) && parsedOrder > 0 ? Math.floor(parsedOrder) : 9999;
     }
 
+    // Preserve original stored images in MongoDB if the editor submitted back our proxy URLs
+    if (Array.isArray(updates.images)) {
+      const hasProxyUrls = updates.images.some(
+        (u) => typeof u === "string" && /\/api\/cars\/[^/]+\/image\/\d+/.test(u)
+      );
+      if (hasProxyUrls) {
+        const existing = await Car.findOne({ id: req.params.id }, { images: 1 }).lean();
+        if (existing && Array.isArray(existing.images)) {
+          updates.images = updates.images
+            .map((u) => {
+              if (typeof u === "string") {
+                const match = u.match(/\/api\/cars\/[^/]+\/image\/(\d+)/);
+                if (match) {
+                  return existing.images[Number(match[1])] || "";
+                }
+              }
+              return u;
+            })
+            .filter(Boolean);
+        }
+      }
+    }
+
     const car = await Car.findOneAndUpdate(
       { id: req.params.id },
       { $set: updates },
@@ -149,7 +321,14 @@ export const updateCar = async (req, res) => {
       return res.status(404).json({ success: false, message: "Car not found" });
     }
 
-    return res.json({ success: true, message: "Car updated in MongoDB", data: car });
+    invalidateCarsCache(car.id);
+    const origin = getRequestOrigin(req);
+    const plain = car.toObject();
+    return res.json({
+      success: true,
+      message: "Car updated in MongoDB",
+      data: { ...plain, images: buildCarImageUrls(plain, origin, 0, false) }
+    });
   } catch (error) {
     console.error("[Update Car Error]:", error);
     return res.status(400).json({ success: false, message: error.message });
@@ -170,6 +349,7 @@ export const toggleFeaturedHome = async (req, res) => {
       return res.status(404).json({ success: false, message: "Car not found" });
     }
 
+    invalidateCarsCache(car.id);
     return res.json({ success: true, message: "Home showcase updated", data: car });
   } catch (error) {
     return res.status(400).json({ success: false, message: error.message });
@@ -198,6 +378,7 @@ export const toggleFlashSale = async (req, res) => {
     };
 
     await car.save();
+    invalidateCarsCache(car.id);
     return res.json({ success: true, message: "Flash Sale offer updated in MongoDB", data: car });
   } catch (error) {
     return res.status(400).json({ success: false, message: error.message });
@@ -211,6 +392,7 @@ export const deleteCar = async (req, res) => {
     if (!car) {
       return res.status(404).json({ success: false, message: "Car not found" });
     }
+    invalidateCarsCache(req.params.id);
     return res.json({ success: true, message: "Car deleted from MongoDB" });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
