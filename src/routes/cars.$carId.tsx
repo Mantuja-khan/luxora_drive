@@ -6,6 +6,8 @@ import {
   type CurrencyCode,
   type CurrencyConfig,
   useSyncedCurrency,
+  computeWeeklyDiscount,
+  computeMonthlyDiscount,
 } from "@/lib/price-filter";
 import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
@@ -631,7 +633,7 @@ function CarDetailPage() {
     carImages[5] || carImages[2] || carImages[0] || luxoraLogoWhite,
   ];
 
-  // Savings calculations: True percentage discounts only
+  // Savings calculations: Daily rate multiplied by 7 (Weekly) and 30 (Monthly) vs configured rates
   const dailySavePct =
     car.originalDailyRate > car.dailyRate
       ? Math.round(((car.originalDailyRate - car.dailyRate) / car.originalDailyRate) * 100)
@@ -639,23 +641,13 @@ function CarDetailPage() {
       ? car.flashSale.discountPercent
       : 0;
 
-  const weeklyOriginal =
-    car.originalWeeklyRate || (car.originalDailyRate ? Math.round(car.originalDailyRate * 7 * 0.9) : 0);
-  const weeklySavePct =
-    weeklyOriginal > car.weeklyRate
-      ? Math.round(((weeklyOriginal - car.weeklyRate) / weeklyOriginal) * 100)
-      : isFlash && car.flashSale?.discountPercent
-      ? car.flashSale.discountPercent
-      : 0;
+  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate);
+  const weeklyOriginal = weeklyComputed.baseTotal;
+  const weeklySavePct = weeklyComputed.discountPercent;
 
-  const monthlyOriginal =
-    car.originalMonthlyRate || (car.originalDailyRate ? Math.round(car.originalDailyRate * 30 * 0.8) : 0);
-  const monthlySavePct =
-    monthlyOriginal > car.monthlyRate
-      ? Math.round(((monthlyOriginal - car.monthlyRate) / monthlyOriginal) * 100)
-      : isFlash && car.flashSale?.discountPercent
-      ? car.flashSale.discountPercent
-      : 0;
+  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
+  const monthlyOriginal = monthlyComputed.baseTotal;
+  const monthlySavePct = monthlyComputed.discountPercent;
 
   const currentRate =
     selectedPlan === "daily"
@@ -929,7 +921,7 @@ function CarDetailPage() {
             {/* 3 Horizontal Action Buttons (WhatsApp Green, Call Us Red, Inquire Now Black/Gold - Rounded None) */}
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               
-              {/* WhatsApp Button (Green with actual WhatsApp SVG icon) */}
+              {/* WhatsApp Button (Green -> White bg & Black text on hover) */}
               <a
                 href={`https://wa.me/?text=Hi%20Luxora%20Drive%2C%20I%20want%20to%20rent%20the%20${encodeURIComponent(
                   car.name
@@ -938,11 +930,11 @@ function CarDetailPage() {
                 )})`}
                 target="_blank"
                 rel="noreferrer"
-                className="bg-[#1E7E34] hover:bg-[#186429] text-white py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
+                className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
                 <svg
                   viewBox="0 0 32 32"
-                  className="w-4 h-4 fill-white shrink-0"
+                  className="w-4 h-4 fill-white group-hover:fill-black shrink-0 transition-colors"
                   xmlns="http://www.w3.org/2000/svg"
                 >
                   <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -950,16 +942,16 @@ function CarDetailPage() {
                 <span className="truncate">WhatsApp</span>
               </a>
 
-              {/* Call Us Button (Red) */}
+              {/* Call Us Button (Red -> White bg & Black text on hover) */}
               <a
                 href="tel:9953255154"
-                className="bg-[#B30006] hover:bg-[#8f0005] text-white py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
+                className="group bg-[#B30006] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
-                <Phone className="w-4 h-4 shrink-0" />
+                <Phone className="w-4 h-4 shrink-0 group-hover:text-black transition-colors" />
                 <span className="truncate">Call Us</span>
               </a>
 
-              {/* Inquire Now Button (Black / Yellow Accent) */}
+              {/* Inquire Now Button (Black/Gold -> White bg & Black text on hover) */}
               <button
                 type="button"
                 onClick={() =>
@@ -971,9 +963,9 @@ function CarDetailPage() {
                     selectedPlanLabel: `${selectedPlan.toUpperCase()} Plan`,
                   })
                 }
-                className="bg-black hover:bg-neutral-900 text-white border border-[#FFE600]/40 py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center cursor-pointer"
+                className="group bg-black hover:bg-white text-white hover:text-black border border-[#FFE600]/40 hover:border-white py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-[#FFE600] shrink-0" />
+                <Sparkles className="w-4 h-4 text-[#FFE600] group-hover:text-black shrink-0 transition-colors" />
                 <span className="truncate">Inquire Now</span>
               </button>
             </div>
@@ -1283,13 +1275,11 @@ function CarDetailPage() {
               const dailyPct =
                 card.originalDailyRate > card.dailyRate
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
-                  : "24%";
+                  : "";
 
-              const monthlyOriginalRate = card.originalMonthlyRate || Math.round(card.originalDailyRate * 30 * 0.8);
-              const monthlyPct =
-                monthlyOriginalRate > card.monthlyRate
-                  ? `${Math.round(((monthlyOriginalRate - card.monthlyRate) / monthlyOriginalRate) * 100)}%`
-                  : "39%";
+              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+              const monthlyOriginalRate = relMonthly.baseTotal;
+              const monthlyPct = relMonthly.discountPercent > 0 ? `${relMonthly.discountPercent}%` : "";
 
               return (
                 <div
@@ -1371,10 +1361,10 @@ function CarDetailPage() {
                     <a
                       href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute right-3 top-3 w-8 h-8 rounded-none bg-[#B30006] hover:bg-[#8f0005] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      className="group/call absolute right-3 top-3 w-8 h-8 rounded-none bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
                     >
-                      <Phone className="w-4 h-4 fill-white" />
+                      <Phone className="w-4 h-4 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
                     </a>
 
                     {/* Car Image auto-adjusted so full car shows clearly without cutting */}
@@ -1422,12 +1412,14 @@ function CarDetailPage() {
                           </span>
                           <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
-                          <span className="text-neutral-500 line-through">
-                            {formatCurrency(monthlyOriginalRate)}
-                          </span>
-                          <span className="font-bold text-emerald-400">{monthlyPct}</span>
-                        </div>
+                        {monthlyPct && (
+                          <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
+                            <span className="text-neutral-500 line-through">
+                              {formatCurrency(monthlyOriginalRate)}
+                            </span>
+                            <span className="font-bold text-emerald-400">{monthlyPct}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1448,11 +1440,11 @@ function CarDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
-                          className="w-3.5 h-3.5 fill-white shrink-0"
+                          className="w-3.5 h-3.5 fill-white group-hover/wa:fill-black shrink-0 transition-colors"
                           xmlns="http://www.w3.org/2000/svg"
                         >
                           <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -1471,7 +1463,7 @@ function CarDetailPage() {
                             selectedPlanLabel: "DAILY Plan",
                           });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
                         <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                       </button>

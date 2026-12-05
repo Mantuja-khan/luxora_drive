@@ -607,20 +607,28 @@ export const loginAdminServerFn = createServerFn({ method: "POST" })
       });
     }
 
-    // If backend explicitly rejected credentials (401/400), return the error
+    // If backend explicitly rejected credentials (401/400/429), return the error
     if (res.status > 0) {
       return cleanJson({
         success: false,
+        status: res.status,
+        locked: Boolean(res.raw?.locked || res.status === 429),
+        lockedUntil: res.raw?.lockedUntil || null,
+        remainingAttempts: res.raw?.remainingAttempts,
         message: res.message || "Invalid credentials"
       });
     }
 
     // Offline fallback ONLY on localhost when backend server isn't running
-    if (isLocalhostEnv() && data.email === "admin@luxoradrive.com" && data.password === "admin123") {
+    if (
+      isLocalhostEnv() &&
+      String(data.email || "").trim().toLowerCase() === "luxoradriveuae@gmail.com" &&
+      data.password === "luxorauae@789"
+    ) {
       return cleanJson({
         success: true,
         user: {
-          email: "admin@luxoradrive.com",
+          email: "luxoradriveuae@gmail.com",
           role: "Fleet Director & Super Admin",
           name: "Luxora Master Admin"
         },

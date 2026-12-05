@@ -114,6 +114,6 @@ export const faqList: FaqItem[] = [
   },
   {
     q: "How can I contact LUXORA DRIVE?",
-    a: "You can reach our team through: Website: www.luxoradrive.com | WhatsApp: +91 99532 55154 | Email: luxoradriveuae@gamil.com | Location: Dubai, United Arab Emirates. Our team aims to assist with enquiries, vehicle selection and booking coordination.",
+    a: "You can reach our team through: Website: www.luxoradrive.com | WhatsApp: +91 99532 55154 | Email: luxoradriveuae@gmail.com | Location: Dubai, United Arab Emirates. Our team aims to assist with enquiries, vehicle selection and booking coordination.",
   },
 ];

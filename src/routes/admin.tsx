@@ -200,12 +200,20 @@ function AdminDashboardPage() {
   // Navigation Tabs: 'cars' | 'categories' | 'brands'
   const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands">("cars");
 
-  // Auth state
+  // Auth state & 3-Attempt 24-Hour Browser Lockout Guard
+  const AUTH_GUARD_KEY = "luxora_admin_auth_guard";
+  const MAX_AUTH_ATTEMPTS = 3;
+  const AUTH_LOCKOUT_MS = 24 * 60 * 60 * 1000;
+  const ADMIN_AUTH_EMAIL = "luxoradriveuae@gmail.com";
+  const ADMIN_AUTH_PASS = "luxorauae@789";
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [authEmail, setAuthEmail] = useState<string>("admin@luxoradrive.com");
-  const [authPassword, setAuthPassword] = useState<string>("admin123");
+  const [authEmail, setAuthEmail] = useState<string>("");
+  const [authPassword, setAuthPassword] = useState<string>("");
   const [loginError, setLoginError] = useState<string>("");
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [lockedUntilMs, setLockedUntilMs] = useState<number | null>(null);
+  const [lockNowTick, setLockNowTick] = useState<number>(() => Date.now());
 
   // Cars State
   const [cars, setCars] = useState<CarDocument[]>(INITIAL_FLEET);
@@ -269,6 +277,18 @@ function AdminDashboardPage() {
     window.addEventListener("luxora:auth-expired", handleAuthExpired);
 
     const token = localStorage.getItem("luxora_admin_token");
+    try {
+      const guardRaw = localStorage.getItem(AUTH_GUARD_KEY);
+      if (guardRaw) {
+        const parsedGuard = JSON.parse(guardRaw);
+        if (parsedGuard?.lockedUntil && Date.now() < Number(parsedGuard.lockedUntil)) {
+          setLockedUntilMs(Number(parsedGuard.lockedUntil));
+        } else if (parsedGuard?.lockedUntil && Date.now() >= Number(parsedGuard.lockedUntil)) {
+          localStorage.removeItem(AUTH_GUARD_KEY);
+          setLockedUntilMs(null);
+        }
+      }
+    } catch {}
     if (token) {
       const isLegacyFake =
         token.startsWith("demo-token-") ||
@@ -296,6 +316,73 @@ function AdminDashboardPage() {
     };
   }, []);
 
+  const isAuthLocked = Boolean(lockedUntilMs && lockNowTick < lockedUntilMs);
+
+  useEffect(() => {
+    if (!lockedUntilMs) return;
+    const interval = setInterval(() => {
+      const now = Date.now();
+      setLockNowTick(now);
+      if (now >= lockedUntilMs) {
+        setLockedUntilMs(null);
+        setLoginError("");
+        try {
+          localStorage.removeItem(AUTH_GUARD_KEY);
+        } catch {}
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockedUntilMs]);
+
+  const formatLockoutRemaining = (untilMs: number): string => {
+    const diff = Math.max(0, Math.ceil((untilMs - lockNowTick) / 1000));
+    const hrs = Math.floor(diff / 3600);
+    const mins = Math.floor((diff % 3600) / 60);
+    const secs = diff % 60;
+    return `${String(hrs).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+  };
+
+  const recordFailedAuthAttempt = (overrideLockedUntil?: number | null) => {
+    const now = Date.now();
+    if (overrideLockedUntil && overrideLockedUntil > now) {
+      try {
+        localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify({ attempts: MAX_AUTH_ATTEMPTS, lockedUntil: overrideLockedUntil }));
+      } catch {}
+      setLockedUntilMs(overrideLockedUntil);
+      setLockNowTick(now);
+      setLoginError("Too many failed attempts. Admin login is disabled in this browser for 24 hours.");
+      return;
+    }
+
+    let prevAttempts = 0;
+    try {
+      const raw = localStorage.getItem(AUTH_GUARD_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed?.lockedUntil || now >= Number(parsed.lockedUntil)) {
+          prevAttempts = Number(parsed?.attempts) || 0;
+        }
+      }
+    } catch {}
+
+    const nextAttempts = prevAttempts + 1;
+    if (nextAttempts >= MAX_AUTH_ATTEMPTS) {
+      const until = now + AUTH_LOCKOUT_MS;
+      try {
+        localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify({ attempts: nextAttempts, lockedUntil: until }));
+      } catch {}
+      setLockedUntilMs(until);
+      setLockNowTick(now);
+      setLoginError("Too many failed login attempts (3/3). Access is disabled in this browser for 24 hours.");
+    } else {
+      try {
+        localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify({ attempts: nextAttempts, lockedUntil: null }));
+      } catch {}
+      const remaining = MAX_AUTH_ATTEMPTS - nextAttempts;
+      setLoginError(`Invalid email or password. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining before 24-hour lock.`);
+    }
+  };
+
   const fetchAllData = async () => {
     fetchCars();
     fetchCategories();
@@ -304,20 +391,48 @@ function AdminDashboardPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const now = Date.now();
+    try {
+      const guardRaw = localStorage.getItem(AUTH_GUARD_KEY);
+      if (guardRaw) {
+        const parsed = JSON.parse(guardRaw);
+        if (parsed?.lockedUntil && now < Number(parsed.lockedUntil)) {
+          setLockedUntilMs(Number(parsed.lockedUntil));
+          setLockNowTick(now);
+          setLoginError("Too many failed attempts. Please wait 24 hours before logging in again.");
+          return;
+        }
+        if (parsed?.lockedUntil && now >= Number(parsed.lockedUntil)) {
+          localStorage.removeItem(AUTH_GUARD_KEY);
+          setLockedUntilMs(null);
+        }
+      }
+    } catch {}
+
+    const normalizedEmail = authEmail.trim().toLowerCase();
+    if (normalizedEmail !== ADMIN_AUTH_EMAIL || authPassword !== ADMIN_AUTH_PASS) {
+      recordFailedAuthAttempt();
+      return;
+    }
+
     setIsLoggingIn(true);
     setLoginError("");
 
     try {
-      const res = await loginAdminServerFn({
-        data: { email: authEmail, password: authPassword }
+      const res: any = await loginAdminServerFn({
+        data: { email: normalizedEmail, password: authPassword }
       });
 
       if (res.success && res.token) {
+        try { localStorage.removeItem(AUTH_GUARD_KEY); } catch {}
+        setLockedUntilMs(null);
         localStorage.setItem("luxora_admin_token", res.token);
         setIsAuthenticated(true);
         fetchAllData();
+      } else if (res.locked || res.status === 429) {
+        recordFailedAuthAttempt(res.lockedUntil || now + AUTH_LOCKOUT_MS);
       } else {
-        setLoginError(res.message || "Invalid credentials.");
+        recordFailedAuthAttempt();
       }
     } catch (err: any) {
       setLoginError(err?.message || "Unable to login. Please verify backend API connection.");
@@ -1360,12 +1475,12 @@ function AdminDashboardPage() {
   // If not logged in, show Login Screen
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-neutral-950 text-white flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
+      <div className="min-h-screen bg-neutral-950 text-white flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden font-sans">
         {/* Back to website button */}
-        <div className="absolute top-6 left-6 z-20">
+        <div className="w-full max-w-md mb-4 sm:mb-0 sm:absolute sm:top-6 sm:left-6 sm:w-auto z-20">
           <Link
             to="/"
-            className="flex items-center gap-2 text-neutral-400 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors py-2 px-4 rounded-none bg-neutral-900 border border-neutral-800 hover:border-[#FFE600]"
+            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors py-2 px-4 rounded-none bg-neutral-900 border border-neutral-800 hover:border-[#FFE600]"
           >
             <ArrowLeft className="w-4 h-4 text-[#FFE600]" />
             Back to Showroom
@@ -1373,37 +1488,34 @@ function AdminDashboardPage() {
         </div>
 
         {/* Admin Login Card */}
-        <div className="w-full max-w-md bg-[#12141c] border border-neutral-800 rounded-none p-8 shadow-2xl relative z-10">
+        <div className="w-full max-w-md bg-[#12141c] border border-neutral-800 rounded-none p-5 sm:p-8 shadow-2xl relative z-10">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-none bg-[#FFE600] text-black mb-3 shadow-lg font-black text-2xl font-poster">
+            <div className="inline-flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-none bg-[#FFE600] text-black mb-3 shadow-lg font-black text-xl sm:text-2xl font-poster">
               L
             </div>
-            <h2 className="text-xl font-black text-white uppercase font-poster tracking-wide">
+            <h2 className="text-lg sm:text-xl font-black text-white uppercase font-poster tracking-wide">
               Luxora Fleet Admin
             </h2>
             <p className="text-xs text-neutral-400 mt-1">
-              Authorized Personnel Portal &bull; Fleet & Content Control
+              Authorized Personnel Portal &bull; Fleet &amp; Content Control
             </p>
-
-            <div className="mt-4 p-3 bg-neutral-900/80 border border-neutral-800 text-left text-xs space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-neutral-500 font-medium">Demo Email:</span>
-                <span className="font-mono text-[#FFE600] font-semibold">admin@luxoradrive.com</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-500 font-medium">Password:</span>
-                <span className="font-mono text-white font-semibold">admin123</span>
-              </div>
-              <div className="flex justify-between pt-1 border-t border-neutral-800">
-                <span className="text-neutral-500 font-medium">Status:</span>
-                <span className="text-white font-bold flex items-center gap-1">
-                  <Database className="w-3 h-3 text-[#FFE600]" /> System Ready
-                </span>
-              </div>
-            </div>
           </div>
 
-          {loginError && (
+          {isAuthLocked && lockedUntilMs && (
+            <div className="mb-4 p-3.5 rounded-none bg-rose-950/80 border border-rose-700 text-rose-200 text-xs text-center space-y-1">
+              <div className="font-black uppercase tracking-wider text-rose-300">
+                Account Locked for 24 Hours
+              </div>
+              <p className="text-[11px]">
+                3 incorrect login attempts detected. Try again in{" "}
+                <span className="font-mono font-black text-[#FFE600]">
+                  {formatLockoutRemaining(lockedUntilMs)}
+                </span>
+              </p>
+            </div>
+          )}
+
+          {loginError && !isAuthLocked && (
             <div className="mb-4 p-3 rounded-none bg-rose-950/60 border border-rose-800 text-rose-300 text-xs text-center font-bold">
               {loginError}
             </div>
@@ -1417,10 +1529,11 @@ function AdminDashboardPage() {
               <input
                 type="email"
                 required
+                disabled={isAuthLocked || isLoggingIn}
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
-                placeholder="admin@luxoradrive.com"
-                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600"
+                placeholder="Enter admin email"
+                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -1431,24 +1544,29 @@ function AdminDashboardPage() {
               <input
                 type="password"
                 required
+                disabled={isAuthLocked || isLoggingIn}
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder="admin123"
-                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600"
+                placeholder="Enter admin password"
+                className="w-full px-4 py-2.5 rounded-none bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#FFE600] transition-all placeholder:text-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
 
             <Button
               type="submit"
-              disabled={isLoggingIn}
-              className="w-full py-3 bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase tracking-wider text-xs rounded-none transition-all shadow-md mt-2 cursor-pointer"
+              disabled={isLoggingIn || isAuthLocked}
+              className="w-full py-3 bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black uppercase tracking-wider text-xs rounded-none transition-all shadow-md mt-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoggingIn ? "Authenticating..." : "Sign In to Admin Panel"}
+              {isAuthLocked
+                ? "Login Locked (24h)"
+                : isLoggingIn
+                ? "Authenticating..."
+                : "Sign In to Admin Panel"}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-[11px] text-neutral-500 font-medium">
-            Luxora Drive &bull; Fleet Administration Portal
+            Luxora Drive &bull; Protected Admin Access
           </div>
         </div>
       </div>
@@ -1459,77 +1577,98 @@ function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[#07080b] text-neutral-200 flex flex-col font-sans selection:bg-[#FFE600] selection:text-black">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#0d0e15]/95 border-b border-neutral-800 backdrop-blur-md px-4 sm:px-8 lg:px-12 py-3.5 shadow-md">
-        <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          {/* Logo & Status */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-black text-lg shadow-sm font-poster">
-              L
+      <header className="sticky top-0 z-40 bg-[#0d0e15]/95 border-b border-neutral-800 backdrop-blur-md px-3 sm:px-8 lg:px-12 py-3 shadow-md">
+        <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
+            {/* Logo & Status */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-none bg-[#FFE600] text-black flex items-center justify-center font-black text-base sm:text-lg shadow-sm font-poster shrink-0">
+                L
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm sm:text-base font-black tracking-tight text-white font-poster uppercase truncate">
+                    Luxora Fleet Control
+                  </h1>
+                  <span className="px-1.5 py-0.5 rounded-none text-[9px] font-black bg-[#FFE600]/20 text-[#FFE600] border border-[#FFE600]/40 uppercase tracking-widest shrink-0">
+                    Live
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-neutral-400">
+                  <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                    <Database className="w-3 h-3 text-emerald-400" /> Online
+                  </span>
+                  <span>&bull;</span>
+                  <span className="text-neutral-500 truncate">Super Admin Mode</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-black tracking-tight text-white font-poster uppercase">
-                  Luxora Fleet Control
-                </h1>
-                <span className="px-1.5 py-0.5 rounded-none text-[9px] font-black bg-[#FFE600]/20 text-[#FFE600] border border-[#FFE600]/40 uppercase tracking-widest">
-                  Live
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-neutral-400">
-                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                  <Database className="w-3 h-3 text-emerald-400" /> System Online
-                </span>
-                <span>&bull;</span>
-                <span className="text-neutral-500">Super Admin Mode</span>
-              </div>
+
+            {/* Compact mobile Storefront + Logout */}
+            <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+              <Link
+                to="/"
+                target="_blank"
+                className="flex items-center gap-1 px-2.5 py-2 text-xs font-bold text-neutral-300 hover:text-white bg-[#141622] hover:bg-neutral-800 border border-neutral-800 rounded-none"
+                title="Storefront"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                onClick={handleLogout}
+                title="Sign Out"
+                className="p-2 text-neutral-400 hover:text-rose-400 rounded-none bg-[#141622] hover:bg-neutral-800 border border-neutral-800 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* Segmented Navigation Tabs */}
-          <div className="flex items-center bg-[#141622] p-1 border border-neutral-800 rounded-none self-start md:self-auto">
+          {/* Segmented Navigation Tabs (Mobile-Friendly Horizontal Scroll) */}
+          <div className="flex items-center bg-[#141622] p-1 border border-neutral-800 rounded-none w-full lg:w-auto overflow-x-auto">
             <button
               onClick={() => setActiveTab("cars")}
-              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`flex-1 lg:flex-initial px-3 sm:px-4 py-2 font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === "cars"
                   ? "bg-[#FFE600] text-black shadow-sm"
                   : "text-neutral-400 hover:text-white"
               }`}
             >
-              <Car className="w-4 h-4" />
+              <Car className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Vehicles ({cars.length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab("categories")}
-              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`flex-1 lg:flex-initial px-3 sm:px-4 py-2 font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === "categories"
                   ? "bg-[#FFE600] text-black shadow-sm"
                   : "text-neutral-400 hover:text-white"
               }`}
             >
-              <Layers className="w-4 h-4" />
+              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Categories ({categories.length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab("brands")}
-              className={`px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`flex-1 lg:flex-initial px-3 sm:px-4 py-2 font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === "brands"
                   ? "bg-[#FFE600] text-black shadow-sm"
                   : "text-neutral-400 hover:text-white"
               }`}
             >
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Brands ({brands.length})</span>
             </button>
           </div>
 
           {/* Right Action Buttons */}
-          <div className="flex items-center gap-2.5 self-end md:self-auto">
+          <div className="flex items-center gap-2.5 w-full lg:w-auto justify-stretch lg:justify-end">
             {activeTab === "cars" && (
               <Button
                 onClick={handleOpenAddCarModal}
-                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="w-full lg:w-auto bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[3]" /> Add Vehicle
               </Button>
@@ -1538,7 +1677,7 @@ function AdminDashboardPage() {
             {activeTab === "categories" && (
               <Button
                 onClick={handleOpenAddCategoryModal}
-                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="w-full lg:w-auto bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[3]" /> Add Category
               </Button>
@@ -1547,7 +1686,7 @@ function AdminDashboardPage() {
             {activeTab === "brands" && (
               <Button
                 onClick={handleOpenAddBrandModal}
-                className="bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="w-full lg:w-auto bg-[#FFE600] hover:bg-[#ffe81a] text-black font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[3]" /> Add Brand
               </Button>
@@ -1556,16 +1695,16 @@ function AdminDashboardPage() {
             <Link
               to="/"
               target="_blank"
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-neutral-300 hover:text-white bg-[#141622] hover:bg-neutral-800 border border-neutral-800 rounded-none transition-colors"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-neutral-300 hover:text-white bg-[#141622] hover:bg-neutral-800 border border-neutral-800 rounded-none transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Storefront</span>
+              <span>Storefront</span>
             </Link>
 
             <button
               onClick={handleLogout}
               title="Sign Out"
-              className="p-2 text-neutral-400 hover:text-rose-400 rounded-none bg-[#141622] hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
+              className="hidden lg:block p-2 text-neutral-400 hover:text-rose-400 rounded-none bg-[#141622] hover:bg-neutral-800 border border-neutral-800 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1622,12 +1761,12 @@ function AdminDashboardPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 {/* Brand Filter */}
                 <select
                   value={filterBrand}
                   onChange={(e) => setFilterBrand(e.target.value)}
-                  className="px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
+                  className="w-full sm:w-auto px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
                 >
                   <option value="ALL">All Brands ({brands.length})</option>
                   {brandNames.map((b) => (
@@ -1639,7 +1778,7 @@ function AdminDashboardPage() {
                 <select
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
-                  className="px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
+                  className="w-full sm:w-auto px-3 py-2 rounded-none bg-neutral-900 border border-neutral-800 text-white text-xs font-semibold focus:outline-none focus:border-[#FFE600]"
                 >
                   <option value="ALL">All Categories ({categories.length})</option>
                   {categoryNames.map((c) => (
@@ -1651,20 +1790,20 @@ function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setFilterFlashOnly(!filterFlashOnly)}
-                  className={`px-3 py-2 rounded-none text-xs font-bold uppercase transition-colors cursor-pointer border ${
+                  className={`w-full sm:w-auto px-3 py-2 rounded-none text-[11px] sm:text-xs font-bold uppercase transition-colors cursor-pointer border ${
                     filterFlashOnly
                       ? "bg-[#FFE600] text-black border-[#FFE600]"
                       : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white"
                   }`}
                 >
-                  ⚡ Flash Deals Only
+                  ⚡ Flash Only
                 </button>
 
                 {/* Home Showcase Filter Toggle */}
                 <button
                   type="button"
                   onClick={() => setFilterHomeOnly(!filterHomeOnly)}
-                  className={`px-3 py-2 rounded-none text-xs font-bold uppercase transition-colors cursor-pointer border ${
+                  className={`w-full sm:w-auto px-3 py-2 rounded-none text-[11px] sm:text-xs font-bold uppercase transition-colors cursor-pointer border ${
                     filterHomeOnly
                       ? "bg-[#FFE600] text-black border-[#FFE600]"
                       : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white"
@@ -1675,9 +1814,146 @@ function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* Vehicles Table */}
+            {/* Vehicles Responsive View (Mobile Cards + Desktop Table) */}
             <div className="bg-[#12141e] border border-neutral-800 rounded-none overflow-hidden">
-              <div className="overflow-x-auto">
+              {/* Mobile Cards View (< md) */}
+              <div className="md:hidden divide-y divide-neutral-800/80">
+                {filteredCars.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-neutral-500">
+                    <Car className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="font-bold uppercase text-xs">No vehicles match current search or filters</p>
+                  </div>
+                ) : (
+                  filteredCars.map((car) => {
+                    const isFlash = isFlashDealActiveNow(car.flashSale);
+                    const remSec = car.flashSale?.endsAt ? getFlashRemainingSeconds(car.flashSale.endsAt) : null;
+                    const remHours = remSec !== null ? Math.ceil(remSec / 3600) : null;
+                    const isExpiredFlag = Boolean(car.flashSale?.active) && !isFlash;
+                    const isFeatured = car.featuredOnHome !== false;
+                    const currentOrderStr =
+                      typeof car.order === "number" && car.order > 0 && car.order < 9999
+                        ? String(car.order)
+                        : "";
+                    const draftVal = orderDrafts[car.id] ?? currentOrderStr;
+                    const hasDraftChange =
+                      orderDrafts[car.id] !== undefined && orderDrafts[car.id] !== currentOrderStr;
+
+                    return (
+                      <div key={car.id} className="p-3.5 space-y-3 text-xs">
+                        <div className="flex items-start gap-3">
+                          <div className="w-20 h-14 bg-black border border-neutral-800 overflow-hidden shrink-0">
+                            <img
+                              src={car.images?.[0] || "/supercars.webp"}
+                              alt={car.name}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <Link
+                                to="/cars/$carId"
+                                params={{ carId: car.id }}
+                                target="_blank"
+                                className="font-bold text-white hover:text-[#FFE600] text-sm leading-snug line-clamp-2"
+                              >
+                                {car.name}
+                              </Link>
+                              <div className="font-poster font-black text-xs text-[#FFE600] shrink-0">
+                                AED {car.dailyRate.toLocaleString()}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-neutral-900 text-white border border-neutral-800 uppercase">
+                                {car.brand}
+                              </span>
+                              <span className="text-[10px] text-neutral-400 truncate">
+                                {car.category}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-800/70">
+                          {/* Order # */}
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] text-neutral-500 font-bold uppercase">#</span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={draftVal}
+                              onChange={(e) =>
+                                setOrderDrafts((prev) => ({ ...prev, [car.id]: e.target.value }))
+                              }
+                              onBlur={() => {
+                                if (hasDraftChange) handleUpdateCarOrder(car, draftVal);
+                              }}
+                              placeholder="Auto"
+                              className="w-12 px-1 py-1 bg-neutral-900 border border-neutral-800 text-center text-xs font-black text-[#FFE600]"
+                            />
+                            {hasDraftChange && (
+                              <button
+                                type="button"
+                                disabled={savingOrderId === car.id}
+                                onClick={() => handleUpdateCarOrder(car, draftVal)}
+                                className="p-1 bg-[#FFE600] text-black font-black"
+                              >
+                                <Check className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Toggles + Actions */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFeaturedHome(car)}
+                              className={`px-2 py-1 text-[10px] font-bold uppercase border cursor-pointer ${
+                                isFeatured
+                                  ? "bg-emerald-950 text-emerald-400 border-emerald-800"
+                                  : "bg-neutral-900 text-neutral-500 border-neutral-800"
+                              }`}
+                            >
+                              {isFeatured ? "Home On" : "Hidden"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFlashSale(car)}
+                              className={`px-2 py-1 text-[10px] font-black uppercase border flex items-center gap-1 cursor-pointer ${
+                                isFlash
+                                  ? "bg-[#FFE600] text-black border-[#FFE600]"
+                                  : "bg-neutral-900 text-neutral-500 border-neutral-800"
+                              }`}
+                            >
+                              <Zap className={`w-3 h-3 ${isFlash ? "fill-black" : ""}`} />
+                              <span>{isFlash && remHours !== null ? `${remHours}h` : isExpiredFlag ? "Exp" : "Flash"}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditCarModal(car)}
+                              className="p-1.5 text-neutral-300 bg-neutral-900 border border-neutral-800 cursor-pointer"
+                              title="Edit Vehicle"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCar(car.id, car.name)}
+                              className="p-1.5 text-rose-400 bg-neutral-900 border border-neutral-800 cursor-pointer"
+                              title="Delete Vehicle"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs text-neutral-300">
                   <thead className="bg-[#0b0c12] text-neutral-400 uppercase text-[10px] tracking-wider border-b border-neutral-800">
                     <tr>

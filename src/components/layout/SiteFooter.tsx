@@ -154,8 +154,8 @@ export function SiteFooter() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="mailto:info@fastercars.ae" className="hover:text-[#FFE600]">
-                    info@fastercars.ae
+                  <a href="mailto:luxoradriveuae@gmail.com" className="hover:text-[#FFE600]">
+                    luxoradriveuae@gmail.com
                   </a>
                 </li>
               </ul>

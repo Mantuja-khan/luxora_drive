@@ -251,3 +251,39 @@ export function usePriceFilter() {
     clearFilter,
   };
 }
+
+/**
+ * Computes weekly discount by comparing actual weeklyRate against dailyRate * 7.
+ */
+export function computeWeeklyDiscount(dailyRate: number, weeklyRate: number): {
+  baseTotal: number;
+  discountPercent: number;
+} {
+  const baseTotal = Math.round((Number(dailyRate) || 0) * 7);
+  const actual = Number(weeklyRate) || 0;
+  if (baseTotal > 0 && actual > 0 && actual < baseTotal) {
+    return {
+      baseTotal,
+      discountPercent: Math.round(((baseTotal - actual) / baseTotal) * 100),
+    };
+  }
+  return { baseTotal, discountPercent: 0 };
+}
+
+/**
+ * Computes monthly discount by comparing actual monthlyRate against dailyRate * 30.
+ */
+export function computeMonthlyDiscount(dailyRate: number, monthlyRate: number): {
+  baseTotal: number;
+  discountPercent: number;
+} {
+  const baseTotal = Math.round((Number(dailyRate) || 0) * 30);
+  const actual = Number(monthlyRate) || 0;
+  if (baseTotal > 0 && actual > 0 && actual < baseTotal) {
+    return {
+      baseTotal,
+      discountPercent: Math.round(((baseTotal - actual) / baseTotal) * 100),
+    };
+  }
+  return { baseTotal, discountPercent: 0 };
+}

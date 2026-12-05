@@ -117,23 +117,29 @@ export function ContactPage() {
                     href="https://wa.me/9953255154"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#25D366] transition-colors group"
+                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:bg-white hover:text-black hover:border-white transition-colors group"
                   >
-                    <div className="w-10 h-10 bg-[#1E7E34] text-white flex items-center justify-center shrink-0">
-                      <MessageCircle className="w-5 h-5" />
+                    <div className="w-10 h-10 bg-[#1E7E34] group-hover:bg-black text-white flex items-center justify-center shrink-0 transition-colors">
+                      <svg
+                        viewBox="0 0 32 32"
+                        className="w-5 h-5 fill-white shrink-0"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                      </svg>
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 group-hover:text-neutral-700 block">
                         WhatsApp Instant Booking
                       </span>
-                      <span className="text-base font-black text-white group-hover:text-[#25D366] transition-colors">
+                      <span className="text-base font-black text-white group-hover:text-black transition-colors">
                         9953255154
                       </span>
                     </div>
                   </a>
 
                   <a
-                    href="mailto:info@luxoradrive.com"
+                    href="mailto:luxoradriveuae@gmail.com"
                     className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#FFE600] transition-colors group"
                   >
                     <div className="w-10 h-10 bg-[#181b28] border border-neutral-700 text-[#FFE600] flex items-center justify-center shrink-0">
@@ -144,7 +150,7 @@ export function ContactPage() {
                         Email Concierge
                       </span>
                       <span className="text-sm sm:text-base font-bold text-white group-hover:text-[#FFE600] transition-colors">
-                        info@luxoradrive.com
+                        luxoradriveuae@gmail.com
                       </span>
                     </div>
                   </a>
@@ -229,9 +235,15 @@ export function ContactPage() {
                       href={whatsappPrefillUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-5 py-2.5 bg-[#1E7E34] hover:bg-[#186429] text-white font-bold text-xs uppercase flex items-center gap-2 transition-colors"
+                      className="group px-5 py-2.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black font-bold text-xs uppercase flex items-center gap-2 transition-colors"
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <svg
+                        viewBox="0 0 32 32"
+                        className="w-4 h-4 fill-white group-hover:fill-black shrink-0 transition-colors"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                      </svg>
                       <span>Send Directly on WhatsApp</span>
                     </a>
                     <button

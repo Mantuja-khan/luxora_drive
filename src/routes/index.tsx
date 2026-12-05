@@ -12,6 +12,7 @@ import {
   useSyncedCurrency,
   usePriceFilter,
   matchesPriceFilter,
+  computeMonthlyDiscount,
 } from "@/lib/price-filter";
 import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
@@ -795,9 +796,8 @@ function CarShowcasePage() {
       .then((serverCars) => {
         if (serverCars && serverCars.length > 0) {
           const converted: PorscheProductCard[] = serverCars.map((c) => {
-            const origMonthly = c.originalMonthlyRate || (c.monthlyRate ? Math.round(c.monthlyRate * 1.3) : c.dailyRate * 30);
             const mRate = c.monthlyRate || c.dailyRate * 22;
-            const mPct = origMonthly > mRate ? Math.round(((origMonthly - mRate) / origMonthly) * 100) : 25;
+            const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate);
             return {
               id: c.id,
               topBadge: c.brand?.toUpperCase(),
@@ -811,8 +811,8 @@ function CarShowcasePage() {
                   ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
                   : "",
               monthlyRate: mRate,
-              originalMonthlyRate: origMonthly,
-              monthlyDiscount: `SAVE ${mPct}%`,
+              originalMonthlyRate: monthlyCalc.baseTotal,
+              monthlyDiscount: monthlyCalc.discountPercent > 0 ? `SAVE ${monthlyCalc.discountPercent}%` : "",
               isFlashSale: Boolean(c.flashSale?.active),
               flashSaleBadge:
                 c.flashSale?.badgeText ||
@@ -2272,10 +2272,10 @@ function CarShowcasePage() {
                     <a
                       href="tel:9953255154"
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-[#B71C1C] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      className="group/call absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
                     >
-                      <Phone className="w-3.5 h-3.5 fill-white" />
+                      <Phone className="w-3.5 h-3.5 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
                     </a>
 
                     {/* Car Image auto-adjusted so full car shows cleanly without cutting */}
@@ -2318,14 +2318,27 @@ function CarShowcasePage() {
                       </div>
 
                       {/* Monthly Rate */}
-                      <div className="flex items-baseline justify-between">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-xs sm:text-sm font-black text-white leading-none">
-                            {formatPrice(item.monthlyRate)}
-                          </span>
-                          <span className="text-[10px] sm:text-xs font-semibold text-neutral-400">/ Monthly</span>
-                        </div>
-                      </div>
+                      {(() => {
+                        const flashMonthly = computeMonthlyDiscount(item.dailyRate, item.monthlyRate);
+                        return (
+                          <div className="flex items-baseline justify-between">
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-xs sm:text-sm font-black text-white leading-none">
+                                {formatPrice(item.monthlyRate)}
+                              </span>
+                              <span className="text-[10px] sm:text-xs font-semibold text-neutral-400">/ Monthly</span>
+                            </div>
+                            {flashMonthly.discountPercent > 0 && (
+                              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
+                                <span className="text-neutral-500 line-through">
+                                  {formatPrice(flashMonthly.baseTotal)}
+                                </span>
+                                <span className="font-bold text-red-500">SAVE {flashMonthly.discountPercent}%</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
@@ -2344,11 +2357,12 @@ function CarShowcasePage() {
                         href={`https://wa.me/?text=Hi%2C%20I%20am%20interested%20in%20the%20Flash%20Sale%20deal%20for%20${encodeURIComponent(item.name)}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-[#075E54] text-white py-2 px-2 rounded-none border-0 border-none text-xs font-bold transition-colors cursor-pointer text-center"
+                        onClick={(e) => e.stopPropagation()}
+                        className="group/wa flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-white text-white hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-bold transition-colors cursor-pointer text-center"
                       >
                         <svg
                           viewBox="0 0 32 32"
-                          className="w-3.5 h-3.5 fill-white shrink-0"
+                          className="w-3.5 h-3.5 fill-white group-hover/wa:fill-black shrink-0 transition-colors"
                           xmlns="http://www.w3.org/2000/svg"
                         >
                           <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -2361,7 +2375,7 @@ function CarShowcasePage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: item.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 py-2 px-2 rounded-none border-0 border-none text-xs font-black transition-colors cursor-pointer text-center"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-neutral-950 hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-black transition-colors cursor-pointer text-center"
                       >
                       Claim Deal
                       </button>
@@ -2569,10 +2583,10 @@ function CarShowcasePage() {
                   <a
                     href="tel:9953255154"
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-[#8f0005] text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 z-20 animate-pulse"
+                    className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call Now"
                   >
-                    <Phone className="w-4 h-4 fill-white" />
+                    <Phone className="w-4 h-4 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
                   </a>
 
                   {/* Car Image auto-adjusted so full car shows clearly without cutting */}
@@ -2614,20 +2628,27 @@ function CarShowcasePage() {
                       </div>
                     </div>
                     {/* Monthly Rate */}
-                    <div className="flex items-baseline justify-between">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xs sm:text-sm font-black text-white leading-none">
-                          {formatPrice(card.monthlyRate)}
-                        </span>
-                        <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
-                        <span className="text-neutral-500 line-through">
-                          {formatPrice(card.originalMonthlyRate)}
-                        </span>
-                        <span className="font-bold text-emerald-400">{card.monthlyDiscount}</span>
-                      </div>
-                    </div>
+                    {(() => {
+                      const bestMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+                      return (
+                        <div className="flex items-baseline justify-between">
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-xs sm:text-sm font-black text-white leading-none">
+                              {formatPrice(card.monthlyRate)}
+                            </span>
+                            <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
+                          </div>
+                          {bestMonthly.discountPercent > 0 && (
+                            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
+                              <span className="text-neutral-500 line-through">
+                                {formatPrice(bestMonthly.baseTotal)}
+                              </span>
+                              <span className="font-bold text-emerald-400">SAVE {bestMonthly.discountPercent}%</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Free Delivery & Insurance Included */}
@@ -2647,11 +2668,11 @@ function CarShowcasePage() {
                       target="_blank"
                       rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                      className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                      className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
                     >
                       <svg
                         viewBox="0 0 32 32"
-                        className="w-3.5 h-3.5 fill-white shrink-0"
+                        className="w-3.5 h-3.5 fill-white group-hover/wa:fill-black shrink-0 transition-colors"
                         xmlns="http://www.w3.org/2000/svg"
                       >
                         <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
@@ -2670,7 +2691,7 @@ function CarShowcasePage() {
                             selectedPlanLabel: "DAILY Plan",
                           });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
                       >
                         <Calendar className="w-3.5 h-3.5" /> Inquire Now
                       </button>
@@ -3367,8 +3388,8 @@ function CarShowcasePage() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Mail className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="mailto:info@fastercars.ae" className="hover:text-[#FFE600]">
-                    info@fastercars.ae
+                  <a href="mailto:luxoradriveuae@gmail.com" className="hover:text-[#FFE600]">
+                    luxoradriveuae@gmail.com
                   </a>
                 </li>
               </ul>

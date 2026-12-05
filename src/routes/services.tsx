@@ -34,6 +34,7 @@ export const Route = createFileRoute("/services" as any)({
   component: ServicesPage,
 });
 
+
 interface ServiceItem {
   number: string;
   id: string;
@@ -156,8 +157,9 @@ export function ServicesPage() {
               <span className="text-[#FFE600] font-bold">Our Services</span>
             </nav>
 
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-3xl space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12">
+              {/* Left Column: Text + Left-Bottom Action Buttons (Enquire Now & WhatsApp) */}
+              <div className="lg:col-span-7 space-y-5">
                 <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600] block">
                   Exceptional Cars. Extraordinary Experiences.
                 </span>
@@ -175,48 +177,57 @@ export function ServicesPage() {
                     around your lifestyle.
                   </p>
                 </div>
+
+                {/* Left-Side Bottom Action Buttons: Enquire Now & Official WhatsApp */}
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link
+                    to="/contact"
+                    className="group bg-[#FFE600] hover:bg-white text-black hover:text-black font-black text-xs uppercase tracking-wider px-5 py-3 rounded-none transition-colors flex items-center gap-2"
+                  >
+                    <span>Enquire Now</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <a
+                    href="https://wa.me/9953255154"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-none transition-colors flex items-center gap-2"
+                  >
+                    <svg
+                      viewBox="0 0 32 32"
+                      className="w-4 h-4 fill-white group-hover:fill-black shrink-0 transition-colors"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                    </svg>
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <Link
-                  to="/contact"
-                  className="bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs uppercase tracking-wider px-5 py-3 rounded-none transition-colors flex items-center gap-2"
-                >
-                  <span>Enquire Now</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <a
-                  href="tel:9953255154"
-                  className="bg-[#13151d] hover:bg-neutral-800 text-white border border-neutral-700 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-none transition-colors flex items-center gap-2"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#FFE600]" />
-                  <span>9953255154</span>
-                </a>
-              </div>
-            </div>
-
-            {/* 3-Car Visual Showcase */}
-            <div className="pt-4 flex items-end justify-center -space-x-6 sm:-space-x-12 max-w-4xl mx-auto">
-              <div className="w-1/3 max-w-[260px] z-10">
-                <img
-                  src={porscheRed}
-                  alt="Porsche Supercar Service"
-                  className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
-                />
-              </div>
-              <div className="w-2/5 max-w-[350px] z-20 -mb-2">
-                <img
-                  src={mercedesG63Maybach}
-                  alt="Mercedes G63 Luxury Service"
-                  className="w-full h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.65)]"
-                />
-              </div>
-              <div className="w-1/3 max-w-[260px] z-10">
-                <img
-                  src={lamboHuracanSto}
-                  alt="Lamborghini Huracan Service"
-                  className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
-                />
+              {/* Right Column: 3-Car Visual Showcase (Moved from bottom to right side replacing top-right CTA) */}
+              <div className="lg:col-span-5 flex items-end justify-center -space-x-6 sm:-space-x-10 w-full">
+                <div className="w-1/3 max-w-[200px] z-10">
+                  <img
+                    src={porscheRed}
+                    alt="Porsche Supercar Service"
+                    className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
+                  />
+                </div>
+                <div className="w-2/5 max-w-[260px] z-20 -mb-2">
+                  <img
+                    src={mercedesG63Maybach}
+                    alt="Mercedes G63 Luxury Service"
+                    className="w-full h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.65)]"
+                  />
+                </div>
+                <div className="w-1/3 max-w-[200px] z-10">
+                  <img
+                    src={lamboHuracanSto}
+                    alt="Lamborghini Huracan Service"
+                    className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -264,14 +275,20 @@ export function ServicesPage() {
                         )}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-[#186429] text-white py-2.5 px-3 text-xs font-bold transition-colors"
+                        className="group flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-3 text-xs font-bold transition-colors"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
+                        <svg
+                          viewBox="0 0 32 32"
+                          className="w-3.5 h-3.5 fill-white group-hover:fill-black shrink-0 transition-colors"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+                        </svg>
                         <span>WhatsApp</span>
                       </a>
                       <Link
                         to="/contact"
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-yellow-400 text-black py-2.5 px-3 text-xs font-black uppercase transition-colors"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2.5 px-3 text-xs font-black uppercase transition-colors"
                       >
                         <span>Enquire Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -333,7 +350,7 @@ export function ServicesPage() {
                 </Link>
                 <Link
                   to="/contact"
-                  className="bg-[#FFE600] hover:bg-yellow-400 text-black font-black text-xs uppercase tracking-wider px-6 py-3.5 transition-colors flex items-center gap-2"
+                  className="bg-[#FFE600] hover:bg-white text-black hover:text-black font-black text-xs uppercase tracking-wider px-6 py-3.5 transition-colors flex items-center gap-2"
                 >
                   <span>Enquire Now</span>
                   <ArrowRight className="w-4 h-4" />
