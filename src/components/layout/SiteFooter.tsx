@@ -1,18 +1,21 @@
 import { Link } from "@/lib/router";
 import { MapPin, Phone, Mail, Key } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { clearSavedPriceFilter } from "@/lib/price-filter";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
-import porscheRed from "@/assets/porsche-red.png";
+import footerImage from "@/assets/footer_image .webp";
 
 export function SiteFooter() {
   return (
     <>
-      <footer className="w-full bg-black text-white pt-16 sm:pt-20 pb-12 px-4 sm:px-8 lg:px-12 border-t border-neutral-900 relative z-20 overflow-hidden">
-        {/* Red Vehicle Accent in bottom-right corner matching reference */}
-        <div className="hidden lg:block absolute -right-10 bottom-6 w-72 xl:w-80 pointer-events-none select-none opacity-90 z-0">
+      <footer className="w-full bg-black text-white pt-16 sm:pt-20 pb-14 sm:pb-12 px-4 sm:px-8 lg:px-12 border-t border-neutral-900 relative z-20 overflow-hidden">
+        {/* Footer Vehicle Accent in bottom-right corner on all screen sizes */}
+        <div className="block absolute right-1 sm:-right-4 lg:-right-10 bottom-3 sm:bottom-4 lg:bottom-6 w-28 sm:w-44 md:w-56 lg:w-72 xl:w-80 pointer-events-none select-none opacity-85 sm:opacity-90 z-0">
           <img
-            src={porscheRed}
-            alt="Faster Luxury Fleet"
+            src={footerImage}
+            alt="Luxora Drive Luxury Fleet"
+            loading="lazy"
+            decoding="async"
             className="w-full h-auto object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.8)]"
           />
         </div>
@@ -23,7 +26,7 @@ export function SiteFooter() {
             <div className="flex flex-col items-start space-y-5">
               {/* White Brand Logo without extra text */}
               <div className="flex items-center">
-                <Link to="/">
+                <Link to="/" onClick={() => clearSavedPriceFilter()}>
                   <img
                     src={luxoraLogoWhite}
                     alt="Luxora Drive"
@@ -32,7 +35,7 @@ export function SiteFooter() {
                 </Link>
               </div>
               <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed font-normal">
-                Faster Luxury Car Rental Dubai professional Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
+                Luxora Drive Luxury Car Rental Dubai — Professional Supercar &amp; Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
               </p>
             </div>
 
@@ -64,6 +67,9 @@ export function SiteFooter() {
                     ) : (
                       <Link
                         to={item.href as any}
+                        onClick={() => {
+                          if (item.href === "/") clearSavedPriceFilter();
+                        }}
                         className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
                       >
                         <span className="text-[#FFE600] font-black text-xs">◎</span>
@@ -111,9 +117,11 @@ export function SiteFooter() {
               </h4>
               <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
                 {[
-                  "VIP Airport pick up & drop off ",
-                  "Corporate & business cars",
-                  "Desert Safari Service",
+                  "Luxury Car Rentals",
+                  "Supercar Rentals",
+                  "Premium SUV Rentals",
+                  "Daily, Weekly & Monthly Rentals",
+                  "Airport & Hotel Vehicle Delivery",
                 ].map((item) => (
                   <li key={item}>
                     <Link to="/services" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
@@ -137,8 +145,8 @@ export function SiteFooter() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Phone className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="tel:9953255154" className="hover:text-[#FFE600] font-normal text-white">
-                    9953255154
+                  <a href="tel:+919953255154" className="hover:text-[#FFE600] font-normal text-white">
+                    +91 9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -156,7 +164,7 @@ export function SiteFooter() {
                     rel="noreferrer"
                     className="hover:text-[#FFE600] font-normal text-white"
                   >
-                    9953255154
+                    +91 9953255154
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -170,7 +178,7 @@ export function SiteFooter() {
           </div>
 
           {/* Bottom Bar: Copyright */}
-          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
+          <div className="pt-8 pr-28 sm:pr-0 border-t border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-neutral-400 gap-2 sm:gap-4">
             <div>
               © 2026 Luxora Drive LLC. All Rights Reserved.
             </div>

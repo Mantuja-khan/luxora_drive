@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { SlidersHorizontal, X, RotateCcw, Check } from "lucide-react";
+import { useNavigate } from "@/lib/router";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -25,6 +26,7 @@ export function PriceFilterControl({
   activeCurrency,
   onCurrencyChange,
 }: PriceFilterControlProps) {
+  const navigate = useNavigate();
   const { priceFilter, isActive, applyFilter, clearFilter } = usePriceFilter();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -125,6 +127,13 @@ export function PriceFilterControl({
 
     if (isPriceFilterActive(nextFilter)) {
       applyFilter(nextFilter);
+      setIsOpen(false);
+      const params = new URLSearchParams();
+      if (finalMin !== null) params.set("min", String(finalMin));
+      if (finalMax !== null) params.set("max", String(finalMax));
+      params.set("currency", draftCurrency);
+      navigate(`/filter?${params.toString()}`);
+      return;
     } else {
       clearFilter();
     }

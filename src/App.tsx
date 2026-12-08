@@ -1,5 +1,6 @@
 import React, { useEffect, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Link } from "react-router-dom";
+import { clearSavedPriceFilter } from "./lib/price-filter";
 
 // Route Page Components
 import CarShowcasePage from "./routes/index";
@@ -7,6 +8,7 @@ import CarDetailPage from "./routes/cars.$carId";
 import BrandDetailPage from "./routes/brands.$brandSlug";
 import CategoryDetailPage from "./routes/categories.$categorySlug";
 import FlashDealsPage from "./routes/flash-deals";
+import PriceFilterPage from "./routes/filter";
 import AdminDashboardPage from "./routes/admin";
 import ServicesPage from "./routes/services";
 import ContactPage from "./routes/contact";
@@ -20,6 +22,9 @@ function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (pathname === "/") {
+      clearSavedPriceFilter();
+    }
     if (hash) {
       const targetId = hash.replace(/^#/, "");
       setTimeout(() => {
@@ -80,6 +85,9 @@ export default function App() {
 
         {/* Flash Deals / Special Offers */}
         <Route path="/flash-deals" element={<FlashDealsPage />} />
+
+        {/* Daily Rate Price Filter Results */}
+        <Route path="/filter" element={<PriceFilterPage />} />
 
         {/* Services, Contact & Legal Pages */}
         <Route path="/services" element={<ServicesPage />} />

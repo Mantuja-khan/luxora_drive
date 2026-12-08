@@ -46,7 +46,8 @@ import {
   type CategoryInfo,
   docToProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { useDragSlider } from "@/lib/drag-slider";
 import supercarsImg from "@/assets/supercars.webp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 
@@ -90,6 +91,7 @@ const dubaiLocations = [
 function CategoryDetailPage() {
   const { categorySlug } = useParams({ from: "/categories/$categorySlug" });
   const navigate = useNavigate();
+  const { getDragProps, consumeSuppressedClick } = useDragSlider(25);
 
   // Currency & Global Price Filter State
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
@@ -135,16 +137,16 @@ function CategoryDetailPage() {
     [currentCurrencyConfig]
   );
 
-  const handleCardPrevImage = (id: string, len: number, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCardPrevImage = (id: string, len: number, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setCardImageIndices((prev) => ({
       ...prev,
       [id]: (prev[id] ?? 0) > 0 ? (prev[id] ?? 0) - 1 : len - 1,
     }));
   };
 
-  const handleCardNextImage = (id: string, len: number, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCardNextImage = (id: string, len: number, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setCardImageIndices((prev) => ({
       ...prev,
       [id]: (prev[id] ?? 0) < len - 1 ? (prev[id] ?? 0) + 1 : 0,
@@ -217,25 +219,6 @@ function CategoryDetailPage() {
           .map(docToProductCar);
 
         setCars(matched);
-
-        // Progressive multi-image hydration for matched category vehicles
-        hydrateCarsByIds(
-          matched.map((m) => m.id),
-          (fullDoc) => {
-            if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
-            const targetId = fullDoc.id.toLowerCase();
-            setCars((prev) =>
-              prev.map((c) =>
-                c.id.toLowerCase() === targetId &&
-                (c.images.length === 0 ||
-                  (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
-                  fullDoc.images.length > c.images.length)
-                  ? { ...c, images: fullDoc.images }
-                  : c
-              )
-            );
-          }
-        ).catch(() => {});
       }
     }).finally(() => {
       if (!isMounted) return;
@@ -412,14 +395,14 @@ function CategoryDetailPage() {
             </div>
           ) : filteredCars.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-            {filteredCars.map((card) => {
+            {filteredCars.map((card, cardIdx) => {
               const isFlash = isFlashDealActiveNow(
                 card.flashSale ?? { active: Boolean((card as any).isFlashSale) },
                 nowTick
               );
               const flashRemSec = isFlash ? getFlashRemainingSeconds(card.flashSale?.endsAt, nowTick) : null;
               const cardImageIndex = cardImageIndices[card.id] || 0;
-              const cardImgs = card.images && card.images.length > 0 ? card.images : [luxoraLogoWhite];
+              const cardImgs = card.images && card.images.length > 0 ? card.images : [];
 
               const dailyPct =
                 card.originalDailyRate > card.dailyRate
@@ -433,7 +416,10 @@ function CategoryDetailPage() {
               return (
                 <div
                   key={card.id}
-                  onClick={() => navigate({ to: "/cars/$carId", params: { carId: card.id } })}
+                  onClick={() => {
+                    if (consumeSuppressedClick()) return;
+                    navigate({ to: "/cars/$carId", params: { carId: card.id } });
+                  }}
                   className={`rounded-none transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer ${
                     isFlash
                       ? "bg-[#131b2e] border-2 border-[#22396F] shadow-lg shadow-[#22396F]/25 hover:shadow-2xl text-white"
@@ -455,6 +441,12 @@ function CategoryDetailPage() {
 
                   {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                   <div
+                    {...getDragProps(
+                      card.id,
+                      cardImgs.length,
+                      () => handleCardPrevImage(card.id, cardImgs.length),
+                      () => handleCardNextImage(card.id, cardImgs.length)
+                    )}
                     className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
                   >
                     {/* Left & Right Chevrons */}
@@ -499,7 +491,7 @@ function CategoryDetailPage() {
 
                     {/* Call Now Button at top-right corner */}
                     <a
-                      href="tel:9953255154"
+                      href="tel:+919953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-white text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -508,14 +500,18 @@ function CategoryDetailPage() {
                     </a>
 
                     {/* Car Image auto-adjusted so full car shows clearly without cutting */}
-                    <img
-                      src={cardImgs[cardImageIndex] || cardImgs[0]}
-                      alt={`${card.name} - View ${cardImageIndex + 1}`}
-                      loading="lazy"
-                      draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
-                      key={`${card.id}-${cardImageIndex}`}
-                    />
+                    {(cardImgs[cardImageIndex] || cardImgs[0]) && (
+                      <img
+                        src={cardImgs[cardImageIndex] || cardImgs[0]}
+                        alt={`${card.name} - View ${cardImageIndex + 1}`}
+                        loading={cardIdx < 8 ? "eager" : "lazy"}
+                        decoding="async"
+                        fetchPriority={cardIdx < 4 ? "high" : "auto"}
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                        key={`${card.id}-${cardImageIndex}`}
+                      />
+                    )}
                   </div>
 
                   {/* Card Body */}
@@ -754,7 +750,7 @@ function CategoryDetailPage() {
 
               {/* Direct Booking Phone CTA */}
               <a
-                href="tel:9953255154"
+                href="tel:+919953255154"
                 className="w-full flex items-center justify-between p-3.5 bg-[#0a0c14] hover:bg-[#07080b] border border-neutral-800 transition-colors group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -764,7 +760,7 @@ function CategoryDetailPage() {
                   <div>
                     <span className="text-[10px] font-bold text-neutral-400 uppercase block">Call VIP Desk 24/7</span>
                     <span className="text-base sm:text-lg font-black text-white tracking-wide font-mono">
-                      9953255154
+                      +91 9953255154
                     </span>
                   </div>
                 </div>

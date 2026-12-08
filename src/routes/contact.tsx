@@ -23,7 +23,7 @@ export const Route = createFileRoute("/contact" as any)({
       {
         name: "description",
         content:
-          "Contact Luxora Drive 24/7 for supercar bookings, chauffeur service, and VIP vehicle delivery anywhere in Dubai & UAE. Call or WhatsApp 9953255154.",
+          "Contact Luxora Drive 24/7 for supercar bookings, chauffeur service, and VIP vehicle delivery anywhere in Dubai & UAE. Call or WhatsApp +91 9953255154.",
       },
     ],
   }),
@@ -118,7 +118,7 @@ export function ContactPage() {
 
                 <div className="space-y-4 text-xs sm:text-sm">
                   <a
-                    href="tel:9953255154"
+                    href="tel:+919953255154"
                     className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#FFE600] transition-colors group"
                   >
                     <div className="w-10 h-10 bg-[#FFE600] text-black flex items-center justify-center shrink-0">
@@ -129,7 +129,7 @@ export function ContactPage() {
                         24/7 Reservation Hotline
                       </span>
                       <span className="text-base font-black text-white group-hover:text-[#FFE600] transition-colors">
-                        9953255154
+                        +91 9953255154
                       </span>
                     </div>
                   </a>
@@ -154,7 +154,7 @@ export function ContactPage() {
                         WhatsApp Instant Booking
                       </span>
                       <span className="text-base font-black text-white group-hover:text-black transition-colors">
-                        9953255154
+                        +91 9953255154
                       </span>
                     </div>
                   </a>
@@ -392,11 +392,11 @@ export function ContactPage() {
                       <span>{submitting ? "Sending..." : "Submit Inquiry"}</span>
                     </button>
                     <a
-                      href="tel:9953255154"
+                      href="tel:+919953255154"
                       className="py-3 px-5 bg-[#B30006] hover:bg-[#8f0005] text-white font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5" />
-                      <span>Call 9953255154</span>
+                      <span>Call +91 9953255154</span>
                     </a>
                   </div>
                 </form>

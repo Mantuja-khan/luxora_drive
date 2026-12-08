@@ -40,7 +40,8 @@ import {
   docToProductCar,
   type ProductCar,
 } from "@/data/cars";
-import { getCarsServerFn, getCategoriesServerFn, hydrateCarsByIds, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { getCarsServerFn, getCategoriesServerFn, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { useDragSlider } from "@/lib/drag-slider";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import flashDealGif from "@/assets/flash deal.gif";
 
@@ -66,6 +67,7 @@ const dubaiLocations = [
 
 function FlashDealsPage() {
   const navigate = useNavigate();
+  const { getDragProps, consumeSuppressedClick } = useDragSlider(25);
 
   // Navigation Dropdown & Global Price Filter State
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
@@ -99,24 +101,6 @@ function FlashDealsPage() {
         if (serverCars && serverCars.length > 0) {
           const converted = serverCars.map(docToProductCar);
           setAllFleet(converted);
-
-          const flashIds = converted
-            .filter((car: ProductCar) => Boolean(car.flashSale?.active || (car as any).isFlashSale))
-            .map((car: ProductCar) => car.id);
-          hydrateCarsByIds(flashIds, (fullDoc) => {
-            if (!isMounted || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
-            const targetId = fullDoc.id.toLowerCase();
-            setAllFleet((prev) =>
-              prev.map((c) =>
-                c.id.toLowerCase() === targetId &&
-                (c.images.length === 0 ||
-                  (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
-                  fullDoc.images.length > c.images.length)
-                  ? { ...c, images: fullDoc.images }
-                  : c
-              )
-            );
-          }).catch(() => {});
         }
       })
       .catch(() => {})
@@ -351,9 +335,9 @@ function FlashDealsPage() {
           </div>
         ) : filteredFlashCars.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {filteredFlashCars.map((car) => {
+          {filteredFlashCars.map((car, carIdx) => {
             const currentImgIdx = cardImageIndices[car.id] || 0;
-            const images = car.images && car.images.length > 0 ? car.images : [luxoraLogoWhite];
+            const images = car.images && car.images.length > 0 ? car.images : [];
             const discountPercent =
               car.flashSale?.discountPercent ||
               (car.originalDailyRate > car.dailyRate
@@ -368,7 +352,10 @@ function FlashDealsPage() {
             return (
               <div
                 key={car.id}
-                onClick={() => navigate({ to: "/cars/$carId", params: { carId: car.id } })}
+                onClick={() => {
+                  if (consumeSuppressedClick()) return;
+                  navigate({ to: "/cars/$carId", params: { carId: car.id } });
+                }}
                 className="bg-gradient-to-b from-[#2a0c16] via-[#16101c] to-[#0c0d12] rounded-none border-2 border-red-500/70 shadow-[0_0_30px_rgba(239,68,68,0.25)] hover:border-red-400 hover:shadow-[0_0_40px_rgba(239,68,68,0.4)] transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
               >
                 {/* Live Countdown Bar (Compact - matching Homepage Flash Sale card height) */}
@@ -385,7 +372,15 @@ function FlashDealsPage() {
                 </div>
 
                 {/* Car Preview Box (Auto-fit full car without cropping) */}
-                <div className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden select-none rounded-none">
+                <div
+                  {...getDragProps(
+                    car.id,
+                    images.length,
+                    () => handleCardPrevImage(car.id, images.length),
+                    () => handleCardNextImage(car.id, images.length)
+                  )}
+                  className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
+                >
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
                     <Zap className="w-3 h-3 fill-white text-white" />
@@ -428,7 +423,7 @@ function FlashDealsPage() {
 
                   {/* Phone Call Icon Button */}
                   <a
-                    href="tel:9953255154"
+                    href="tel:+919953255154"
                     onClick={(e) => e.stopPropagation()}
                     className="group/call absolute right-3 top-2.5 w-7 h-7 rounded-full bg-[#FFE600] hover:bg-white text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call VIP Desk"
@@ -437,13 +432,17 @@ function FlashDealsPage() {
                   </a>
 
                   {/* Car Image auto-adjusted so full car shows clearly without cutting */}
-                  <img
-                    src={images[currentImgIdx] || images[0]}
-                    alt={car.name}
-                    loading="lazy"
-                    draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
-                  />
+                  {(images[currentImgIdx] || images[0]) && (
+                    <img
+                      src={images[currentImgIdx] || images[0]}
+                      alt={car.name}
+                      loading={carIdx < 8 ? "eager" : "lazy"}
+                      decoding="async"
+                      fetchPriority={carIdx < 4 ? "high" : "auto"}
+                      draggable={false}
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                    />
+                  )}
                 </div>
 
                 {/* Card Body */}

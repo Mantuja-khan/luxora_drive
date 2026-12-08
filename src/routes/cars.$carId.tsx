@@ -48,7 +48,8 @@ import {
   Info,
 } from "lucide-react";
 import { getCarById, getRelatedCars, getCarCategories, carMatchesCategory, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
-import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync, hydrateCarsByIds } from "@/lib/cars-api";
+import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
+import { useDragSlider } from "@/lib/drag-slider";
 import { buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import herovideo from "@/assets/herovideo.mp4";
@@ -128,6 +129,8 @@ function CarDetailPage() {
   const params = useParams({ from: "/cars/$carId" });
   const navigate = useNavigate();
   const carId = params.carId;
+  const { getDragProps: getHeroDragProps, consumeSuppressedClick: consumeHeroSuppressedClick } = useDragSlider(25);
+  const { getDragProps: getLightboxDragProps } = useDragSlider(25);
 
   // Retrieve car by ID (instant 0ms from full in-memory cache; shows skeleton while fetching full details/images)
   const initialCar = useMemo(() => (hasFullCarByIdSync(carId) ? getCarById(carId) : undefined), [carId]);
@@ -225,32 +228,6 @@ function CarDetailPage() {
       })
       .slice(0, 3);
   }, [car, carId, allFleetCars]);
-
-  const relatedIdsKey = useMemo(() => relatedCars.map((r) => r.id).join("|"), [relatedCars]);
-
-  // Hydrate full multi-images for the visible relatedCars (just 3 cars -> instant ~0.3s)
-  useEffect(() => {
-    if (!relatedIdsKey) return;
-    let active = true;
-    const ids = relatedIdsKey.split("|").filter(Boolean);
-    hydrateCarsByIds(ids, (fullDoc) => {
-      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
-      const targetId = fullDoc.id.toLowerCase();
-      setAllFleetCars((prev) =>
-        prev.map((item) =>
-          item.id.toLowerCase() === targetId &&
-          (item.images.length === 0 ||
-            (item.images.length === 1 && item.images[0] === luxoraLogoWhite) ||
-            fullDoc.images.length > item.images.length)
-            ? { ...item, images: fullDoc.images }
-            : item
-        )
-      );
-    }).catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [relatedIdsKey]);
 
   // Real-time 1s clock for Flash Deal countdown & auto-expiry
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
@@ -747,16 +724,26 @@ function CarDetailPage() {
                 <ChevronRight className="w-8 h-8 stroke-[3]" />
               </button>
 
-              {/* Main Displayed Car Image (Auto-fit full car without cropping) */}
+              {/* Main Displayed Car Image (Drag/Swipe to slide or Click to open lightbox) */}
               <div
-                className="w-full h-full flex items-center justify-center relative cursor-zoom-in overflow-hidden p-2 sm:p-3"
-                onClick={() => openLightbox(activeImageIndex)}
-                title="Click to view full photo lightbox"
+                {...getHeroDragProps(
+                  `hero-${car.id}`,
+                  carImages.length,
+                  handlePrevImage,
+                  handleNextImage
+                )}
+                className="w-full h-full flex items-center justify-center relative cursor-grab active:cursor-grabbing overflow-hidden p-2 sm:p-3 select-none"
+                onClick={() => {
+                  if (consumeHeroSuppressedClick()) return;
+                  openLightbox(activeImageIndex);
+                }}
+                title="Drag to slide photos or click to enlarge"
               >
                 <img
                   src={carImages[activeImageIndex] || carImages[0]}
                   alt={`${car.name} view ${activeImageIndex + 1}`}
-                  className="w-full h-full object-contain object-center select-none"
+                  draggable={false}
+                  className="w-full h-full object-contain object-center select-none pointer-events-none"
                 />
               </div>
 
@@ -963,7 +950,7 @@ function CarDetailPage() {
 
               {/* Call Us Button (Red -> White bg & Black text on hover) */}
               <a
-                href="tel:9953255154"
+                href="tel:+919953255154"
                 className="group bg-[#B30006] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
                 <Phone className="w-4 h-4 shrink-0 group-hover:text-black transition-colors" />
@@ -1220,19 +1207,6 @@ function CarDetailPage() {
                   e.preventDefault();
                   e.stopPropagation();
                 }
-                if (cardImgs.length <= 1) {
-                  hydrateCarsByIds([card.id], (fullDoc) => {
-                    if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
-                    const targetId = fullDoc.id.toLowerCase();
-                    setAllFleetCars((prev) =>
-                      prev.map((item) =>
-                        item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
-                          ? { ...item, images: fullDoc.images }
-                          : item
-                      )
-                    );
-                  }).catch(() => {});
-                }
                 setRelatedCardImageIndices((prev) => {
                   const cur = prev[card.id] || 0;
                   return {
@@ -1246,19 +1220,6 @@ function CarDetailPage() {
                 if (e) {
                   e.preventDefault();
                   e.stopPropagation();
-                }
-                if (cardImgs.length <= 1) {
-                  hydrateCarsByIds([card.id], (fullDoc) => {
-                    if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
-                    const targetId = fullDoc.id.toLowerCase();
-                    setAllFleetCars((prev) =>
-                      prev.map((item) =>
-                        item.id.toLowerCase() === targetId && fullDoc.images.length > item.images.length
-                          ? { ...item, images: fullDoc.images }
-                          : item
-                      )
-                    );
-                  }).catch(() => {});
                 }
                 setRelatedCardImageIndices((prev) => {
                   const cur = prev[card.id] || 0;
@@ -1336,6 +1297,11 @@ function CarDetailPage() {
                     onTouchEnd={(e) => handleRelDragEnd(e.changedTouches[0].clientX)}
                     onMouseDown={(e) => handleRelDragStart(e.clientX, e.target)}
                     onMouseUp={(e) => handleRelDragEnd(e.clientX)}
+                    onMouseLeave={(e) => {
+                      if (relatedTouchStartRef.current?.id === card.id) {
+                        handleRelDragEnd(e.clientX);
+                      }
+                    }}
                     onDragStart={(e) => e.preventDefault()}
                     className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
                   >
@@ -1378,7 +1344,7 @@ function CarDetailPage() {
 
                     {/* Call Now Button at top-right corner */}
                     <a
-                      href="tel:9953255154"
+                      href="tel:+919953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="group/call absolute right-3 top-3 w-8 h-8 rounded-none bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -1554,11 +1520,20 @@ function CarDetailPage() {
               <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
             </button>
 
-            {/* Huge Centered Image - 100% visible, fully contained, perfectly centered on all screen sizes */}
-            <div className="w-full h-full flex items-center justify-center p-2 sm:p-6 overflow-hidden">
+            {/* Huge Centered Image - Drag/Swipe left or right to browse photos */}
+            <div
+              {...getLightboxDragProps(
+                `lightbox-${car.id}`,
+                carImages.length,
+                () => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1)),
+                () => setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
+              )}
+              className="w-full h-full flex items-center justify-center p-2 sm:p-6 overflow-hidden cursor-grab active:cursor-grabbing select-none"
+            >
               <img
                 src={carImages[lightboxIndex] || carImages[0]}
                 alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
+                draggable={false}
                 className="max-h-[65vh] sm:max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] w-auto h-auto object-contain drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none transition-all duration-200"
               />
             </div>

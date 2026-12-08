@@ -489,7 +489,7 @@ function AdminDashboardPage() {
   const fetchCars = async () => {
     setIsLoadingCars(true);
     try {
-      const list = await getCarsServerFn({ data: { forceRefresh: true } });
+      const list = await getCarsServerFn({ data: { forceRefresh: true, slim: false } });
       if (list && list.length > 0) {
         const sorted = sortCarsByOrder(list);
         setCars(sorted);

@@ -33,7 +33,7 @@ export const parseMediaData = (rawValue) => {
   return null;
 };
 
-export const sendParsedMedia = (res, parsed, cacheSeconds = 86400) => {
+export const sendParsedMedia = (res, parsed, cacheSeconds = 31536000) => {
   if (!parsed) {
     return res.status(404).end();
   }
@@ -42,9 +42,10 @@ export const sendParsedMedia = (res, parsed, cacheSeconds = 86400) => {
   }
   res.setHeader("Content-Type", parsed.contentType);
   res.setHeader("Content-Length", String(parsed.buffer.length));
+  res.setHeader("ETag", `W/"img-${parsed.buffer.length}"`);
   res.setHeader(
     "Cache-Control",
-    `public, max-age=${cacheSeconds}, stale-while-revalidate=${cacheSeconds * 7}`
+    `public, max-age=${cacheSeconds}, immutable`
   );
   return res.status(200).send(parsed.buffer);
 };

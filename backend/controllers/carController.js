@@ -70,19 +70,28 @@ export const warmCarCoverImages = async () => {
     try {
       const meta = await loadAllCarsMeta();
       const ids = meta.filter((c) => Number(c.imageCount) > 0 && !getCachedCarImage(c.id, 0)).map((c) => c.id);
-      const BATCH = 15;
+      const BATCH = 20;
+      const chunks = [];
       for (let i = 0; i < ids.length; i += BATCH) {
-        const sliceIds = ids.slice(i, i + BATCH);
-        const docs = await Car.find(
-          { id: { $in: sliceIds } },
-          { id: 1, images: { $slice: 1 } }
-        ).lean();
-        for (const doc of docs) {
-          if (doc?.id && Array.isArray(doc.images) && doc.images[0]) {
-            setCachedCarImage(doc.id, 0, doc.images[0]);
+        chunks.push(ids.slice(i, i + BATCH));
+      }
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < chunks.length) {
+          const sliceIds = chunks[cursor++];
+          if (!sliceIds || sliceIds.length === 0) continue;
+          const docs = await Car.find(
+            { id: { $in: sliceIds } },
+            { id: 1, images: { $slice: 1 } }
+          ).lean();
+          for (const doc of docs) {
+            if (doc?.id && Array.isArray(doc.images) && doc.images[0]) {
+              setCachedCarImage(doc.id, 0, doc.images[0]);
+            }
           }
         }
-      }
+      };
+      await Promise.all([worker(), worker(), worker()]);
       if (ids.length > 0) {
         console.log(`[Cache] Warmed ${ids.length} car cover images in memory.`);
       }
@@ -149,12 +158,39 @@ export const getCars = async (req, res) => {
     const origin = getRequestOrigin(req);
     const parsedLimit = Number(imageLimit);
     const omitImages = noImages === "true" || imageLimit === "0";
-    const sliceLimit = parsedLimit > 0 ? parsedLimit : slim === "true" ? 1 : 0;
+    // Return all proxy image URLs when imageLimit is not specified so cards need zero extra hydration calls
+    const sliceLimit = parsedLimit > 0 ? parsedLimit : 0;
+    const isSlimCard = slim === "true" && req.query.includeDetails !== "true";
 
-    const withImageUrls = filtered.map((car) => ({
-      ...car,
-      images: buildCarImageUrls(car, origin, sliceLimit, omitImages),
-    }));
+    const withImageUrls = filtered.map((car) => {
+      const images = buildCarImageUrls(car, origin, sliceLimit, omitImages);
+      if (isSlimCard) {
+        return {
+          id: car.id,
+          name: car.name,
+          brand: car.brand,
+          category: car.category,
+          categories: car.categories,
+          location: car.location,
+          dailyRate: car.dailyRate,
+          originalDailyRate: car.originalDailyRate,
+          weeklyRate: car.weeklyRate,
+          monthlyRate: car.monthlyRate,
+          originalMonthlyRate: car.originalMonthlyRate,
+          flashSale: car.flashSale,
+          featuredOnHome: car.featuredOnHome,
+          order: car.order,
+          createdAt: car.createdAt,
+          updatedAt: car.updatedAt,
+          imageCount: car.imageCount,
+          images,
+        };
+      }
+      return {
+        ...car,
+        images,
+      };
+    });
 
     const parsedSkip = Math.max(0, Number(skip) || 0);
     const parsedPageLimit = Number(limit);
@@ -231,18 +267,14 @@ export const getCarImage = async (req, res) => {
 
     const escapedId = rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const doc =
-      (await Car.findOne({ id: rawId }, { id: 1, images: 1 }).lean()) ||
-      (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }, { id: 1, images: 1 }).lean());
+      (await Car.findOne({ id: rawId }, { id: 1, images: { $slice: [idx, 1] } }).lean()) ||
+      (await Car.findOne({ id: new RegExp(`^${escapedId}$`, "i") }, { id: 1, images: { $slice: [idx, 1] } }).lean());
 
-    if (!doc || !Array.isArray(doc.images) || doc.images.length === 0) {
+    if (!doc || !Array.isArray(doc.images) || !doc.images[0]) {
       return res.status(404).end();
     }
 
-    doc.images.forEach((imgStr, i) => {
-      if (imgStr) setCachedCarImage(doc.id || rawId, i, imgStr);
-    });
-
-    const parsed = getCachedCarImage(doc.id || rawId, idx);
+    const parsed = setCachedCarImage(doc.id || rawId, idx, doc.images[0]);
     return sendParsedMedia(res, parsed);
   } catch (error) {
     console.error("[Get Car Image Error]:", error);

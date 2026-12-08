@@ -9,6 +9,7 @@ import {
   type CurrencyCode,
   type CurrencyConfig,
   useSyncedCurrency,
+  clearSavedPriceFilter,
 } from "@/lib/price-filter";
 import { PriceFilterControl } from "@/components/layout/PriceFilterControl";
 
@@ -160,7 +161,10 @@ export function SiteNavbar({
           <div className="w-full px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between border-b border-neutral-800 bg-[#0c0d12] shrink-0">
             <Link
               to="/"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => {
+                clearSavedPriceFilter();
+                setIsMobileMenuOpen(false);
+              }}
               className="flex items-center cursor-pointer"
               aria-label="Luxora Drive Home"
             >
@@ -185,7 +189,10 @@ export function SiteNavbar({
             <nav className="flex flex-col gap-2 text-sm font-normal uppercase tracking-wider text-neutral-200 pb-20">
               <Link
                 to="/"
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={() => {
+                  clearSavedPriceFilter();
+                  setIsMobileMenuOpen(false);
+                }}
                 className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
               >
                 HOME
@@ -401,6 +408,7 @@ export function SiteNavbar({
         {/* Brand Logo */}
         <Link
           to="/"
+          onClick={() => clearSavedPriceFilter()}
           className="flex items-center cursor-pointer group shrink-0 transition-opacity duration-300"
           aria-label="Luxora Drive Home"
         >
@@ -413,7 +421,11 @@ export function SiteNavbar({
 
         {/* Full Desktop Navigation: ALL CAPITAL, NOT BOLD, NO ICONS */}
         <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
-          <Link to="/" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+          <Link
+            to="/"
+            onClick={() => clearSavedPriceFilter()}
+            className="uppercase font-normal hover:text-white transition-colors cursor-pointer"
+          >
             HOME
           </Link>
           <Link to="/about" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">

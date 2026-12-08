@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { faqList, type FaqItem } from "@/data/faq";
 export type { FaqItem };
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, hydrateCarsByIds, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, type SiteSettingsData } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, type SiteSettingsData } from "@/lib/cars-api";
 import { buildWhatsAppUrl, buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import {
@@ -17,6 +17,8 @@ import {
 } from "@/lib/price-filter";
 import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { useDragSlider } from "@/lib/drag-slider";
 import {
   ChevronLeft,
   ChevronRight,
@@ -656,6 +658,11 @@ function CarShowcasePage() {
   const navigate = useNavigate();
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
   const { priceFilter, isActive: isPriceFilterOn, rangeLabel: priceFilterLabel, clearFilter: clearPriceFilter } = usePriceFilter();
+
+  // Visiting Home automatically clears any active price filter
+  useEffect(() => {
+    clearPriceFilter();
+  }, [clearPriceFilter]);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
@@ -905,36 +912,6 @@ function CarShowcasePage() {
 
   // Pagination for "OUR BEST RENTED": starts at 4 cars, View More reveals the rest
   const [visibleBestRentedCount, setVisibleBestRentedCount] = useState<number>(4);
-  
-  const visibleHomeCardIdsKey = useMemo(() => {
-    const visibleBestIds = filteredBestRentedCars.slice(0, visibleBestRentedCount).map((c) => c.id);
-    const flashIds = homeFlashCars.map((c) => c.id);
-    return Array.from(new Set([...flashIds, ...visibleBestIds])).join("|");
-  }, [filteredBestRentedCars, homeFlashCars, visibleBestRentedCount]);
-
-  // Progressive per-card multi-image hydration for all visible Home cards (flash + best rented)
-  useEffect(() => {
-    if (!visibleHomeCardIdsKey) return;
-    let active = true;
-    const ids = visibleHomeCardIdsKey.split("|").filter(Boolean);
-    hydrateCarsByIds(ids, (fullDoc) => {
-      if (!active || !fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length === 0) return;
-      const targetId = fullDoc.id.toLowerCase();
-      setDynamicCars((prev) =>
-        prev.map((c) =>
-          c.id.toLowerCase() === targetId &&
-          (c.images.length === 0 ||
-            (c.images.length === 1 && c.images[0] === luxoraLogoWhite) ||
-            fullDoc.images.length > c.images.length)
-            ? { ...c, images: fullDoc.images }
-            : c
-        )
-      );
-    }).catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [visibleHomeCardIdsKey]);
 
   // Intro Loading Animation Phase: "loading" -> "tearing" -> "done"
   // Consistent initial state prevents React SSR hydration mismatches
@@ -1063,6 +1040,7 @@ function CarShowcasePage() {
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
   const cardTouchStartRef = useRef<{ id: string; x: number } | null>(null);
   const suppressCardClickRef = useRef(false);
+  const { getDragProps: getModalDragProps } = useDragSlider(25);
 
   // Dragging / swiping state
   const [isDragging, setIsDragging] = useState(false);
@@ -1136,23 +1114,8 @@ function CarShowcasePage() {
     startTransition(index, index > currentIndex ? "next" : "prev");
   };
 
-  // Product Card multi-image slider handlers
-  const ensureCardImagesHydrated = (cardId: string) => {
-    const existing = dynamicCars.find((c) => c.id === cardId);
-    if (!existing || existing.images.length <= 1) {
-      hydrateCarsByIds([cardId], (fullDoc) => {
-        if (!fullDoc?.id || !Array.isArray(fullDoc.images) || fullDoc.images.length <= 1) return;
-        const targetId = fullDoc.id.toLowerCase();
-        setDynamicCars((prev) =>
-          prev.map((c) =>
-            c.id.toLowerCase() === targetId && fullDoc.images.length > c.images.length
-              ? { ...c, images: fullDoc.images }
-              : c
-          )
-        );
-      }).catch(() => {});
-    }
-  };
+  // Product Card multi-image slider handlers (all proxy image URLs arrive in initial response)
+  const ensureCardImagesHydrated = (_cardId: string) => {};
 
   const handleCardNextImage = (cardId: string, totalImages?: number, e?: React.MouseEvent) => {
     if (e) {
@@ -1442,7 +1405,10 @@ function CarShowcasePage() {
           <div className="w-full px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between border-b border-neutral-800 bg-[#0c0d12] shrink-0">
             <a
               href="#home"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => {
+                clearPriceFilter();
+                setIsMobileMenuOpen(false);
+              }}
               className="flex items-center cursor-pointer"
               aria-label="Luxora Drive Home"
             >
@@ -1467,7 +1433,10 @@ function CarShowcasePage() {
             <nav className="flex flex-col gap-2 text-sm font-normal uppercase tracking-wider text-neutral-200 pb-20">
               <a
                 href="#home"
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={() => {
+                  clearPriceFilter();
+                  setIsMobileMenuOpen(false);
+                }}
                 className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
               >
                 HOME
@@ -1710,6 +1679,7 @@ function CarShowcasePage() {
           {/* Brand Logo: Clean white logo without extra text */}
           <a
             href="#home"
+            onClick={() => clearPriceFilter()}
             className={`flex items-center cursor-pointer group shrink-0 transition-opacity duration-300 ${
               introPhase === "loading" ? "opacity-0" : "opacity-100"
             }`}
@@ -1724,7 +1694,11 @@ function CarShowcasePage() {
 
           {/* Full Desktop Navigation: ALL CAPITAL, NOT BOLD, NO ICONS */}
           <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
-            <a href="#home" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            <a
+              href="#home"
+              onClick={() => clearPriceFilter()}
+              className="uppercase font-normal hover:text-white transition-colors cursor-pointer"
+            >
               HOME
             </a>
             <Link to="/about" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
@@ -2066,7 +2040,8 @@ function CarShowcasePage() {
                       <img
                         src={cat.image || lamboEvoCoupe}
                         alt={cat.title}
-                        loading="lazy"
+                        loading="eager"
+                        decoding="async"
                         className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:-translate-x-2 select-none pointer-events-none"
                       />
                     </div>
@@ -2096,7 +2071,8 @@ function CarShowcasePage() {
                     <img
                       src={cat.image || lamboEvoCoupe}
                       alt={cat.title}
-                      loading="lazy"
+                      loading="eager"
+                      decoding="async"
                       className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:-translate-x-2 select-none pointer-events-none"
                     />
                   </div>
@@ -2282,6 +2258,7 @@ function CarShowcasePage() {
                     onTouchEnd={(e) => handleCardTouchEnd(item.id, e.changedTouches[0].clientX)}
                     onMouseDown={(e) => handleCardTouchStart(item.id, e.clientX, e.target)}
                     onMouseUp={(e) => handleCardTouchEnd(item.id, e.clientX)}
+                    onMouseLeave={(e) => handleCardTouchEnd(item.id, e.clientX)}
                     onDragStart={(e) => e.preventDefault()}
                     className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
                   >
@@ -2323,7 +2300,7 @@ function CarShowcasePage() {
 
                     {/* Call Now Button with Phone Icon */}
                     <a
-                      href="tel:9953255154"
+                      href="tel:+919953255154"
                       onClick={(e) => e.stopPropagation()}
                       className="group/call absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                       title="Call Now"
@@ -2338,6 +2315,7 @@ function CarShowcasePage() {
                         alt={`${item.name} - View ${flashImgIdx + 1}`}
                         loading="eager"
                         decoding="async"
+                        fetchPriority="high"
                         draggable={false}
                         className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                       />
@@ -2596,6 +2574,7 @@ function CarShowcasePage() {
                       onTouchEnd={(e) => handleCardTouchEnd(card.id, e.changedTouches[0].clientX)}
                       onMouseDown={(e) => handleCardTouchStart(card.id, e.clientX, e.target)}
                       onMouseUp={(e) => handleCardTouchEnd(card.id, e.clientX)}
+                      onMouseLeave={(e) => handleCardTouchEnd(card.id, e.clientX)}
                       onDragStart={(e) => e.preventDefault()}
                     >
                       {/* Left & Right Chevrons */}
@@ -2643,7 +2622,7 @@ function CarShowcasePage() {
 
                   {/* Call Now Button with only Phone Icon at top-right corner (with gentle blink) */}
                   <a
-                    href="tel:9953255154"
+                    href="tel:+919953255154"
                     onClick={(e) => e.stopPropagation()}
                     className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
                     title="Call Now"
@@ -2658,6 +2637,7 @@ function CarShowcasePage() {
                       alt={`${card.name} - View ${currentCardImgIdx + 1}`}
                       loading="eager"
                       decoding="async"
+                      fetchPriority="high"
                       draggable={false}
                       className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
                       key={`${card.id}-${currentCardImgIdx}`}
@@ -2883,10 +2863,10 @@ function CarShowcasePage() {
                           Contact
                         </span>
                         <a
-                          href="tel:9953255154"
+                          href="tel:+919953255154"
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
-                          9953255154
+                          +91 9953255154
                         </a>
                         <span className="text-[9px] text-red-200 block">www.luxoradrive.com</span>
                       </div>
@@ -2963,10 +2943,10 @@ function CarShowcasePage() {
                           Hotline
                         </span>
                         <a
-                          href="tel:9953255154"
+                          href="tel:+919953255154"
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
-                          9953255154
+                          +91 9953255154
                         </a>
                         <span className="text-[9px] text-orange-200 block">
                           www.luxoradrive.com
@@ -3207,6 +3187,8 @@ function CarShowcasePage() {
             src={faqCarBg}
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-center"
           />
         </div>
@@ -3278,6 +3260,8 @@ function CarShowcasePage() {
             src={faqCarBg}
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-center"
           />
         </div>
@@ -3298,213 +3282,16 @@ function CarShowcasePage() {
             <img
               src={mapGif}
               alt="Dubai & Global Fleet Locations"
+              loading="lazy"
+              decoding="async"
               className="w-full h-auto max-h-[580px] object-contain select-none rounded-none border-0 border-none bg-transparent"
             />
           </div>
         </div>
       </section>
 
-      {/* 
-        Footer matching uploaded reference image (media_1794988083086_85d99c5b.png):
-        - Pure black background (bg-black)
-        - Neon yellow headers and accent bullets (text-[#FFE600])
-        - Left brand description + CONTINUE READING button with yellow bottom bar
-        - 4 Columns of categorized links with yellow bullseye target icon (◎)
-        - Right Support column with address, phone, whatsapp, email
-        - Red vehicle image in bottom-right corner
-        - Centered bottom copyright bar
-        - Floating WhatsApp icon button in bottom left
-      */}
-      <footer className="w-full bg-black text-white pt-16 sm:pt-20 pb-12 px-4 sm:px-8 lg:px-12 border-t border-neutral-900 relative z-20 overflow-hidden">
-        {/* Red Vehicle Accent in bottom-right corner matching screenshot */}
-        <div className="hidden lg:block absolute -right-10 bottom-6 w-72 xl:w-80 pointer-events-none select-none opacity-90 z-0">
-          <img
-            src={porscheRed}
-            alt="LuxoraLuxury Fleet"
-            className="w-full h-auto object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.8)]"
-          />
-        </div>
-
-        <div className="w-full max-w-[1720px] mx-auto space-y-14 relative z-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-10 items-start">
-            {/* Column 1: Brand Description */}
-            <div className="flex flex-col items-start space-y-5">
-              {/* White Brand Logo without extra text */}
-              <div className="flex items-center">
-                <img
-                  src={luxoraLogoWhite}
-                  alt="Luxora Drive"
-                  className="h-9 sm:h-11 w-auto object-contain"
-                />
-              </div>
-              <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed font-normal">
-                LuxoraLuxury Car Rental Dubai professional Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
-              </p>
-            </div>
-
-            {/* Column 2: USEFUL LINKS */}
-            <div className="space-y-4">
-              <h4 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600]">
-                USEFUL LINKS
-              </h4>
-              <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
-                {[
-                  { name: "About Us", to: "/about" },
-                  { name: "Special Offers", to: "/flash-deals" },
-                  { name: "Our Services", to: "/services" },
-                  { name: "Terms and Conditions", to: "/terms-and-conditions" },
-                  { name: "Privacy Policy", to: "/privacy-policy" },
-                  { name: "FAQ'S", to: "/faq" },
-                  { name: "Contact Us", to: "/contact" },
-                  { name: "Sitemap", to: "/" },
-                ].map((item) => (
-                  <li key={item.name}>
-                    {item.to.startsWith("/#") ? (
-                      <a
-                        href={item.to}
-                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
-                      >
-                        <span className="text-[#FFE600] font-black text-xs">◎</span>
-                        <span>{item.name}</span>
-                      </a>
-                    ) : (
-                      <Link
-                        to={item.to as any}
-                        className="flex items-center gap-2 hover:text-[#FFE600] transition-colors"
-                      >
-                        <span className="text-[#FFE600] font-black text-xs">◎</span>
-                        <span>{item.name}</span>
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Column 3: CATEGORIES */}
-            <div className="space-y-4">
-              <h4 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600]">
-                CATEGORIES
-              </h4>
-              <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
-                {[
-                  "Rent Supercars",
-                  "Rent Monthly",
-                  "Rent Luxury",
-                  "Rent Sports",
-                  "Rent SUV",
-                  "Rent Modified",
-                  "Rent 7 Seater",
-                ].map((item) => (
-                  <li key={item}>
-                    <a href="#categories" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
-                      <span className="text-[#FFE600] font-black text-xs">◎</span>
-                      <span>{item}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Column 4: OUR SERVICES */}
-            <div className="space-y-4">
-              <h4 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600]">
-                OUR SERVICES
-              </h4>
-              <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-300">
-                {[
-                  "Yacht Charter Service",
-                  "Limousine Service",
-                  "Helicopter Tour Service",
-                  "Desert Safari Service",
-                ].map((item) => (
-                  <li key={item}>
-                    <Link to="/services" className="flex items-center gap-2 hover:text-[#FFE600] transition-colors">
-                      <span className="text-[#FFE600] font-black text-xs">◎</span>
-                      <span>{item}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Column 5: SUPPORT */}
-            <div className="space-y-4">
-              <h4 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#FFE600]">
-                SUPPORT
-              </h4>
-              <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-300">
-                <li className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
-                  <span>Rose 2 - 17a St - Dubai, Al Barsha, Sheikh Zayed Road, United Arab Emirates.</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="tel:9953255154" className="hover:text-[#FFE600] font-normal text-white">
-                    9953255154
-                  </a>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <svg
-                    viewBox="0 0 32 32"
-                    className="w-4 h-4 fill-[#FFE600] shrink-0"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                  >
-                    <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-                  </svg>
-                  <a
-                    href={buildWhatsAppUrl("Hi Luxora Drive, I would like to enquire about renting a luxury car in Dubai.")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[#FFE600] font-normal text-white"
-                  >
-                    9953255154
-                  </a>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <a href="mailto:luxoradriveuae@gmail.com" className="hover:text-[#FFE600]">
-                    luxoradriveuae@gmail.com
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Bottom Bar: Copyright */}
-          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
-            <div>
-              © 2026 LuxoraRent A Car LLC. All Rights Reserved.
-            </div>
-            <div className="text-neutral-500">
-              Luxury Supercar &amp; SUV Rental Dubai
-            </div>
-          </div>
-        </div>
-
-        {/* Floating WhatsApp Action Button in Bottom-Right Corner (Actual WhatsApp icon + Blinking Pulse) */}
-        <a
-          href={buildWhatsAppUrl("Hi Luxora Drive, I am visiting your showroom and want details about renting a car in Dubai.")}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white flex items-center justify-center transition-all cursor-pointer animate-whatsapp-pulse shadow-2xl group"
-          title="Chat on WhatsApp"
-        >
-          {/* Blinking Ping Ripple */}
-          <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-60 pointer-events-none" />
-
-          {/* Real Official WhatsApp Vector Icon */}
-          <svg
-            viewBox="0 0 32 32"
-            className="w-8 h-8 fill-white relative z-10 drop-shadow-sm"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
-          </svg>
-        </a>
-      </footer>
+      {/* Unified Site Footer (shared across all pages) */}
+      <SiteFooter />
 
       {/* Luxury Rental Booking Dialog */}
       <Dialog open={!!bookingCar} onOpenChange={(open) => !open && setBookingCar(null)}>
@@ -3728,9 +3515,17 @@ function CarShowcasePage() {
                 </div>
               </div>
 
-              {/* Multi-Image Interactive Gallery */}
+              {/* Multi-Image Interactive Gallery (Drag/Swipe + Chevrons) */}
               <div className="space-y-2">
-                <div className="relative w-full h-56 sm:h-64 bg-black rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800">
+                <div
+                  {...getModalDragProps(
+                    `modal-${selectedCarDetails.id}`,
+                    selectedCarDetails.images.length,
+                    () => handleCardPrevImage(selectedCarDetails.id, selectedCarDetails.images.length),
+                    () => handleCardNextImage(selectedCarDetails.id, selectedCarDetails.images.length)
+                  )}
+                  className="relative w-full h-56 sm:h-64 bg-black rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800 cursor-grab active:cursor-grabbing select-none"
+                >
                   <button
                     type="button"
                     onClick={() => handleCardPrevImage(selectedCarDetails.id, selectedCarDetails.images.length)}
