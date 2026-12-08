@@ -449,9 +449,13 @@ function CarDetailPage() {
     [currentCurrencyConfig, selectedCurrency]
   );
 
-  // Lightbox keyboard navigation
+  // Lightbox keyboard navigation & background scroll lock
   useEffect(() => {
     if (!isLightboxOpen) return;
+    const prevOverflow = typeof document !== "undefined" ? document.body.style.overflow : "";
+    if (typeof document !== "undefined") {
+      document.body.style.overflow = "hidden";
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsLightboxOpen(false);
@@ -462,7 +466,12 @@ function CarDetailPage() {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      if (typeof document !== "undefined") {
+        document.body.style.overflow = prevOverflow;
+      }
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isLightboxOpen, car?.images.length]);
 
   const handleShare = () => {
@@ -1476,16 +1485,16 @@ function CarDetailPage() {
           ========================================================================= */}
       {isLightboxOpen && (
         <div
-          className="fixed inset-0 z-[99999] bg-black/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 select-none animate-in fade-in duration-200"
+          className="fixed inset-0 z-[99999] h-[100dvh] w-screen bg-black/95 backdrop-blur-xl flex flex-col justify-between p-3 sm:p-5 select-none animate-in fade-in duration-200 overflow-hidden"
           onClick={() => setIsLightboxOpen(false)}
         >
           {/* Top Bar of Popup */}
           <div
-            className="flex items-center justify-between z-20 pb-2"
+            className="flex items-center justify-between gap-3 shrink-0 z-20 pb-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div>
-              <h3 className="text-base sm:text-lg font-black uppercase text-white font-poster">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-lg font-black uppercase text-white font-poster truncate">
                 {car.name}
               </h3>
               <p className="text-xs text-neutral-400 font-medium">
@@ -1496,31 +1505,33 @@ function CarDetailPage() {
             <button
               type="button"
               onClick={() => setIsLightboxOpen(false)}
-              className="w-10 h-10 rounded-none bg-neutral-900 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+              className="w-10 h-10 shrink-0 rounded-none bg-neutral-900 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer shadow-lg"
               title="Close (Esc)"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Center Showcase: Image with overlay navigation buttons (never cuts off on right on mobile) */}
+          {/* Center Showcase: Full image completely visible without cropping + dedicated arrow gutters */}
           <div
-            className="relative flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto min-h-0 overflow-hidden"
+            className="relative flex-1 min-h-0 w-full flex items-center justify-center px-9 sm:px-16 py-2 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left Button (Clean arrow without border/background) */}
-            <button
-              type="button"
-              onClick={() =>
-                setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
-              }
-              className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
-              aria-label="Previous photo"
-            >
-              <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
-            </button>
+            {/* Left Button */}
+            {carImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
+                }
+                className="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 w-9 h-12 sm:w-12 sm:h-14 rounded-none bg-black/50 sm:bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
+              </button>
+            )}
 
-            {/* Huge Centered Image - Drag/Swipe left or right to browse photos */}
+            {/* Full Centered Image - guaranteed 100% uncropped inside viewport */}
             <div
               {...getLightboxDragProps(
                 `lightbox-${car.id}`,
@@ -1528,32 +1539,34 @@ function CarDetailPage() {
                 () => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1)),
                 () => setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
               )}
-              className="w-full h-full flex items-center justify-center p-2 sm:p-6 overflow-hidden cursor-grab active:cursor-grabbing select-none"
+              className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none"
             >
               <img
                 src={carImages[lightboxIndex] || carImages[0]}
                 alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
                 draggable={false}
-                className="max-h-[65vh] sm:max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] w-auto h-auto object-contain drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none transition-all duration-200"
+                className="w-full h-full max-w-full max-h-full object-contain object-center drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none transition-all duration-200"
               />
             </div>
 
-            {/* Right Button (Clean arrow without border/background) */}
-            <button
-              type="button"
-              onClick={() =>
-                setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
-              }
-              className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-14 sm:h-14 rounded-none bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
-              aria-label="Next photo"
-            >
-              <ChevronRight className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
-            </button>
+            {/* Right Button */}
+            {carImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
+                }
+                className="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 w-9 h-12 sm:w-12 sm:h-14 rounded-none bg-black/50 sm:bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
+              </button>
+            )}
           </div>
 
           {/* Bottom Thumbnails Strip in Popup */}
           <div
-            className="flex items-center justify-center gap-2.5 overflow-x-auto py-2 z-20"
+            className="shrink-0 w-full flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto py-2 z-20"
             onClick={(e) => e.stopPropagation()}
           >
             {carImages.map((img, idx) => (
