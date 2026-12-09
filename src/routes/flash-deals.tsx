@@ -67,7 +67,7 @@ const dubaiLocations = [
 
 function FlashDealsPage() {
   const navigate = useNavigate();
-  const { getDragProps, consumeSuppressedClick } = useDragSlider(25);
+  const { getDragProps, getImageStyle, consumeSuppressedClick } = useDragSlider(25);
 
   // Navigation Dropdown & Global Price Filter State
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
@@ -345,7 +345,7 @@ function FlashDealsPage() {
                 : 25);
             const badgeText = car.flashSale?.badgeText || `SAVE ${discountPercent}%`;
 
-            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
+            const flashMonthly = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
             const monthlyOriginalRate = flashMonthly.baseTotal;
             const monthlyPct = flashMonthly.discountPercent > 0 ? `SAVE ${flashMonthly.discountPercent}%` : "";
 
@@ -379,7 +379,7 @@ function FlashDealsPage() {
                     () => handleCardPrevImage(car.id, images.length),
                     () => handleCardNextImage(car.id, images.length)
                   )}
-                  className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
+                  className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none"
                 >
                   {/* Top Left Flash Deal Discount Badge */}
                   <div className="absolute top-2.5 left-3 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-2.5 py-0.5 flex items-center gap-1 shadow-md shadow-red-950/60">
@@ -440,7 +440,8 @@ function FlashDealsPage() {
                       decoding="async"
                       fetchPriority={carIdx < 4 ? "high" : "auto"}
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                      style={getImageStyle(car.id)}
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                     />
                   )}
                 </div>

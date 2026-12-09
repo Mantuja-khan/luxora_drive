@@ -253,14 +253,22 @@ export function usePriceFilter() {
 }
 
 /**
- * Computes weekly discount by comparing actual weeklyRate against dailyRate * 7.
+ * Computes weekly discount from custom originalWeeklyRate (if > weeklyRate) or falls back to dailyRate * 7.
  */
-export function computeWeeklyDiscount(dailyRate: number, weeklyRate: number): {
+export function computeWeeklyDiscount(
+  dailyRate: number,
+  weeklyRate: number,
+  originalWeeklyRate?: number
+): {
   baseTotal: number;
   discountPercent: number;
 } {
-  const baseTotal = Math.round((Number(dailyRate) || 0) * 7);
   const actual = Number(weeklyRate) || 0;
+  const customOriginal = Math.round(Number(originalWeeklyRate) || 0);
+  const baseTotal =
+    customOriginal > actual && customOriginal > 0
+      ? customOriginal
+      : Math.round((Number(dailyRate) || 0) * 7);
   if (baseTotal > 0 && actual > 0 && actual < baseTotal) {
     return {
       baseTotal,
@@ -271,14 +279,22 @@ export function computeWeeklyDiscount(dailyRate: number, weeklyRate: number): {
 }
 
 /**
- * Computes monthly discount by comparing actual monthlyRate against dailyRate * 30.
+ * Computes monthly discount from custom originalMonthlyRate (if > monthlyRate) or falls back to dailyRate * 30.
  */
-export function computeMonthlyDiscount(dailyRate: number, monthlyRate: number): {
+export function computeMonthlyDiscount(
+  dailyRate: number,
+  monthlyRate: number,
+  originalMonthlyRate?: number
+): {
   baseTotal: number;
   discountPercent: number;
 } {
-  const baseTotal = Math.round((Number(dailyRate) || 0) * 30);
   const actual = Number(monthlyRate) || 0;
+  const customOriginal = Math.round(Number(originalMonthlyRate) || 0);
+  const baseTotal =
+    customOriginal > actual && customOriginal > 0
+      ? customOriginal
+      : Math.round((Number(dailyRate) || 0) * 30);
   if (baseTotal > 0 && actual > 0 && actual < baseTotal) {
     return {
       baseTotal,

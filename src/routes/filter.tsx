@@ -38,7 +38,7 @@ export const Route = createFileRoute("/filter")({
 export function PriceFilterPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { getDragProps, consumeSuppressedClick } = useDragSlider(25);
+  const { getDragProps, getImageStyle, consumeSuppressedClick } = useDragSlider(25);
 
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
   const { priceFilter, isActive: isPriceFilterOn, rangeLabel, applyFilter, clearFilter } = usePriceFilter();
@@ -352,7 +352,7 @@ export function PriceFilterPage() {
                     ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                     : "";
 
-                const monthlyCalc = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+                const monthlyCalc = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
                 const monthlyOriginalRate = monthlyCalc.baseTotal;
                 const monthlyPct = monthlyCalc.discountPercent > 0 ? `SAVE ${monthlyCalc.discountPercent}%` : "";
 
@@ -389,7 +389,7 @@ export function PriceFilterPage() {
                         () => handleCardPrevImage(card.id, cardImgs.length),
                         () => handleCardNextImage(card.id, cardImgs.length)
                       )}
-                      className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
+                      className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none"
                     >
                       {cardImgs.length > 1 && (
                         <>
@@ -439,7 +439,8 @@ export function PriceFilterPage() {
                           decoding="async"
                           fetchPriority={cardIdx < 4 ? "high" : "auto"}
                           draggable={false}
-                          className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                          style={getImageStyle(card.id)}
+                          className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                           key={`${card.id}-${activeIdx}`}
                         />
                       )}

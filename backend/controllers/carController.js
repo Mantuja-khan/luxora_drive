@@ -175,6 +175,7 @@ export const getCars = async (req, res) => {
           dailyRate: car.dailyRate,
           originalDailyRate: car.originalDailyRate,
           weeklyRate: car.weeklyRate,
+          originalWeeklyRate: car.originalWeeklyRate,
           monthlyRate: car.monthlyRate,
           originalMonthlyRate: car.originalMonthlyRate,
           flashSale: car.flashSale,

@@ -129,8 +129,9 @@ function CarDetailPage() {
   const params = useParams({ from: "/cars/$carId" });
   const navigate = useNavigate();
   const carId = params.carId;
-  const { getDragProps: getHeroDragProps, consumeSuppressedClick: consumeHeroSuppressedClick } = useDragSlider(25);
-  const { getDragProps: getLightboxDragProps } = useDragSlider(25);
+  const { getDragProps: getHeroDragProps, getImageStyle: getHeroImageStyle, consumeSuppressedClick: consumeHeroSuppressedClick } = useDragSlider(25);
+  const { getDragProps: getLightboxDragProps, getImageStyle: getLightboxImageStyle } = useDragSlider(25);
+  const { getDragProps: getRelDragProps, getImageStyle: getRelImageStyle, consumeSuppressedClick: consumeRelSuppressedClick } = useDragSlider(25);
 
   // Retrieve car by ID (instant 0ms from full in-memory cache; shows skeleton while fetching full details/images)
   const initialCar = useMemo(() => (hasFullCarByIdSync(carId) ? getCarById(carId) : undefined), [carId]);
@@ -415,10 +416,8 @@ function CarDetailPage() {
   // Booking Modal State (shared across main Inquire Now & Related Cars)
   const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
 
-  // Related cards multi-image slider index map & drag state (same as home page product cards)
+  // Related cards multi-image slider index map (same as home page product cards)
   const [relatedCardImageIndices, setRelatedCardImageIndices] = useState<Record<string, number>>({});
-  const relatedTouchStartRef = useRef<{ id: string; x: number } | null>(null);
-  const suppressRelatedClickRef = useRef(false);
 
   // Scroll to top on car change & update document title
   useEffect(() => {
@@ -631,11 +630,11 @@ function CarDetailPage() {
       ? car.flashSale.discountPercent
       : 0;
 
-  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate);
+  const weeklyComputed = computeWeeklyDiscount(car.dailyRate, car.weeklyRate, car.originalWeeklyRate);
   const weeklyOriginal = weeklyComputed.baseTotal;
   const weeklySavePct = weeklyComputed.discountPercent;
 
-  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate);
+  const monthlyComputed = computeMonthlyDiscount(car.dailyRate, car.monthlyRate, car.originalMonthlyRate);
   const monthlyOriginal = monthlyComputed.baseTotal;
   const monthlySavePct = monthlyComputed.discountPercent;
 
@@ -741,7 +740,7 @@ function CarDetailPage() {
                   handlePrevImage,
                   handleNextImage
                 )}
-                className="w-full h-full flex items-center justify-center relative cursor-grab active:cursor-grabbing overflow-hidden p-2 sm:p-3 select-none"
+                className="w-full h-full flex items-center justify-center relative cursor-grab active:cursor-grabbing overflow-hidden p-2 sm:p-3 select-none touch-pan-y"
                 onClick={() => {
                   if (consumeHeroSuppressedClick()) return;
                   openLightbox(activeImageIndex);
@@ -752,6 +751,7 @@ function CarDetailPage() {
                   src={carImages[activeImageIndex] || carImages[0]}
                   alt={`${car.name} view ${activeImageIndex + 1}`}
                   draggable={false}
+                  style={getHeroImageStyle(`hero-${car.id}`)}
                   className="w-full h-full object-contain object-center select-none pointer-events-none"
                 />
               </div>
@@ -1239,34 +1239,12 @@ function CarDetailPage() {
                 });
               };
 
-              const handleRelDragStart = (clientX: number, target?: EventTarget | null) => {
-                if (target instanceof HTMLElement && target.closest("button, a")) return;
-                relatedTouchStartRef.current = { id: card.id, x: clientX };
-              };
-
-              const handleRelDragEnd = (clientX: number) => {
-                if (!relatedTouchStartRef.current || relatedTouchStartRef.current.id !== card.id) return;
-                const diff = clientX - relatedTouchStartRef.current.x;
-                if (Math.abs(diff) > 25) {
-                  suppressRelatedClickRef.current = true;
-                  setTimeout(() => {
-                    suppressRelatedClickRef.current = false;
-                  }, 120);
-                  if (diff < 0) {
-                    handleNext();
-                  } else {
-                    handlePrev();
-                  }
-                }
-                relatedTouchStartRef.current = null;
-              };
-
               const dailyPct =
                 card.originalDailyRate > card.dailyRate
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+              const relMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
               const monthlyOriginalRate = relMonthly.baseTotal;
               const monthlyPct = relMonthly.discountPercent > 0 ? `${relMonthly.discountPercent}%` : "";
 
@@ -1274,10 +1252,7 @@ function CarDetailPage() {
                 <div
                   key={card.id}
                   onClick={() => {
-                    if (suppressRelatedClickRef.current) {
-                      suppressRelatedClickRef.current = false;
-                      return;
-                    }
+                    if (consumeRelSuppressedClick()) return;
                     navigate({ to: "/cars/$carId", params: { carId: card.id } });
                   }}
                   className={`rounded-none transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer ${
@@ -1301,18 +1276,13 @@ function CarDetailPage() {
 
                   {/* Car Preview Box with multi-image slider (Full Cover Image) */}
                   <div
-                    style={{ touchAction: "pan-y" }}
-                    onTouchStart={(e) => handleRelDragStart(e.touches[0].clientX, e.target)}
-                    onTouchEnd={(e) => handleRelDragEnd(e.changedTouches[0].clientX)}
-                    onMouseDown={(e) => handleRelDragStart(e.clientX, e.target)}
-                    onMouseUp={(e) => handleRelDragEnd(e.clientX)}
-                    onMouseLeave={(e) => {
-                      if (relatedTouchStartRef.current?.id === card.id) {
-                        handleRelDragEnd(e.clientX);
-                      }
-                    }}
-                    onDragStart={(e) => e.preventDefault()}
-                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
+                    {...getRelDragProps(
+                      `rel-${card.id}`,
+                      cardImgs.length,
+                      () => handlePrev(),
+                      () => handleNext()
+                    )}
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none"
                   >
                     {/* Left & Right Chevrons */}
                     <button
@@ -1365,7 +1335,9 @@ function CarDetailPage() {
                     <img
                       src={cardImgs[cardImageIndex % cardImgs.length] || cardImgs[0]}
                       alt={`${card.name} - View ${(cardImageIndex % cardImgs.length) + 1}`}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                      draggable={false}
+                      style={getRelImageStyle(`rel-${card.id}`)}
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                     />
                   </div>
 
@@ -1539,13 +1511,14 @@ function CarDetailPage() {
                 () => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1)),
                 () => setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
               )}
-              className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none"
+              className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
             >
               <img
                 src={carImages[lightboxIndex] || carImages[0]}
                 alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
                 draggable={false}
-                className="w-full h-full max-w-full max-h-full object-contain object-center drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none transition-all duration-200"
+                style={getLightboxImageStyle(`lightbox-${car.id}`)}
+                className="w-full h-full max-w-full max-h-full object-contain object-center drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none"
               />
             </div>
 

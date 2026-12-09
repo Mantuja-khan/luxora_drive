@@ -67,6 +67,7 @@ import {
 } from "../types/car";
 import { Button } from "@/components/ui/button";
 import { isFlashDealActiveNow, getFlashRemainingSeconds } from "@/lib/flash-sale";
+import { computeWeeklyDiscount, computeMonthlyDiscount } from "@/lib/price-filter";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardPage,
@@ -84,11 +85,12 @@ interface CarFormState {
   category: string;
   categories: string[];
   location: string;
-  dailyRate: number;
-  originalDailyRate: number;
-  weeklyRate: number;
-  monthlyRate: number;
-  originalMonthlyRate: number;
+  dailyRate: number | "";
+  originalDailyRate: number | "";
+  weeklyRate: number | "";
+  originalWeeklyRate: number | "";
+  monthlyRate: number | "";
+  originalMonthlyRate: number | "";
   images: string[];
   newImageUrl: string;
   description: string;
@@ -106,8 +108,8 @@ interface CarFormState {
   featureGroups: { heading: string; points: string[]; newPointInput?: string }[];
   flashSale: {
     active: boolean;
-    discountPercent: number;
-    dealPrice: number;
+    discountPercent: number | "";
+    dealPrice: number | "";
     badgeText: string;
     durationHours: number;
     endsAt?: string;
@@ -115,6 +117,12 @@ interface CarFormState {
   featuredOnHome: boolean;
   order: string;
 }
+
+const parsePriceInput = (raw: string): number | "" => {
+  if (raw.trim() === "") return "";
+  const num = Number(raw);
+  return Number.isFinite(num) ? Math.max(0, num) : "";
+};
 
 const DEFAULT_CAR_SPEC_ROWS: { label: string; value: string }[] = [
   { label: "Make", value: "" },
@@ -131,11 +139,12 @@ const emptyCarFormState: CarFormState = {
   category: "",
   categories: [],
   location: "Al Barsha",
-  dailyRate: 1000,
-  originalDailyRate: 1200,
-  weeklyRate: 6000,
-  monthlyRate: 20000,
-  originalMonthlyRate: 25000,
+  dailyRate: "",
+  originalDailyRate: "",
+  weeklyRate: "",
+  originalWeeklyRate: "",
+  monthlyRate: "",
+  originalMonthlyRate: "",
   images: [],
   newImageUrl: "",
   description: "",
@@ -153,8 +162,8 @@ const emptyCarFormState: CarFormState = {
   featureGroups: [],
   flashSale: {
     active: false,
-    discountPercent: 10,
-    dealPrice: 900,
+    discountPercent: "",
+    dealPrice: "",
     badgeText: "FLASH SALE",
     durationHours: 24,
     endsAt: ""
@@ -247,8 +256,8 @@ function AdminDashboardPage() {
   // Quick Flash Deal Timing Modal State
   const [flashModalCar, setFlashModalCar] = useState<CarDocument | null>(null);
   const [flashModalHours, setFlashModalHours] = useState<number>(24);
-  const [flashModalDiscount, setFlashModalDiscount] = useState<number>(25);
-  const [flashModalDealPrice, setFlashModalDealPrice] = useState<number>(0);
+  const [flashModalDiscount, setFlashModalDiscount] = useState<number | "">(25);
+  const [flashModalDealPrice, setFlashModalDealPrice] = useState<number | "">("");
   const [flashModalBadge, setFlashModalBadge] = useState<string>("25% FLASH SALE");
   const [isSavingFlashModal, setIsSavingFlashModal] = useState<boolean>(false);
 
@@ -599,11 +608,12 @@ function AdminDashboardPage() {
       category: initialCategories[0] || car.category || "Rent Supercars",
       categories: initialCategories.length > 0 ? initialCategories : [car.category || "Rent Supercars"],
       location: "Al Barsha",
-      dailyRate: car.dailyRate,
-      originalDailyRate: car.originalDailyRate,
-      weeklyRate: car.weeklyRate,
-      monthlyRate: car.monthlyRate,
-      originalMonthlyRate: car.originalMonthlyRate,
+      dailyRate: Number(car.dailyRate) > 0 ? car.dailyRate : "",
+      originalDailyRate: Number(car.originalDailyRate) > 0 ? Number(car.originalDailyRate) : "",
+      weeklyRate: Number(car.weeklyRate) > 0 ? car.weeklyRate : "",
+      originalWeeklyRate: Number(car.originalWeeklyRate) > 0 ? Number(car.originalWeeklyRate) : "",
+      monthlyRate: Number(car.monthlyRate) > 0 ? car.monthlyRate : "",
+      originalMonthlyRate: Number(car.originalMonthlyRate) > 0 ? Number(car.originalMonthlyRate) : "",
       images: [...car.images],
       newImageUrl: "",
       description: car.description,
@@ -908,11 +918,12 @@ function AdminDashboardPage() {
       category: selectedCategories[0],
       categories: selectedCategories,
       location: "Al Barsha",
-      dailyRate: Number(carFormData.dailyRate),
-      originalDailyRate: Number(carFormData.originalDailyRate) || Number(carFormData.dailyRate),
-      weeklyRate: Number(carFormData.weeklyRate) || Number(carFormData.dailyRate) * 6,
-      monthlyRate: Number(carFormData.monthlyRate) || Number(carFormData.dailyRate) * 22,
-      originalMonthlyRate: Number(carFormData.originalMonthlyRate) || Number(carFormData.dailyRate) * 30,
+      dailyRate: Number(carFormData.dailyRate) || 0,
+      originalDailyRate: Number(carFormData.originalDailyRate) > 0 ? Number(carFormData.originalDailyRate) : 0,
+      weeklyRate: Number(carFormData.weeklyRate) || (Number(carFormData.dailyRate) || 0) * 6,
+      originalWeeklyRate: Number(carFormData.originalWeeklyRate) > 0 ? Number(carFormData.originalWeeklyRate) : 0,
+      monthlyRate: Number(carFormData.monthlyRate) || (Number(carFormData.dailyRate) || 0) * 22,
+      originalMonthlyRate: Number(carFormData.originalMonthlyRate) > 0 ? Number(carFormData.originalMonthlyRate) : 0,
       images: carFormData.images.length > 0 ? carFormData.images : ["/supercars.webp"],
       description: carFormData.description,
       specs: carFormData.specs,
@@ -2686,50 +2697,159 @@ function AdminDashboardPage() {
                   <DollarSign className="w-3.5 h-3.5 text-[#FFE600]" /> 2. Rental Pricing (AED)
                 </h4>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Daily Pair */}
                   <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Daily Price (AED)</label>
                     <input
                       type="number"
                       required
                       min={0}
+                      placeholder="Enter daily price"
                       value={carFormData.dailyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, dailyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      onChange={(e) => setCarFormData({ ...carFormData, dailyRate: parsePriceInput(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Original Daily Price</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={carFormData.originalDailyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, originalDailyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
-                    />
+                    {(() => {
+                      const dRate = Number(carFormData.dailyRate) || 0;
+                      const origDaily = Number(carFormData.originalDailyRate) || 0;
+                      return (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-neutral-300 font-bold uppercase text-[11px]">Original Daily Price (AED)</label>
+                            {origDaily > dRate && dRate > 0 && (
+                              <span className="text-[10px] font-black text-[#FFE600]">
+                                SAVE {Math.round(((origDaily - dRate) / origDaily) * 100)}%
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            placeholder="Optional strikethrough price"
+                            value={carFormData.originalDailyRate}
+                            onChange={(e) =>
+                              setCarFormData({
+                                ...carFormData,
+                                originalDailyRate: parsePriceInput(e.target.value),
+                              })
+                            }
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </>
+                      );
+                    })()}
                   </div>
 
+                  {/* Weekly Pair */}
                   <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Weekly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
+                      placeholder="Enter weekly price"
                       value={carFormData.weeklyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, weeklyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      onChange={(e) => setCarFormData({ ...carFormData, weeklyRate: parsePriceInput(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
                     />
                   </div>
 
+                  <div>
+                    {(() => {
+                      const dRate = Number(carFormData.dailyRate) || 0;
+                      const wRate = Number(carFormData.weeklyRate) || 0;
+                      const origWeekly = Number(carFormData.originalWeeklyRate) || 0;
+                      const weeklyCalc = computeWeeklyDiscount(dRate, wRate, origWeekly);
+                      const isCustom = origWeekly > wRate && wRate > 0;
+                      return (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-neutral-300 font-bold uppercase text-[11px]">
+                              Original Weekly Price (AED)
+                            </label>
+                            {weeklyCalc.discountPercent > 0 && (
+                              <span className="text-[10px] font-black text-[#FFE600]">
+                                {isCustom ? "CUSTOM" : "AUTO"}: SAVE {weeklyCalc.discountPercent}%
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            placeholder={
+                              dRate > 0
+                                ? `Auto: ${Math.round(dRate * 7)} (7x Daily)`
+                                : "Optional strikethrough price"
+                            }
+                            value={carFormData.originalWeeklyRate}
+                            onChange={(e) =>
+                              setCarFormData({
+                                ...carFormData,
+                                originalWeeklyRate: parsePriceInput(e.target.value),
+                              })
+                            }
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Monthly Pair */}
                   <div>
                     <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">Monthly Price (AED)</label>
                     <input
                       type="number"
                       min={0}
+                      placeholder="Enter monthly price"
                       value={carFormData.monthlyRate}
-                      onChange={(e) => setCarFormData({ ...carFormData, monthlyRate: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
+                      onChange={(e) => setCarFormData({ ...carFormData, monthlyRate: parsePriceInput(e.target.value) })}
+                      className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
                     />
+                  </div>
+
+                  <div>
+                    {(() => {
+                      const dRate = Number(carFormData.dailyRate) || 0;
+                      const mRate = Number(carFormData.monthlyRate) || 0;
+                      const origMonthly = Number(carFormData.originalMonthlyRate) || 0;
+                      const monthlyCalc = computeMonthlyDiscount(dRate, mRate, origMonthly);
+                      const isCustom = origMonthly > mRate && mRate > 0;
+                      return (
+                        <>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-neutral-300 font-bold uppercase text-[11px]">
+                              Original Monthly Price (AED)
+                            </label>
+                            {monthlyCalc.discountPercent > 0 && (
+                              <span className="text-[10px] font-black text-[#FFE600]">
+                                {isCustom ? "CUSTOM" : "AUTO"}: SAVE {monthlyCalc.discountPercent}%
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            placeholder={
+                              dRate > 0
+                                ? `Auto: ${Math.round(dRate * 30)} (30x Daily)`
+                                : "Optional strikethrough price"
+                            }
+                            value={carFormData.originalMonthlyRate}
+                            onChange={(e) =>
+                              setCarFormData({
+                                ...carFormData,
+                                originalMonthlyRate: parsePriceInput(e.target.value),
+                              })
+                            }
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -2781,10 +2901,19 @@ function AdminDashboardPage() {
                         type="number"
                         min={1}
                         max={90}
+                        placeholder="e.g. 20"
                         value={carFormData.flashSale.discountPercent}
                         onChange={(e) => {
-                          const pct = Number(e.target.value);
-                          const deal = Math.round(carFormData.dailyRate * (1 - pct / 100));
+                          if (e.target.value === "") {
+                            setCarFormData({
+                              ...carFormData,
+                              flashSale: { ...carFormData.flashSale, discountPercent: "", dealPrice: "" }
+                            });
+                            return;
+                          }
+                          const pct = Math.max(0, Number(e.target.value));
+                          const baseDaily = Number(carFormData.dailyRate) || 0;
+                          const deal = baseDaily > 0 ? Math.round(baseDaily * (1 - pct / 100)) : "";
                           setCarFormData({
                             ...carFormData,
                             flashSale: {
@@ -2795,21 +2924,23 @@ function AdminDashboardPage() {
                             }
                           });
                         }}
-                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
+                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white placeholder:text-neutral-600"
                       />
                     </div>
                     <div>
                       <label className="block text-neutral-300 mb-1 font-bold uppercase text-[10px]">Deal Price (AED)</label>
                       <input
                         type="number"
+                        min={0}
+                        placeholder="Optional deal price"
                         value={carFormData.flashSale.dealPrice}
                         onChange={(e) =>
                           setCarFormData({
                             ...carFormData,
-                            flashSale: { ...carFormData.flashSale, dealPrice: Number(e.target.value) }
+                            flashSale: { ...carFormData.flashSale, dealPrice: parsePriceInput(e.target.value) }
                           })
                         }
-                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white"
+                        className="w-full px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white placeholder:text-neutral-600"
                       />
                     </div>
                     <div>
@@ -3745,7 +3876,12 @@ function AdminDashboardPage() {
                     max={90}
                     value={flashModalDiscount}
                     onChange={(e) => {
-                      const pct = Number(e.target.value);
+                      if (e.target.value === "") {
+                        setFlashModalDiscount("");
+                        setFlashModalDealPrice("");
+                        return;
+                      }
+                      const pct = Math.max(0, Number(e.target.value));
                       setFlashModalDiscount(pct);
                       setFlashModalDealPrice(Math.round(flashModalCar.dailyRate * (1 - pct / 100)));
                       setFlashModalBadge(`${pct}% FLASH SALE`);
@@ -3759,7 +3895,7 @@ function AdminDashboardPage() {
                     type="number"
                     min={0}
                     value={flashModalDealPrice}
-                    onChange={(e) => setFlashModalDealPrice(Number(e.target.value))}
+                    onChange={(e) => setFlashModalDealPrice(parsePriceInput(e.target.value))}
                     className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white"
                   />
                 </div>

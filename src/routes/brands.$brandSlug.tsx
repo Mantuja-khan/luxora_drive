@@ -99,7 +99,7 @@ const dubaiLocations = [
 function BrandDetailPage() {
   const { brandSlug = "" } = useParams({ from: "/brands/$brandSlug" });
   const navigate = useNavigate();
-  const { getDragProps, consumeSuppressedClick } = useDragSlider(25);
+  const { getDragProps, getImageStyle, consumeSuppressedClick } = useDragSlider(25);
 
   // Currency & Global Price Filter State
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency();
@@ -199,8 +199,9 @@ function BrandDetailPage() {
           dailyRate: c.dailyRate,
           originalDailyRate: c.originalDailyRate || c.dailyRate,
           weeklyRate: c.weeklyRate || c.dailyRate * 6,
+          originalWeeklyRate: c.originalWeeklyRate || 0,
           monthlyRate: c.monthlyRate || c.dailyRate * 22,
-          originalMonthlyRate: c.originalMonthlyRate || c.dailyRate * 30,
+          originalMonthlyRate: c.originalMonthlyRate || 0,
           securityDeposit: 2000,
           minAge: 21,
           includedMileage: "250 km / day",
@@ -486,7 +487,7 @@ function BrandDetailPage() {
                   ? `${Math.round(((card.originalDailyRate - card.dailyRate) / card.originalDailyRate) * 100)}%`
                   : "";
 
-              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+              const brandMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
               const monthlyOriginalRate = brandMonthly.baseTotal;
               const monthlyPct = brandMonthly.discountPercent > 0 ? `SAVE ${brandMonthly.discountPercent}%` : "";
 
@@ -524,7 +525,7 @@ function BrandDetailPage() {
                       () => handleCardPrevImage(card.id, cardImgs.length),
                       () => handleCardNextImage(card.id, cardImgs.length)
                     )}
-                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none"
                   >
                     {/* Left & Right Chevrons */}
                     <button
@@ -585,7 +586,8 @@ function BrandDetailPage() {
                         decoding="async"
                         fetchPriority={cardIdx < 4 ? "high" : "auto"}
                         draggable={false}
-                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                        style={getImageStyle(card.id)}
+                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                         key={`${card.id}-${cardImageIndex}`}
                       />
                     )}

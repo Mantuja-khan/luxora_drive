@@ -35,6 +35,7 @@ export interface CarDocument {
   dailyRate: number;
   originalDailyRate: number;
   weeklyRate: number;
+  originalWeeklyRate?: number;
   monthlyRate: number;
   originalMonthlyRate: number;
   images: string[];

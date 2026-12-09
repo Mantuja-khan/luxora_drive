@@ -701,22 +701,24 @@ function CarShowcasePage() {
     if (!hasFullCarsInMemorySync()) return [];
     const cached = getCachedCarsSync();
     if (cached && cached.length > 0) {
-      return sortCarsByOrder(cached).map((c: any) => ({
-        id: c.id,
-        topBadge: c.brand?.toUpperCase(),
-        category: c.category,
-        name: c.name,
-        images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
-        dailyRate: c.dailyRate,
-        originalDailyRate: c.originalDailyRate || c.dailyRate,
-        dailyDiscount:
-          c.originalDailyRate && c.originalDailyRate > c.dailyRate
-            ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
-            : "",
-        monthlyRate: c.monthlyRate || c.dailyRate * 22,
-        originalMonthlyRate:
-          c.originalMonthlyRate || (c.monthlyRate ? c.monthlyRate * 1.3 : c.dailyRate * 30),
-        monthlyDiscount: "SAVE 25%",
+      return sortCarsByOrder(cached).map((c: any) => {
+        const mRate = c.monthlyRate || c.dailyRate * 22;
+        const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate, c.originalMonthlyRate);
+        return {
+          id: c.id,
+          topBadge: c.brand?.toUpperCase(),
+          category: c.category,
+          name: c.name,
+          images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
+          dailyRate: c.dailyRate,
+          originalDailyRate: c.originalDailyRate || c.dailyRate,
+          dailyDiscount:
+            c.originalDailyRate && c.originalDailyRate > c.dailyRate
+              ? `${Math.round(((c.originalDailyRate - c.dailyRate) / c.originalDailyRate) * 100)}% OFF`
+              : "",
+          monthlyRate: mRate,
+          originalMonthlyRate: monthlyCalc.baseTotal,
+          monthlyDiscount: monthlyCalc.discountPercent > 0 ? `SAVE ${monthlyCalc.discountPercent}%` : "",
         isFlashSale: Boolean(c.flashSale?.active),
         flashSaleBadge:
           c.flashSale?.badgeText ||
@@ -741,7 +743,8 @@ function CarShowcasePage() {
         },
         features: c.features || [],
         description: c.description || "",
-      }));
+      };
+    });
     }
     return [];
   });
@@ -809,7 +812,7 @@ function CarShowcasePage() {
         if (serverCars && serverCars.length > 0) {
           const converted: PorscheProductCard[] = serverCars.map((c) => {
             const mRate = c.monthlyRate || c.dailyRate * 22;
-            const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate);
+            const monthlyCalc = computeMonthlyDiscount(c.dailyRate, mRate, c.originalMonthlyRate);
             return {
               id: c.id,
               topBadge: c.brand?.toUpperCase(),
@@ -1038,9 +1041,8 @@ function CarShowcasePage() {
 
   // Product cards multi-image carousel state
   const [cardImageIndices, setCardImageIndices] = useState<Record<string, number>>({});
-  const cardTouchStartRef = useRef<{ id: string; x: number } | null>(null);
-  const suppressCardClickRef = useRef(false);
-  const { getDragProps: getModalDragProps } = useDragSlider(25);
+  const { getDragProps: getCardDragProps, getImageStyle: getCardImageStyle, consumeSuppressedClick: consumeCardSuppressedClick } = useDragSlider(25);
+  const { getDragProps: getModalDragProps, getImageStyle: getModalImageStyle } = useDragSlider(25);
 
   // Dragging / swiping state
   const [isDragging, setIsDragging] = useState(false);
@@ -1143,30 +1145,6 @@ function CarShowcasePage() {
       ...prev,
       [cardId]: ((prev[cardId] || 0) - 1 + len) % len,
     }));
-  };
-
-  const handleCardTouchStart = (cardId: string, clientX: number, target?: EventTarget | null) => {
-    if (target instanceof HTMLElement && target.closest("button, a")) return;
-    cardTouchStartRef.current = { id: cardId, x: clientX };
-  };
-
-  const handleCardTouchEnd = (cardId: string, clientX: number) => {
-    if (!cardTouchStartRef.current || cardTouchStartRef.current.id !== cardId) return;
-    const diff = clientX - cardTouchStartRef.current.x;
-    const len = dynamicCars.find((c) => c.id === cardId)?.images?.length || 1;
-    if (Math.abs(diff) > 25) {
-      // Prevent parent card onClick navigation when user dragged horizontally to switch card image
-      suppressCardClickRef.current = true;
-      setTimeout(() => {
-        suppressCardClickRef.current = false;
-      }, 120);
-      if (diff < 0) {
-        handleCardNextImage(cardId, len);
-      } else {
-        handleCardPrevImage(cardId, len);
-      }
-    }
-    cardTouchStartRef.current = null;
   };
 
   // Auto-play timer
@@ -2235,10 +2213,7 @@ function CarShowcasePage() {
                 <div
                   key={item.id}
                   onClick={() => {
-                    if (suppressCardClickRef.current) {
-                      suppressCardClickRef.current = false;
-                      return;
-                    }
+                    if (consumeCardSuppressedClick()) return;
                     navigate({ to: "/cars/$carId", params: { carId: item.id } });
                   }}
                   className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
@@ -2253,14 +2228,13 @@ function CarShowcasePage() {
 
                   {/* Car Preview Container */}
                   <div
-                    style={{ touchAction: "pan-y" }}
-                    onTouchStart={(e) => handleCardTouchStart(item.id, e.touches[0].clientX, e.target)}
-                    onTouchEnd={(e) => handleCardTouchEnd(item.id, e.changedTouches[0].clientX)}
-                    onMouseDown={(e) => handleCardTouchStart(item.id, e.clientX, e.target)}
-                    onMouseUp={(e) => handleCardTouchEnd(item.id, e.clientX)}
-                    onMouseLeave={(e) => handleCardTouchEnd(item.id, e.clientX)}
-                    onDragStart={(e) => e.preventDefault()}
-                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none border-0 border-none"
+                    {...getCardDragProps(
+                      `flash-${item.id}`,
+                      flashImgs.length,
+                      () => handleCardPrevImage(item.id, flashImgs.length),
+                      () => handleCardNextImage(item.id, flashImgs.length)
+                    )}
+                    className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none border-0 border-none"
                   >
                     {/* Discount Badge */}
                     <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
@@ -2317,7 +2291,8 @@ function CarShowcasePage() {
                         decoding="async"
                         fetchPriority="high"
                         draggable={false}
-                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                        style={getCardImageStyle(`flash-${item.id}`)}
+                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                       />
                     )}
                   </div>
@@ -2353,7 +2328,7 @@ function CarShowcasePage() {
 
                       {/* Monthly Rate */}
                       {(() => {
-                        const flashMonthly = computeMonthlyDiscount(item.dailyRate, item.monthlyRate);
+                        const flashMonthly = computeMonthlyDiscount(item.dailyRate, item.monthlyRate, item.originalMonthlyRate);
                         return (
                           <div className="flex items-baseline justify-between">
                             <div className="flex items-baseline gap-1">
@@ -2541,10 +2516,7 @@ function CarShowcasePage() {
                   <div
                     key={card.id}
                     onClick={() => {
-                      if (suppressCardClickRef.current) {
-                        suppressCardClickRef.current = false;
-                        return;
-                      }
+                      if (consumeCardSuppressedClick()) return;
                       navigate({ to: "/cars/$carId", params: { carId: card.id } });
                     }}
                     className={`rounded-none transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer ${
@@ -2568,14 +2540,13 @@ function CarShowcasePage() {
 
                     {/* Car Preview Box with multi-image slider (Auto-fit full car without cropping) */}
                     <div
-                      style={{ touchAction: "pan-y" }}
-                      className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none rounded-none"
-                      onTouchStart={(e) => handleCardTouchStart(card.id, e.touches[0].clientX, e.target)}
-                      onTouchEnd={(e) => handleCardTouchEnd(card.id, e.changedTouches[0].clientX)}
-                      onMouseDown={(e) => handleCardTouchStart(card.id, e.clientX, e.target)}
-                      onMouseUp={(e) => handleCardTouchEnd(card.id, e.clientX)}
-                      onMouseLeave={(e) => handleCardTouchEnd(card.id, e.clientX)}
-                      onDragStart={(e) => e.preventDefault()}
+                      {...getCardDragProps(
+                        `best-${card.id}`,
+                        cardImgs.length,
+                        () => handleCardPrevImage(card.id, cardImgs.length),
+                        () => handleCardNextImage(card.id, cardImgs.length)
+                      )}
+                      className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none"
                     >
                       {/* Left & Right Chevrons */}
                   <button
@@ -2639,7 +2610,8 @@ function CarShowcasePage() {
                       decoding="async"
                       fetchPriority="high"
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 transition-opacity duration-200 select-none pointer-events-none z-10"
+                      style={getCardImageStyle(`best-${card.id}`)}
+                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
                       key={`${card.id}-${currentCardImgIdx}`}
                     />
                   )}
@@ -2674,7 +2646,7 @@ function CarShowcasePage() {
                     </div>
                     {/* Monthly Rate */}
                     {(() => {
-                      const bestMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate);
+                      const bestMonthly = computeMonthlyDiscount(card.dailyRate, card.monthlyRate, card.originalMonthlyRate);
                       return (
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-1">
@@ -3524,7 +3496,7 @@ function CarShowcasePage() {
                     () => handleCardPrevImage(selectedCarDetails.id, selectedCarDetails.images.length),
                     () => handleCardNextImage(selectedCarDetails.id, selectedCarDetails.images.length)
                   )}
-                  className="relative w-full h-56 sm:h-64 bg-black rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800 cursor-grab active:cursor-grabbing select-none"
+                  className="relative w-full h-56 sm:h-64 bg-black rounded-xl p-4 flex items-center justify-center overflow-hidden border border-neutral-800 cursor-grab active:cursor-grabbing select-none touch-pan-y"
                 >
                   <button
                     type="button"
@@ -3548,7 +3520,9 @@ function CarShowcasePage() {
                       ] || selectedCarDetails.images[0]
                     }
                     alt={selectedCarDetails.name}
-                    className="max-h-48 w-auto object-contain drop-shadow-[0_16px_20px_rgba(0,0,0,0.4)] select-none pointer-events-none transition-all duration-300"
+                    draggable={false}
+                    style={getModalImageStyle(`modal-${selectedCarDetails.id}`)}
+                    className="max-h-48 w-auto object-contain drop-shadow-[0_16px_20px_rgba(0,0,0,0.4)] select-none pointer-events-none"
                     key={`modal-img-${selectedCarDetails.id}-${cardImageIndices[selectedCarDetails.id] || 0}`}
                   />
 
@@ -3685,8 +3659,8 @@ function CarShowcasePage() {
                     Monthly Rate:{" "}
                     <strong className="text-white">
                       {formatPrice(selectedCarDetails.monthlyRate)}
-                    </strong>{" "}
-                    ({selectedCarDetails.monthlyDiscount} OFF)
+                    </strong>
+                    {selectedCarDetails.monthlyDiscount ? ` (${selectedCarDetails.monthlyDiscount})` : ""}
                   </div>
                 </div>
 
