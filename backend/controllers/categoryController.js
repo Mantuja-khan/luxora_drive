@@ -1,4 +1,5 @@
 import { Category } from "../models/Category.js";
+import { loadAllCarsMeta } from "./carController.js";
 import {
   getRequestOrigin,
   getCategoriesCache,
@@ -10,6 +11,65 @@ import {
   sendParsedMedia,
   invalidateCategoriesCache,
 } from "../utils/mediaCache.js";
+
+const categoryNameToSlug = (name = "") =>
+  String(name)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const getCarCategoriesList = (car) => {
+  const raw = [];
+  if (Array.isArray(car?.categories)) raw.push(...car.categories);
+  if (typeof car?.category === "string" && car.category.trim()) {
+    raw.push(...car.category.split(",").map((s) => s.trim()));
+  }
+  const seen = new Set();
+  const result = [];
+  for (const item of raw) {
+    const clean = (item || "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  }
+  return result;
+};
+
+const carMatchesCategoryBackend = (car, catName, catSlug) => {
+  const norm = String(catSlug || categoryNameToSlug(catName)).toLowerCase().trim();
+  const aName = String(catName || norm).toLowerCase().trim();
+  const aSlug = categoryNameToSlug(aName);
+  if (norm.includes("flash") || aName.includes("flash")) {
+    if (car?.flashSale?.active) {
+      const endMs = car.flashSale.endsAt ? new Date(car.flashSale.endsAt).getTime() : NaN;
+      if (!Number.isFinite(endMs) || endMs > Date.now()) {
+        return true;
+      }
+    }
+  }
+  const cats = getCarCategoriesList(car);
+  return cats.some((catRaw) => {
+    const cat = catRaw.toLowerCase().trim();
+    const cSlug = categoryNameToSlug(cat);
+    return (
+      cat === norm ||
+      cSlug === norm ||
+      cat === aName ||
+      cSlug === aSlug ||
+      norm === cSlug.replace(/^rent-/, "") ||
+      cSlug === `rent-${norm}` ||
+      norm.includes(cSlug) ||
+      cSlug.includes(norm) ||
+      cat.includes(norm.replace(/-/g, " ")) ||
+      norm.replace(/-/g, " ").includes(cat) ||
+      cat.includes(aName) ||
+      aName.includes(cat)
+    );
+  });
+};
 
 const sortCategories = (rawCategories) =>
   [...rawCategories].sort((a, b) => {
@@ -52,15 +112,27 @@ const toLightweightCategory = (c, origin) => {
 // GET /api/categories
 export const getCategories = async (req, res) => {
   try {
-    const categories = await loadAllCategories();
+    const [categories, allCars] = await Promise.all([
+      loadAllCategories(),
+      loadAllCarsMeta().catch(() => []),
+    ]);
+    const withLiveCounts = categories.map((cat) => {
+      const liveCount = allCars.filter((car) =>
+        carMatchesCategoryBackend(car, cat.name, cat.slug)
+      ).length;
+      return {
+        ...cat,
+        carsCount: String(liveCount),
+      };
+    });
     if (req.query.raw === "true") {
-      return res.json({ success: true, count: categories.length, data: categories });
+      return res.json({ success: true, count: withLiveCounts.length, data: withLiveCounts });
     }
     const origin = getRequestOrigin(req);
     return res.json({
       success: true,
-      count: categories.length,
-      data: categories.map((c) => toLightweightCategory(c, origin)),
+      count: withLiveCounts.length,
+      data: withLiveCounts.map((c) => toLightweightCategory(c, origin)),
     });
   } catch (error) {
     console.error("[Get Categories Error]:", error);
@@ -93,17 +165,24 @@ export const getCategoryMedia = (field) => async (req, res) => {
 export const getCategoryBySlug = async (req, res) => {
   try {
     const { slugOrId } = req.params;
-    const categories = await loadAllCategories();
+    const [categories, allCars] = await Promise.all([
+      loadAllCategories(),
+      loadAllCarsMeta().catch(() => []),
+    ]);
     const found = categories.find(
       (c) => c.slug === slugOrId || c.id === slugOrId
     );
     if (!found) {
       return res.status(404).json({ success: false, message: "Category not found" });
     }
+    const liveCount = allCars.filter((car) =>
+      carMatchesCategoryBackend(car, found.name, found.slug)
+    ).length;
+    const foundWithCount = { ...found, carsCount: String(liveCount) };
     if (req.query.raw === "true") {
-      return res.json({ success: true, data: found });
+      return res.json({ success: true, data: foundWithCount });
     }
-    return res.json({ success: true, data: toLightweightCategory(found, getRequestOrigin(req)) });
+    return res.json({ success: true, data: toLightweightCategory(foundWithCount, getRequestOrigin(req)) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

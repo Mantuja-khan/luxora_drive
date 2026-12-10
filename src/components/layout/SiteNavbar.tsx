@@ -146,6 +146,31 @@ export function SiteNavbar({
     };
   }, [isMobileMenuOpen]);
 
+  // Auto-close Currency (AED) dropdown when scrolling or tapping outside
+  useEffect(() => {
+    if (!isCurrencyDropdownOpen || typeof window === "undefined") return;
+    const startScrollY = window.scrollY;
+    const handleScroll = () => {
+      if (Math.abs(window.scrollY - startScrollY) > 2) {
+        setIsCurrencyDropdownOpen(false);
+      }
+    };
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && !target.closest("[data-currency-dropdown]")) {
+        setIsCurrencyDropdownOpen(false);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+    };
+  }, [isCurrencyDropdownOpen]);
+
   const toggleMobileSection = (section: "brands" | "categories" | "locations" | "currency") => {
     setMobileOpenSection((prev) => (prev === section ? null : section));
   };
@@ -615,7 +640,7 @@ export function SiteNavbar({
           />
 
           {/* Currency Switcher Dropdown */}
-          <div className="relative">
+          <div className="relative" data-currency-dropdown>
             <button
               type="button"
               onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}

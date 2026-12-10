@@ -1000,18 +1000,51 @@ export const deleteBrandServerFn = createServerFn({ method: "POST" })
   });
 
 // ==========================================
-// SITE SETTINGS (Flash Sale Heading, etc.)
+// SITE SETTINGS (Flash Sale Heading, Promo Banners, etc.)
 // ==========================================
+
+export interface PromoBannerConfig {
+  heading: string;
+  subheading: string;
+  image: string;
+}
 
 export interface SiteSettingsData {
   flashSaleHeading: string;
   flashSaleSubheading: string;
+  promoBanner1: PromoBannerConfig;
+  promoBanner2: PromoBannerConfig;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   flashSaleHeading: "SUPERCAR FLASH SALE",
   flashSaleSubheading: "LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF",
+  promoBanner1: {
+    heading: "NEED A CAR ??",
+    subheading:
+      "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance.",
+    image: "",
+  },
+  promoBanner2: {
+    heading: "WEEKEND ESCAPE ??",
+    subheading:
+      "Rent 4 days and get 1 day completely free • Free hotel / private villa handover.",
+    image: "",
+  },
 };
+
+const normalizePromoBanner = (
+  raw: Partial<PromoBannerConfig> | undefined,
+  fallback: PromoBannerConfig
+): PromoBannerConfig => ({
+  heading:
+    typeof raw?.heading === "string" && raw.heading.trim() ? raw.heading.trim() : fallback.heading,
+  subheading:
+    typeof raw?.subheading === "string" && raw.subheading.trim()
+      ? raw.subheading.trim()
+      : fallback.subheading,
+  image: typeof raw?.image === "string" ? raw.image.trim() : fallback.image,
+});
 
 const SITE_SETTINGS_STORAGE_KEY = "luxora_site_settings";
 
@@ -1024,6 +1057,8 @@ export function getSavedSiteSettingsSync(): SiteSettingsData {
       return {
         flashSaleHeading: parsed?.flashSaleHeading || DEFAULT_SITE_SETTINGS.flashSaleHeading,
         flashSaleSubheading: parsed?.flashSaleSubheading || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+        promoBanner1: normalizePromoBanner(parsed?.promoBanner1, DEFAULT_SITE_SETTINGS.promoBanner1),
+        promoBanner2: normalizePromoBanner(parsed?.promoBanner2, DEFAULT_SITE_SETTINGS.promoBanner2),
       };
     }
   } catch {}
@@ -1036,6 +1071,8 @@ export const getSiteSettingsServerFn = createServerFn({ method: "GET" }).handler
     const merged: SiteSettingsData = {
       flashSaleHeading: res.data.flashSaleHeading || DEFAULT_SITE_SETTINGS.flashSaleHeading,
       flashSaleSubheading: res.data.flashSaleSubheading || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+      promoBanner1: normalizePromoBanner(res.data.promoBanner1, DEFAULT_SITE_SETTINGS.promoBanner1),
+      promoBanner2: normalizePromoBanner(res.data.promoBanner2, DEFAULT_SITE_SETTINGS.promoBanner2),
     };
     if (typeof window !== "undefined") {
       try {
@@ -1050,9 +1087,22 @@ export const getSiteSettingsServerFn = createServerFn({ method: "GET" }).handler
 export const updateSiteSettingsServerFn = createServerFn({ method: "POST" })
   .validator((data: Partial<SiteSettingsData>) => cleanJson(data))
   .handler(async ({ data }) => {
+    const current = getSavedSiteSettingsSync();
     const nextLocal: SiteSettingsData = {
-      flashSaleHeading: data.flashSaleHeading?.trim() || DEFAULT_SITE_SETTINGS.flashSaleHeading,
-      flashSaleSubheading: data.flashSaleSubheading?.trim() || DEFAULT_SITE_SETTINGS.flashSaleSubheading,
+      flashSaleHeading:
+        typeof data.flashSaleHeading === "string"
+          ? data.flashSaleHeading.trim() || DEFAULT_SITE_SETTINGS.flashSaleHeading
+          : current.flashSaleHeading,
+      flashSaleSubheading:
+        typeof data.flashSaleSubheading === "string"
+          ? data.flashSaleSubheading.trim() || DEFAULT_SITE_SETTINGS.flashSaleSubheading
+          : current.flashSaleSubheading,
+      promoBanner1: data.promoBanner1
+        ? normalizePromoBanner(data.promoBanner1, DEFAULT_SITE_SETTINGS.promoBanner1)
+        : current.promoBanner1,
+      promoBanner2: data.promoBanner2
+        ? normalizePromoBanner(data.promoBanner2, DEFAULT_SITE_SETTINGS.promoBanner2)
+        : current.promoBanner2,
     };
 
     if (typeof window !== "undefined") {
@@ -1064,11 +1114,23 @@ export const updateSiteSettingsServerFn = createServerFn({ method: "POST" })
 
     const res = await callBackend<SiteSettingsData>("/api/settings", {
       method: "PUT",
-      body: JSON.stringify(nextLocal),
+      body: JSON.stringify(data),
     });
 
     if (res.ok && res.data) {
-      return cleanJson(res.data);
+      const serverMerged: SiteSettingsData = {
+        flashSaleHeading: res.data.flashSaleHeading || nextLocal.flashSaleHeading,
+        flashSaleSubheading: res.data.flashSaleSubheading || nextLocal.flashSaleSubheading,
+        promoBanner1: normalizePromoBanner(res.data.promoBanner1, nextLocal.promoBanner1),
+        promoBanner2: normalizePromoBanner(res.data.promoBanner2, nextLocal.promoBanner2),
+      };
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(serverMerged));
+          window.dispatchEvent(new CustomEvent("luxora:settings-updated", { detail: serverMerged }));
+        } catch {}
+      }
+      return cleanJson(serverMerged);
     }
     return cleanJson(nextLocal);
   });

@@ -8,7 +8,38 @@ const DEFAULT_SETTINGS = {
   key: "global",
   flashSaleHeading: "SUPERCAR FLASH SALE",
   flashSaleSubheading: "LIMITED TIME SUPERCAR SPECIALS • UP TO 56% OFF",
+  promoBanner1: {
+    heading: "NEED A CAR ??",
+    subheading:
+      "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance.",
+    image: "",
+  },
+  promoBanner2: {
+    heading: "WEEKEND ESCAPE ??",
+    subheading:
+      "Rent 4 days and get 1 day completely free • Free hotel / private villa handover.",
+    image: "",
+  },
 };
+
+const normalizePromoBanner = (incoming, fallback) => ({
+  heading:
+    typeof incoming?.heading === "string" && incoming.heading.trim()
+      ? incoming.heading.trim()
+      : fallback.heading,
+  subheading:
+    typeof incoming?.subheading === "string" && incoming.subheading.trim()
+      ? incoming.subheading.trim()
+      : fallback.subheading,
+  image: typeof incoming?.image === "string" ? incoming.image.trim() : fallback.image,
+});
+
+const formatSettingsResponse = (doc) => ({
+  flashSaleHeading: doc?.flashSaleHeading || DEFAULT_SETTINGS.flashSaleHeading,
+  flashSaleSubheading: doc?.flashSaleSubheading || DEFAULT_SETTINGS.flashSaleSubheading,
+  promoBanner1: normalizePromoBanner(doc?.promoBanner1, DEFAULT_SETTINGS.promoBanner1),
+  promoBanner2: normalizePromoBanner(doc?.promoBanner2, DEFAULT_SETTINGS.promoBanner2),
+});
 
 // GET /api/settings
 router.get("/", async (req, res) => {
@@ -16,15 +47,12 @@ router.get("/", async (req, res) => {
     const doc = await SiteSettings.findOne({ key: "global" }).lean();
     return res.json({
       success: true,
-      data: {
-        flashSaleHeading: doc?.flashSaleHeading || DEFAULT_SETTINGS.flashSaleHeading,
-        flashSaleSubheading: doc?.flashSaleSubheading || DEFAULT_SETTINGS.flashSaleSubheading,
-      },
+      data: formatSettingsResponse(doc),
     });
   } catch (error) {
     return res.json({
       success: true,
-      data: DEFAULT_SETTINGS,
+      data: formatSettingsResponse(null),
     });
   }
 });
@@ -32,13 +60,20 @@ router.get("/", async (req, res) => {
 // PUT /api/settings
 router.put("/", protectAdmin, async (req, res) => {
   try {
-    const { flashSaleHeading, flashSaleSubheading } = req.body || {};
+    const { flashSaleHeading, flashSaleSubheading, promoBanner1, promoBanner2 } = req.body || {};
     const updateFields = {};
     if (typeof flashSaleHeading === "string") {
       updateFields.flashSaleHeading = flashSaleHeading.trim() || DEFAULT_SETTINGS.flashSaleHeading;
     }
     if (typeof flashSaleSubheading === "string") {
-      updateFields.flashSaleSubheading = flashSaleSubheading.trim() || DEFAULT_SETTINGS.flashSaleSubheading;
+      updateFields.flashSaleSubheading =
+        flashSaleSubheading.trim() || DEFAULT_SETTINGS.flashSaleSubheading;
+    }
+    if (promoBanner1 && typeof promoBanner1 === "object") {
+      updateFields.promoBanner1 = normalizePromoBanner(promoBanner1, DEFAULT_SETTINGS.promoBanner1);
+    }
+    if (promoBanner2 && typeof promoBanner2 === "object") {
+      updateFields.promoBanner2 = normalizePromoBanner(promoBanner2, DEFAULT_SETTINGS.promoBanner2);
     }
 
     const updated = await SiteSettings.findOneAndUpdate(
@@ -49,10 +84,7 @@ router.put("/", protectAdmin, async (req, res) => {
 
     return res.json({
       success: true,
-      data: {
-        flashSaleHeading: updated.flashSaleHeading,
-        flashSaleSubheading: updated.flashSaleSubheading,
-      },
+      data: formatSettingsResponse(updated),
     });
   } catch (error) {
     console.error("[Update SiteSettings Error]:", error);

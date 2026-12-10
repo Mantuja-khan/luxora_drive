@@ -58,7 +58,8 @@ import {
   sortCarsByOrder,
   getSavedSiteSettingsSync,
   getSiteSettingsServerFn,
-  updateSiteSettingsServerFn
+  updateSiteSettingsServerFn,
+  type PromoBannerConfig
 } from "../lib/cars-api";
 import {
   type CarDocument,
@@ -68,6 +69,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { isFlashDealActiveNow, getFlashRemainingSeconds } from "@/lib/flash-sale";
 import { computeWeeklyDiscount, computeMonthlyDiscount } from "@/lib/price-filter";
+import { carMatchesCategory } from "@/data/cars";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardPage,
@@ -207,8 +209,8 @@ const emptyBrandFormState: BrandFormState = {
 };
 
 function AdminDashboardPage() {
-  // Navigation Tabs: 'cars' | 'categories' | 'brands'
-  const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands">("cars");
+  // Navigation Tabs: 'cars' | 'categories' | 'brands' | 'promotions'
+  const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands" | "promotions">("cars");
 
   // Auth state & 3-Attempt 24-Hour Browser Lockout Guard
   const AUTH_GUARD_KEY = "luxora_admin_auth_guard";
@@ -266,6 +268,16 @@ function AdminDashboardPage() {
   const [flashSubheadingInput, setFlashSubheadingInput] = useState<string>(() => getSavedSiteSettingsSync().flashSaleSubheading);
   const [isSavingHeading, setIsSavingHeading] = useState<boolean>(false);
   const [headingSavedMsg, setHeadingSavedMsg] = useState<string>("");
+
+  // Home Promotional Banners (2 Banners)
+  const [promoBanner1, setPromoBanner1] = useState<PromoBannerConfig>(
+    () => getSavedSiteSettingsSync().promoBanner1
+  );
+  const [promoBanner2, setPromoBanner2] = useState<PromoBannerConfig>(
+    () => getSavedSiteSettingsSync().promoBanner2
+  );
+  const [isSavingPromos, setIsSavingPromos] = useState<boolean>(false);
+  const [promoSavedMsg, setPromoSavedMsg] = useState<string>("");
 
   // Category Modal State
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
@@ -408,9 +420,84 @@ function AdminDashboardPage() {
         if (settings) {
           setFlashHeadingInput(settings.flashSaleHeading);
           setFlashSubheadingInput(settings.flashSaleSubheading);
+          if (settings.promoBanner1) setPromoBanner1(settings.promoBanner1);
+          if (settings.promoBanner2) setPromoBanner2(settings.promoBanner2);
         }
       })
       .catch(() => {});
+  };
+
+  const handlePromoImageUpload = (
+    target: "promoBanner1" | "promoBanner2",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const rawData = event.target?.result as string;
+      if (!rawData) return;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 1000;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        let output = rawData;
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const webp = canvas.toDataURL("image/webp", 0.86);
+          output = webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
+        }
+        if (target === "promoBanner1") {
+          setPromoBanner1((prev) => ({ ...prev, image: output }));
+        } else {
+          setPromoBanner2((prev) => ({ ...prev, image: output }));
+        }
+      };
+      img.onerror = () => {
+        if (target === "promoBanner1") {
+          setPromoBanner1((prev) => ({ ...prev, image: rawData }));
+        } else {
+          setPromoBanner2((prev) => ({ ...prev, image: rawData }));
+        }
+      };
+      img.src = rawData;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSavePromoBanners = async () => {
+    setIsSavingPromos(true);
+    setPromoSavedMsg("");
+    try {
+      const saved = await updateSiteSettingsServerFn({
+        data: {
+          promoBanner1,
+          promoBanner2,
+        },
+      });
+      if (saved.promoBanner1) setPromoBanner1(saved.promoBanner1);
+      if (saved.promoBanner2) setPromoBanner2(saved.promoBanner2);
+      setPromoSavedMsg("Promotional banners updated on Home Page!");
+      setTimeout(() => setPromoSavedMsg(""), 3000);
+    } catch {
+      setPromoSavedMsg("Saved locally!");
+    } finally {
+      setIsSavingPromos(false);
+    }
   };
 
   const handleSaveFlashHeadingSettings = async () => {
@@ -1189,7 +1276,7 @@ function AdminDashboardPage() {
       slug: cat.slug,
       image: cat.image || "",
       topCtaImage: cat.topCtaImage || "",
-      carsCount: cat.carsCount !== undefined && cat.carsCount !== "" ? String(cat.carsCount) : String(getCarsCountForCategory(cat.name, cat.slug)),
+      carsCount: String(getCarsCountForCategory(cat.name, cat.slug)),
       featuredOnHome: cat.featuredOnHome !== false
     });
     setIsEditingCategory(true);
@@ -1535,12 +1622,15 @@ function AdminDashboardPage() {
   const categoryNames = Array.from(new Set(categories.map((c) => c.name).filter(Boolean)));
   const brandNames = Array.from(new Set(brands.map((b) => b.name).filter(Boolean)));
 
-  // Count cars per category & brand
+  // Count cars per category & brand (counts multi-category cars across every matching category)
   const getCarsCountForCategory = (catName: string, catSlug: string) => {
-    const norm = (catSlug || catName || "").toLowerCase().trim();
+    const slug = (catSlug || catName || "").toLowerCase().trim();
+    const isFlashCat = slug.includes("flash") || catName.toLowerCase().includes("flash");
     return cars.filter((c) => {
-      const cCat = (c.category || "").toLowerCase();
-      return cCat === norm || cCat === catName.toLowerCase() || cCat.includes(norm) || norm.includes(cCat);
+      if (isFlashCat && isFlashDealActiveNow(c.flashSale)) {
+        return true;
+      }
+      return carMatchesCategory(c, slug, catName, slug);
     }).length;
   };
 
@@ -1740,6 +1830,18 @@ function AdminDashboardPage() {
             >
               <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Brands ({brands.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("promotions")}
+              className={`flex-1 lg:flex-initial px-3 sm:px-4 py-2 font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "promotions"
+                  ? "bg-[#FFE600] text-black shadow-sm"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Promotions (2)</span>
             </button>
           </div>
 
@@ -2359,7 +2461,7 @@ function AdminDashboardPage() {
 
                     <div className="mt-4 pt-3 border-t border-neutral-800 flex items-center justify-between">
                       <span className="px-2 py-0.5 bg-neutral-900 border border-neutral-800 text-xs font-bold text-white uppercase">
-                        {cat.carsCount ? `${cat.carsCount} Cars` : `${count} Cars Assigned`}
+                        {count} Cars
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -2492,6 +2594,197 @@ function AdminDashboardPage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 4: PROMOTIONAL BANNERS MANAGER (2 Home Cards)         */}
+        {/* ========================================================= */}
+        {activeTab === "promotions" && (
+          <div className="space-y-6">
+            <div className="bg-[#12141e] border border-neutral-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-black uppercase text-white tracking-tight flex items-center gap-2">
+                  <Flame className="w-5 h-5 text-[#FFE600]" /> Home Promotional Offers (2 Cards)
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Edit the image, heading, and subheading of both promotional banners on the Home Page. Website logo stays fixed automatically.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {promoSavedMsg && (
+                  <span className="text-xs font-bold text-emerald-400">{promoSavedMsg}</span>
+                )}
+                <Button
+                  type="button"
+                  disabled={isSavingPromos}
+                  onClick={handleSavePromoBanners}
+                  className="bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs uppercase tracking-wider px-5 py-2 rounded-none cursor-pointer"
+                >
+                  {isSavingPromos ? "Saving..." : "Save Promotions"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Banner 1 Editor (Red Card) */}
+              <div className="bg-[#12141e] border border-neutral-800 p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-red-400">
+                    Promotional Card 1 (Red Edition)
+                  </span>
+                  {promoBanner1.image && (
+                    <button
+                      type="button"
+                      onClick={() => setPromoBanner1((prev) => ({ ...prev, image: "" }))}
+                      className="text-[10px] font-bold uppercase text-neutral-400 hover:text-white border border-neutral-700 px-2 py-0.5 cursor-pointer"
+                    >
+                      Reset Default Image
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={promoBanner1.heading}
+                    onChange={(e) => setPromoBanner1({ ...promoBanner1, heading: e.target.value })}
+                    placeholder="NEED A CAR ??"
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs font-bold focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Subheading
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={promoBanner1.subheading}
+                    onChange={(e) => setPromoBanner1({ ...promoBanner1, subheading: e.target.value })}
+                    placeholder="Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance."
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300">
+                    Car Image
+                  </label>
+                  <div className="h-32 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center p-2">
+                    {promoBanner1.image ? (
+                      <img
+                        src={promoBanner1.image}
+                        alt="Promo Banner 1 Preview"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-neutral-500">Using default website image (upload or paste URL to replace)</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" /> Upload Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handlePromoImageUpload("promoBanner1", e)}
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      value={promoBanner1.image}
+                      onChange={(e) => setPromoBanner1({ ...promoBanner1, image: e.target.value })}
+                      placeholder="Or paste image URL..."
+                      className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Banner 2 Editor (Orange Card) */}
+              <div className="bg-[#12141e] border border-neutral-800 p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-orange-400">
+                    Promotional Card 2 (Orange Edition)
+                  </span>
+                  {promoBanner2.image && (
+                    <button
+                      type="button"
+                      onClick={() => setPromoBanner2((prev) => ({ ...prev, image: "" }))}
+                      className="text-[10px] font-bold uppercase text-neutral-400 hover:text-white border border-neutral-700 px-2 py-0.5 cursor-pointer"
+                    >
+                      Reset Default Image
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={promoBanner2.heading}
+                    onChange={(e) => setPromoBanner2({ ...promoBanner2, heading: e.target.value })}
+                    placeholder="WEEKEND ESCAPE ??"
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs font-bold focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Subheading
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={promoBanner2.subheading}
+                    onChange={(e) => setPromoBanner2({ ...promoBanner2, subheading: e.target.value })}
+                    placeholder="Rent 4 days and get 1 day completely free • Free hotel / private villa handover."
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300">
+                    Car Image
+                  </label>
+                  <div className="h-32 bg-[#0b0c12] border border-neutral-800 flex items-center justify-center p-2">
+                    {promoBanner2.image ? (
+                      <img
+                        src={promoBanner2.image}
+                        alt="Promo Banner 2 Preview"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-neutral-500">Using default website image (upload or paste URL to replace)</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FFE600] text-black font-bold text-xs uppercase cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" /> Upload Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handlePromoImageUpload("promoBanner2", e)}
+                      />
+                    </label>
+                    <input
+                      type="url"
+                      value={promoBanner2.image}
+                      onChange={(e) => setPromoBanner2({ ...promoBanner2, image: e.target.value })}
+                      placeholder="Or paste image URL..."
+                      className="flex-1 px-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}

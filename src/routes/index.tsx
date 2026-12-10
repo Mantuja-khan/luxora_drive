@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
-import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
+import { categoryNameToSlug, allCarBrands as defaultBrands, getCarCategories, carMatchesCategory } from "@/data/cars";
 import { faqList, type FaqItem } from "@/data/faq";
 export type { FaqItem };
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, sendContactInquiry, type SiteSettingsData } from "@/lib/cars-api";
@@ -63,6 +63,8 @@ import lamboHuracanWhite from "@/assets/lambo-huracan-white.png";
 import lamboEvoCoupe from "@/assets/lambo-evo-coupe.png";
 import lamboHuracanSto from "@/assets/service_img_2.webp";
 import mercedesG63Maybach from "@/assets/service_img_1.webp";
+import servicesNewImg from "@/assets/services_new.webp";
+import aboutWebImg from "@/assets/ABOUTWEB.webp";
 import mapGif from "@/assets/MAP.gif";
 import faqCarBg from "@/assets/faq-car-bg.webp";
 import luxoraLogo from "@/assets/luxora-logo.png";
@@ -567,6 +569,7 @@ export interface PorscheProductCard {
   topBadge?: string;
   topBadgeTheme?: "dark" | "blue";
   category: string;
+  categories?: string[];
   name: string;
   images: string[];
   dayMonthRate?: number;
@@ -664,6 +667,31 @@ function CarShowcasePage() {
     clearPriceFilter();
   }, [clearPriceFilter]);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
+
+  // Auto-close Currency (AED) dropdown when scrolling or tapping outside
+  useEffect(() => {
+    if (!isCurrencyDropdownOpen || typeof window === "undefined") return;
+    const startScrollY = window.scrollY;
+    const handleScroll = () => {
+      if (Math.abs(window.scrollY - startScrollY) > 2) {
+        setIsCurrencyDropdownOpen(false);
+      }
+    };
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && !target.closest("[data-currency-dropdown]")) {
+        setIsCurrencyDropdownOpen(false);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+    };
+  }, [isCurrencyDropdownOpen]);
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
   const [isLocationsDropdownOpen, setIsLocationsDropdownOpen] = useState(false);
@@ -708,6 +736,7 @@ function CarShowcasePage() {
           id: c.id,
           topBadge: c.brand?.toUpperCase(),
           category: c.category,
+          categories: getCarCategories(c),
           name: c.name,
           images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
           dailyRate: c.dailyRate,
@@ -780,7 +809,7 @@ function CarShowcasePage() {
           const mapped: RentalCategory[] = serverCats.map((c) => ({
             id: c.slug || categoryNameToSlug(c.name),
             title: c.name.toUpperCase(),
-            count: c.carsCount ? `${c.carsCount} Cars` : "Available",
+            count: c.carsCount !== undefined && c.carsCount !== "" ? `${c.carsCount} Cars` : "0 Cars",
             image: c.image || c.topCtaImage || lamboEvoCoupe,
             isFlash: c.slug?.includes("flash") || c.name.toLowerCase().includes("flash")
           }));
@@ -817,6 +846,7 @@ function CarShowcasePage() {
               id: c.id,
               topBadge: c.brand?.toUpperCase(),
               category: c.category,
+              categories: getCarCategories(c),
               name: c.name,
               images: Array.isArray(c.images) && c.images.length > 0 ? c.images : [],
               dailyRate: c.dailyRate,
@@ -1873,7 +1903,7 @@ function CarShowcasePage() {
             />
 
             {/* Currency Switcher Dropdown */}
-            <div className="relative">
+            <div className="relative" data-currency-dropdown>
               <button
                 type="button"
                 onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
@@ -2006,6 +2036,17 @@ function CarShowcasePage() {
           <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-6 lg:gap-8">
             {dynamicCategories.slice(0, showAllCategories ? dynamicCategories.length : 6).map((cat) => {
               const catSlug = (cat.id && !cat.id.startsWith("cat-")) ? cat.id : categoryNameToSlug(cat.title);
+              const liveCatCount =
+                dynamicCars.length > 0
+                  ? cat.isFlash
+                    ? dynamicCars.filter(
+                        (c) =>
+                          isFlashDealActiveNow(c.flashSale ?? { active: Boolean(c.isFlashSale) }, nowTick) ||
+                          carMatchesCategory(c, catSlug, cat.title, catSlug)
+                      ).length
+                    : dynamicCars.filter((c) => carMatchesCategory(c, catSlug, cat.title, catSlug)).length
+                  : null;
+              const displayCatCount = liveCatCount !== null ? `${liveCatCount} Cars` : cat.count;
 
               if (cat.isFlash) {
                 return (
@@ -2038,7 +2079,7 @@ function CarShowcasePage() {
                       <h3 className="text-[10px] sm:text-[13px] font-black uppercase text-white tracking-tight leading-tight group-hover:text-[#FFE600] transition-colors truncate">
                         {cat.title}
                       </h3>
-                      <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{cat.count}</p>
+                      <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{displayCatCount}</p>
                     </div>
                   </Link>
                 );
@@ -2069,7 +2110,7 @@ function CarShowcasePage() {
                     <h3 className="text-[10px] sm:text-[13px] font-black uppercase text-white tracking-tight leading-tight group-hover:text-[#FFE600] transition-colors truncate">
                       {cat.title}
                     </h3>
-                    <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{cat.count}</p>
+                    <p className="text-[9px] sm:text-[11px] text-neutral-400 font-semibold mt-0.5">{displayCatCount}</p>
                   </div>
                 </Link>
               );
@@ -2120,20 +2161,14 @@ function CarShowcasePage() {
                 </p>
               </div>
 
-              {/* Small Screens Only: Compact horizontal layered car images beside ABOUT US */}
+              {/* Small Screens Only: Compact ABOUTWEB.webp beside ABOUT US */}
               <div className="lg:hidden relative w-[124px] sm:w-[190px] h-[72px] sm:h-[110px] shrink-0 flex items-center justify-center">
                 <div className="absolute inset-2 bg-[#FFE600]/10 rounded-full blur-xl pointer-events-none" />
                 <img
-                  src={mercedesG63Maybach}
-                  alt="LUXORA DRIVE Luxury SUV Fleet"
+                  src={aboutWebImg}
+                  alt="LUXORA DRIVE Fleet"
                   loading="lazy"
-                  className="absolute right-0 top-0 w-[76%] h-auto max-h-[52px] sm:max-h-[80px] object-contain opacity-90 drop-shadow-[0_8px_14px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
-                />
-                <img
-                  src={lamboHuracanSto}
-                  alt="LUXORA DRIVE Supercar Collection"
-                  loading="lazy"
-                  className="absolute left-0 bottom-0 w-[80%] h-auto max-h-[56px] sm:max-h-[86px] object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+                  className="relative w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.95)] z-10 pointer-events-none select-none"
                 />
               </div>
             </div>
@@ -2167,21 +2202,15 @@ function CarShowcasePage() {
             </div>
           </div>
 
-          {/* Desktop Right Column: Layered Car Showcase (service_img_1 & service_img_2 front-and-back) */}
+          {/* Desktop Right Column: ABOUTWEB.webp Showcase */}
           <div className="hidden lg:flex lg:col-span-5 items-center justify-center w-full min-w-0">
             <div className="relative w-full max-w-[540px] h-[390px] mx-auto flex items-center justify-center">
               <div className="absolute inset-8 bg-[#FFE600]/10 rounded-full blur-3xl pointer-events-none" />
               <img
-                src={mercedesG63Maybach}
-                alt="LUXORA DRIVE Luxury SUV Fleet"
+                src={aboutWebImg}
+                alt="LUXORA DRIVE Luxury Fleet"
                 loading="lazy"
-                className="absolute right-2 top-4 w-[78%] h-auto max-h-[285px] object-contain opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
-              />
-              <img
-                src={lamboHuracanSto}
-                alt="LUXORA DRIVE Supercar Collection"
-                loading="lazy"
-                className="absolute left-2 bottom-4 w-[82%] h-auto max-h-[295px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+                className="relative w-full h-full max-h-[380px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-10 pointer-events-none select-none"
               />
             </div>
           </div>
@@ -2800,19 +2829,13 @@ function CarShowcasePage() {
               </svg>
 
               <div className="relative z-10 w-full h-full p-5 sm:p-7 flex flex-col justify-between">
-                {/* Top Brand Logo with high-contrast white font on pencil color */}
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-[#D1121E] text-white font-black grid place-items-center text-[10px] shadow-xs">
-                    L
-                  </span>
-                  <div>
-                    <span className="text-xs sm:text-sm font-black tracking-wider text-white leading-none block">
-                      LUXORA <span className="text-[#FF5A5F]">DRIVE</span>
-                    </span>
-                    <span className="text-[8px] font-bold text-neutral-300 tracking-widest uppercase">
-                      PREMIER FLEET
-                    </span>
-                  </div>
+                {/* Top Brand Logo (Official Website Logo) */}
+                <div className="flex items-center">
+                  <img
+                    src={luxoraLogoWhite}
+                    alt="Luxora Drive"
+                    className="h-7 sm:h-9 w-auto object-contain select-none pointer-events-none"
+                  />
                 </div>
 
                 {/* Center Content Row: Left Car + Right Typography */}
@@ -2820,8 +2843,8 @@ function CarShowcasePage() {
                   {/* Car Image overlapping the curve */}
                   <div className="col-span-6 sm:col-span-5 flex items-center justify-center">
                     <img
-                      src={porscheRed}
-                      alt="Porsche 911 GT3 RS"
+                      src={siteSettings.promoBanner1?.image || porscheRed}
+                      alt={siteSettings.promoBanner1?.heading || "Need A Car"}
                       loading="lazy"
                       className="max-h-28 sm:max-h-36 w-auto object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.25)] select-none pointer-events-none hover:scale-105 transition-transform duration-300"
                     />
@@ -2829,12 +2852,12 @@ function CarShowcasePage() {
 
                   {/* Right Typography on Red Background with White Font */}
                   <div className="col-span-6 sm:col-span-7 pl-2 sm:pl-4 text-white">
-                    <h3 className="text-2xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.9] text-white">
-                      NEED A CAR ??
+                    <h3 className="text-xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.95] text-white">
+                      {siteSettings.promoBanner1?.heading || "NEED A CAR ??"}
                     </h3>
-                    <p className="text-[10px] sm:text-xs text-red-100 font-medium mt-1.5 hidden sm:block">
-                      Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP
-                      insurance.
+                    <p className="text-[10px] sm:text-xs text-red-100 font-medium mt-1.5 leading-snug line-clamp-3">
+                      {siteSettings.promoBanner1?.subheading ||
+                        "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance."}
                     </p>
 
                     {/* Contact & Phone */}
@@ -2880,19 +2903,13 @@ function CarShowcasePage() {
               </svg>
 
               <div className="relative z-10 w-full h-full p-5 sm:p-7 flex flex-col justify-between">
-                {/* Top Brand Logo with high-contrast white font on pencil color */}
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-[#FF5900] text-white font-black grid place-items-center text-[10px] shadow-xs">
-                    L
-                  </span>
-                  <div>
-                    <span className="text-xs sm:text-sm font-black tracking-wider text-white leading-none block">
-                      LUXORA <span className="text-[#FF8A00]">DRIVE</span>
-                    </span>
-                    <span className="text-[8px] font-bold text-neutral-300 tracking-widest uppercase">
-                      WEEKEND SPECIAL
-                    </span>
-                  </div>
+                {/* Top Brand Logo (Official Website Logo) */}
+                <div className="flex items-center">
+                  <img
+                    src={luxoraLogoWhite}
+                    alt="Luxora Drive"
+                    className="h-7 sm:h-9 w-auto object-contain select-none pointer-events-none"
+                  />
                 </div>
 
                 {/* Center Content Row: Left Car + Right Typography */}
@@ -2900,8 +2917,8 @@ function CarShowcasePage() {
                   {/* Car Image overlapping the curve */}
                   <div className="col-span-6 sm:col-span-5 flex items-center justify-center">
                     <img
-                      src={mclaren765lt}
-                      alt="McLaren 765LT"
+                      src={siteSettings.promoBanner2?.image || mclaren765lt}
+                      alt={siteSettings.promoBanner2?.heading || "Weekend Escape"}
                       loading="lazy"
                       className="max-h-28 sm:max-h-36 w-auto object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.25)] select-none pointer-events-none hover:scale-105 transition-transform duration-300"
                     />
@@ -2909,12 +2926,12 @@ function CarShowcasePage() {
 
                   {/* Right Typography on Orange Background with White Font */}
                   <div className="col-span-6 sm:col-span-7 pl-2 sm:pl-4 text-white">
-                    <h3 className="text-2xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.9] text-white">
-                      WEEKEND ESCAPE ??
+                    <h3 className="text-xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.95] text-white">
+                      {siteSettings.promoBanner2?.heading || "WEEKEND ESCAPE ??"}
                     </h3>
-                    <p className="text-[10px] sm:text-xs text-orange-100 font-medium mt-1.5 hidden sm:block">
-                      Rent 4 days and get 1 day completely free • Free hotel / private villa
-                      handover.
+                    <p className="text-[10px] sm:text-xs text-orange-100 font-medium mt-1.5 leading-snug line-clamp-3">
+                      {siteSettings.promoBanner2?.subheading ||
+                        "Rent 4 days and get 1 day completely free • Free hotel / private villa handover."}
                     </p>
 
                     {/* Contact & Phone */}
@@ -3076,34 +3093,14 @@ function CarShowcasePage() {
             with same-day delivery or pickup.
           </p>
 
-          {/* 3-Car Showcase Lineup with LuxoraCar Rental Dubai Badge */}
-          <div className="relative w-full max-w-4xl flex flex-col items-center mb-12 sm:mb-16">
-            <div className="flex items-end justify-center -space-x-6 sm:-space-x-12 w-full px-2">
-              <div className="w-1/3 max-w-[280px] transition-transform duration-500 hover:scale-105 z-10">
-                <img
-                  src={porscheRed}
-                  alt="Private Rental Sports Car"
-                  className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.5)]"
-                  loading="lazy"
-                />
-              </div>
-              <div className="w-2/5 max-w-[380px] transition-transform duration-500 hover:scale-110 z-20 -mb-2">
-                <img
-                  src={mercedesG63Maybach}
-                  alt="Mercedes-AMG G63 Maybach Luxury SUV"
-                  className="w-full h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
-                  loading="lazy"
-                />
-              </div>
-              <div className="w-1/3 max-w-[280px] transition-transform duration-500 hover:scale-105 z-10">
-                <img
-                  src={lamboHuracanSto}
-                  alt="Yellow Exotic Supercar"
-                  className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.5)]"
-                  loading="lazy"
-                />
-              </div>
-            </div>
+          {/* Single Services Showcase Image (services_new.webp) */}
+          <div className="relative w-full max-w-4xl flex items-center justify-center mb-10 sm:mb-14">
+            <img
+              src={servicesNewImg}
+              alt="Luxora Drive Premium Services Fleet"
+              className="w-full max-w-3xl h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
+              loading="lazy"
+            />
           </div>
 
           {/* 3 Premium Service Cards */}

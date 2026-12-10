@@ -1631,17 +1631,17 @@ function CarDetailPage() {
             className="relative flex-1 min-h-0 w-full flex items-center justify-center px-0 sm:px-14 py-0 sm:py-2 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left Button (Overlays image) */}
+            {/* Left Button (Clean Yellow Arrow over image matching Product Details hero) */}
             {carImages.length > 1 && (
               <button
                 type="button"
                 onClick={() =>
                   setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
                 }
-                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-11 sm:w-12 sm:h-14 rounded-none bg-black/55 sm:bg-black/40 border border-white/25 sm:border-transparent text-white hover:bg-[#FFE600] hover:text-black flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-transparent border-none rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
                 aria-label="Previous photo"
               >
-                <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
+                <ChevronLeft className="w-8 h-8 sm:w-9 sm:h-9 stroke-[3]" />
               </button>
             )}
 
@@ -1793,17 +1793,17 @@ function CarDetailPage() {
               );
             })()}
 
-            {/* Right Button (Overlays image) */}
+            {/* Right Button (Clean Yellow Arrow over image matching Product Details hero) */}
             {carImages.length > 1 && (
               <button
                 type="button"
                 onClick={() =>
                   setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
                 }
-                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-11 sm:w-12 sm:h-14 rounded-none bg-black/55 sm:bg-black/40 border border-white/25 sm:border-transparent text-white hover:bg-[#FFE600] hover:text-black flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-transparent border-none rounded-none flex items-center justify-center text-[#FFE600] hover:text-amber-300 hover:scale-110 active:scale-95 transition-all z-30 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
                 aria-label="Next photo"
               >
-                <ChevronRight className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
+                <ChevronRight className="w-8 h-8 sm:w-9 sm:h-9 stroke-[3]" />
               </button>
             )}
           </div>

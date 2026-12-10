@@ -3,8 +3,7 @@ import { ChevronRight, ArrowRight } from "lucide-react";
 import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link } from "@/lib/router";
-import serviceImg1 from "@/assets/service_img_1.webp";
-import serviceImg2 from "@/assets/service_img_2.webp";
+import aboutWebImg from "@/assets/ABOUTWEB.webp";
 
 export const Route = createFileRoute("/about" as any)({
   head: () => ({
@@ -148,24 +147,16 @@ export function AboutPage() {
                 </div>
               </div>
 
-              {/* Right Column: Layered Car Showcase (service_img_1 & service_img_2 front-and-back) */}
+              {/* Right Column: ABOUTWEB.webp Showcase */}
               <div className="lg:col-span-5 flex items-center justify-center w-full lg:sticky lg:top-28 min-w-0">
                 <div className="relative w-full max-w-[340px] sm:max-w-[460px] lg:max-w-[540px] h-[240px] sm:h-[330px] lg:h-[400px] mx-auto overflow-hidden sm:overflow-visible flex items-center justify-center">
                   {/* Subtle Yellow Ambient Glow */}
                   <div className="absolute inset-8 bg-[#FFE600]/10 rounded-full blur-3xl pointer-events-none" />
 
-                  {/* Back Layer Image (service_img_1) */}
                   <img
-                    src={serviceImg1}
-                    alt="LUXORA DRIVE Luxury SUV Fleet"
-                    className="absolute right-0 sm:right-2 top-2 sm:top-4 w-[76%] sm:w-[78%] h-auto max-h-[180px] sm:max-h-[250px] lg:max-h-[290px] object-contain opacity-90 drop-shadow-[0_18px_28px_rgba(0,0,0,0.85)] z-10 pointer-events-none select-none"
-                  />
-
-                  {/* Front Layer Image (service_img_2) */}
-                  <img
-                    src={serviceImg2}
-                    alt="LUXORA DRIVE Supercar Collection"
-                    className="absolute left-0 sm:left-2 bottom-2 sm:bottom-4 w-[80%] sm:w-[82%] h-auto max-h-[190px] sm:max-h-[260px] lg:max-h-[300px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-20 pointer-events-none select-none"
+                    src={aboutWebImg}
+                    alt="LUXORA DRIVE Luxury Fleet"
+                    className="relative w-full h-full max-h-[380px] object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.95)] z-10 pointer-events-none select-none"
                   />
                 </div>
               </div>

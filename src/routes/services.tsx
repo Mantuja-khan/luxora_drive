@@ -17,9 +17,7 @@ import {
   ArrowRight,
   MessageCircle,
 } from "lucide-react";
-import lamboHuracanSto from "@/assets/service_img_1.webp";
-import porscheRed from "@/assets/service_img_3.webp";
-import mercedesG63Maybach from "@/assets/service_img_2.webp";
+import servicesNewImg from "@/assets/services_new.webp";
 
 export const Route = createFileRoute("/services" as any)({
   head: () => ({
@@ -207,29 +205,13 @@ export function ServicesPage() {
                 </div>
               </div>
 
-              {/* Right Column: 3-Car Visual Showcase (Moved from bottom to right side replacing top-right CTA) */}
-              <div className="lg:col-span-5 flex items-end justify-center -space-x-6 sm:-space-x-10 w-full">
-                <div className="w-1/3 max-w-[200px] z-10">
-                  <img
-                    src={porscheRed}
-                    alt="Porsche Supercar Service"
-                    className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
-                  />
-                </div>
-                <div className="w-2/5 max-w-[260px] z-20 -mb-2">
-                  <img
-                    src={mercedesG63Maybach}
-                    alt="Mercedes G63 Luxury Service"
-                    className="w-full h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.65)]"
-                  />
-                </div>
-                <div className="w-1/3 max-w-[200px] z-10">
-                  <img
-                    src={lamboHuracanSto}
-                    alt="Lamborghini Huracan Service"
-                    className="w-full h-auto object-contain drop-shadow-[0_15px_25px_rgba(0,0,0,0.55)]"
-                  />
-                </div>
+              {/* Right Column: Same single services_new.webp showcase as Home Page */}
+              <div className="lg:col-span-5 flex items-center justify-center w-full">
+                <img
+                  src={servicesNewImg}
+                  alt="Luxora Drive Premium Services Fleet"
+                  className="w-full max-w-[540px] h-auto object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.65)]"
+                />
               </div>
             </div>
           </div>
