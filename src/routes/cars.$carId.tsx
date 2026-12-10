@@ -46,6 +46,8 @@ import {
   CalendarCheck,
   Wallet,
   Info,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { getCarById, getRelatedCars, getCarCategories, carMatchesCategory, categoryNameToSlug, type ProductCar, getCarFeatureGroups, docToProductCar } from "@/data/cars";
 import { getCarsServerFn, getCarByIdServerFn, getCachedCarsSync, hasFullCarByIdSync, hasFullCarsInMemorySync } from "@/lib/cars-api";
@@ -395,9 +397,25 @@ function CarDetailPage() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Fullscreen Popup Lightbox Modal state
+  // Fullscreen Popup Lightbox Modal + Zoom/Pan state
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [lightboxPan, setLightboxPan] = useState({ x: 0, y: 0 });
+  const [isLightboxGestureActive, setIsLightboxGestureActive] = useState(false);
+  const lightboxContainerRef = useRef<HTMLDivElement | null>(null);
+  const lightboxPanRef = useRef<{
+    mode: "mouse" | "touch";
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
+  const lightboxPinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+  } | null>(null);
+  const lightboxLastTapRef = useRef<number>(0);
 
   // Video Modal
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
@@ -448,6 +466,67 @@ function CarDetailPage() {
     [currentCurrencyConfig, selectedCurrency]
   );
 
+  const clampLightboxPan = useCallback((x: number, y: number, zoom: number) => {
+    if (zoom <= 1) return { x: 0, y: 0 };
+    const rect = lightboxContainerRef.current?.getBoundingClientRect();
+    const cw = rect?.width || (typeof window !== "undefined" ? window.innerWidth : 400);
+    const ch = rect?.height || (typeof window !== "undefined" ? window.innerHeight : 400);
+    const maxX = Math.max(40, Math.round((cw * (zoom - 1)) / 2 + 24));
+    const maxY = Math.max(40, Math.round((ch * (zoom - 1)) / 2 + 24));
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  }, []);
+
+  const applyLightboxZoom = useCallback(
+    (nextZoom: number) => {
+      const clampedZoom = Math.min(3.5, Math.max(1, Math.round(nextZoom * 100) / 100));
+      setLightboxZoom(clampedZoom);
+      if (clampedZoom <= 1) {
+        setLightboxPan({ x: 0, y: 0 });
+      } else {
+        setLightboxPan((prev) => clampLightboxPan(prev.x, prev.y, clampedZoom));
+      }
+    },
+    [clampLightboxPan]
+  );
+
+  // Reset Lightbox zoom/pan whenever active photo changes or modal opens/closes
+  useEffect(() => {
+    setLightboxZoom(1);
+    setLightboxPan({ x: 0, y: 0 });
+    lightboxPanRef.current = null;
+    lightboxPinchRef.current = null;
+    setIsLightboxGestureActive(false);
+  }, [lightboxIndex, isLightboxOpen]);
+
+  // Global mouse move/up for panning while zoomed in
+  useEffect(() => {
+    if (!isLightboxOpen || typeof window === "undefined") return;
+    const handleWinMove = (e: MouseEvent) => {
+      const panSession = lightboxPanRef.current;
+      if (!panSession || panSession.mode !== "mouse") return;
+      const dx = e.clientX - panSession.startX;
+      const dy = e.clientY - panSession.startY;
+      setLightboxPan(clampLightboxPan(panSession.originX + dx, panSession.originY + dy, lightboxZoom));
+    };
+    const handleWinUp = () => {
+      if (lightboxPanRef.current?.mode === "mouse") {
+        lightboxPanRef.current = null;
+        setIsLightboxGestureActive(false);
+      }
+    };
+    window.addEventListener("mousemove", handleWinMove);
+    window.addEventListener("mouseup", handleWinUp);
+    window.addEventListener("blur", handleWinUp);
+    return () => {
+      window.removeEventListener("mousemove", handleWinMove);
+      window.removeEventListener("mouseup", handleWinUp);
+      window.removeEventListener("blur", handleWinUp);
+    };
+  }, [isLightboxOpen, lightboxZoom, clampLightboxPan]);
+
   // Lightbox keyboard navigation & background scroll lock
   useEffect(() => {
     if (!isLightboxOpen) return;
@@ -462,6 +541,12 @@ function CarDetailPage() {
         setLightboxIndex((prev) => (prev > 0 ? prev - 1 : (car?.images.length || 1) - 1));
       } else if (e.key === "ArrowRight") {
         setLightboxIndex((prev) => (prev < (car?.images.length || 1) - 1 ? prev + 1 : 0));
+      } else if (e.key === "+" || e.key === "=") {
+        applyLightboxZoom(lightboxZoom + 0.5);
+      } else if (e.key === "-") {
+        applyLightboxZoom(lightboxZoom - 0.5);
+      } else if (e.key === "0") {
+        applyLightboxZoom(1);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -471,7 +556,7 @@ function CarDetailPage() {
       }
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isLightboxOpen, car?.images.length]);
+  }, [isLightboxOpen, car?.images.length, lightboxZoom, applyLightboxZoom]);
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
@@ -1457,79 +1542,265 @@ function CarDetailPage() {
           ========================================================================= */}
       {isLightboxOpen && (
         <div
-          className="fixed inset-0 z-[99999] h-[100dvh] w-screen bg-black/95 backdrop-blur-xl flex flex-col justify-between p-3 sm:p-5 select-none animate-in fade-in duration-200 overflow-hidden"
+          className="fixed inset-0 z-[99999] h-[100dvh] w-screen bg-black/95 backdrop-blur-xl flex flex-col justify-between p-0 sm:p-5 select-none animate-in fade-in duration-200 overflow-hidden"
           onClick={() => setIsLightboxOpen(false)}
         >
           {/* Top Bar of Popup */}
           <div
-            className="flex items-center justify-between gap-3 shrink-0 z-20 pb-2"
+            className="flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20 px-3 pt-3 pb-2 sm:px-0 sm:pt-0"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="min-w-0">
               <h3 className="text-sm sm:text-lg font-black uppercase text-white font-poster truncate">
                 {car.name}
               </h3>
-              <p className="text-xs text-neutral-400 font-medium">
+              <p className="text-[11px] sm:text-xs text-neutral-400 font-medium truncate">
                 Photo {lightboxIndex + 1} of {carImages.length}
+                {lightboxZoom > 1 ? ` • Zoom ${Math.round(lightboxZoom * 100)}% (Drag to pan)` : " • Pinch / Scroll / Double-tap to zoom"}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsLightboxOpen(false)}
-              className="w-10 h-10 shrink-0 rounded-none bg-neutral-900 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer shadow-lg"
-              title="Close (Esc)"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Zoom Out */}
+              <button
+                type="button"
+                onClick={() => applyLightboxZoom(lightboxZoom - 0.5)}
+                disabled={lightboxZoom <= 1}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-none bg-neutral-900 hover:bg-[#FFE600] disabled:opacity-40 disabled:hover:bg-neutral-900 disabled:hover:text-white text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shadow-lg"
+                title="Zoom Out (-)"
+                aria-label="Zoom out"
+              >
+                <ZoomOut className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+
+              {/* Zoom Level Toggle / Indicator */}
+              <button
+                type="button"
+                onClick={() => applyLightboxZoom(lightboxZoom > 1 ? 1 : 2)}
+                className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-none border text-[11px] sm:text-xs font-black tracking-wide flex items-center justify-center transition-all cursor-pointer shadow-lg ${
+                  lightboxZoom > 1
+                    ? "bg-[#FFE600] text-black border-[#FFE600]"
+                    : "bg-neutral-900 hover:bg-neutral-800 text-white border-neutral-700"
+                }`}
+                title={lightboxZoom > 1 ? "Reset Zoom (0)" : "Zoom 200%"}
+              >
+                {Math.round(lightboxZoom * 100)}%
+              </button>
+
+              {/* Zoom In */}
+              <button
+                type="button"
+                onClick={() => applyLightboxZoom(lightboxZoom + 0.5)}
+                disabled={lightboxZoom >= 3.5}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-none bg-neutral-900 hover:bg-[#FFE600] disabled:opacity-40 disabled:hover:bg-neutral-900 disabled:hover:text-white text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shadow-lg"
+                title="Zoom In (+)"
+                aria-label="Zoom in"
+              >
+                <ZoomIn className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+
+              {/* Reset Zoom (visible on sm+ when zoomed) */}
+              {lightboxZoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => applyLightboxZoom(1)}
+                  className="hidden sm:flex w-10 h-10 rounded-none bg-neutral-900 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 items-center justify-center transition-all cursor-pointer shadow-lg"
+                  title="Reset Zoom"
+                  aria-label="Reset zoom"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(false)}
+                className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-none bg-neutral-900 hover:bg-[#FFE600] text-white hover:text-black border border-neutral-700 flex items-center justify-center transition-all cursor-pointer shadow-lg"
+                title="Close (Esc)"
+                aria-label="Close lightbox"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
-          {/* Center Showcase: Full image completely visible without cropping + dedicated arrow gutters */}
+          {/* Center Showcase: Full-width image on mobile + left/right overlay controls right over the image */}
           <div
-            className="relative flex-1 min-h-0 w-full flex items-center justify-center px-9 sm:px-16 py-2 overflow-hidden"
+            ref={lightboxContainerRef}
+            className="relative flex-1 min-h-0 w-full flex items-center justify-center px-0 sm:px-14 py-0 sm:py-2 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left Button */}
+            {/* Left Button (Overlays image) */}
             {carImages.length > 1 && (
               <button
                 type="button"
                 onClick={() =>
                   setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1))
                 }
-                className="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 w-9 h-12 sm:w-12 sm:h-14 rounded-none bg-black/50 sm:bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-11 sm:w-12 sm:h-14 rounded-none bg-black/55 sm:bg-black/40 border border-white/25 sm:border-transparent text-white hover:bg-[#FFE600] hover:text-black flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
                 aria-label="Previous photo"
               >
                 <ChevronLeft className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
               </button>
             )}
 
-            {/* Full Centered Image - guaranteed 100% uncropped inside viewport */}
-            <div
-              {...getLightboxDragProps(
-                `lightbox-${car.id}`,
-                carImages.length,
-                () => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1)),
-                () => setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
-              )}
-              className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
-            >
-              <img
-                src={carImages[lightboxIndex] || carImages[0]}
-                alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
-                draggable={false}
-                style={getLightboxImageStyle(`lightbox-${car.id}`)}
-                className="w-full h-full max-w-full max-h-full object-contain object-center drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none"
-              />
-            </div>
+            {/* Full Centered Image Stage - supports drag-to-slide at 1x, pinch/wheel/double-tap zoom, & pan when zoomed */}
+            {(() => {
+              const baseDragProps =
+                lightboxZoom <= 1
+                  ? getLightboxDragProps(
+                      `lightbox-${car.id}`,
+                      carImages.length,
+                      () => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1)),
+                      () => setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
+                    )
+                  : null;
 
-            {/* Right Button */}
+              const imgStyle =
+                lightboxZoom > 1
+                  ? {
+                      transform: `translate3d(${lightboxPan.x}px, ${lightboxPan.y}px, 0) scale(${lightboxZoom})`,
+                      transformOrigin: "center center",
+                      transition: isLightboxGestureActive
+                        ? "none"
+                        : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+                      willChange: "transform",
+                    }
+                  : {
+                      ...getLightboxImageStyle(`lightbox-${car.id}`),
+                      transformOrigin: "center center",
+                    };
+
+              return (
+                <div
+                  onDragStart={(e) => e.preventDefault()}
+                  onWheel={(e) => {
+                    e.preventDefault();
+                    const step = e.deltaY < 0 ? 0.3 : -0.3;
+                    applyLightboxZoom(lightboxZoom + step);
+                  }}
+                  onDoubleClick={() => applyLightboxZoom(lightboxZoom > 1 ? 1 : 2.2)}
+                  onMouseDown={(e) => {
+                    if (e.button !== 0) return;
+                    if (lightboxZoom > 1) {
+                      e.preventDefault();
+                      setIsLightboxGestureActive(true);
+                      lightboxPanRef.current = {
+                        mode: "mouse",
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        originX: lightboxPan.x,
+                        originY: lightboxPan.y,
+                      };
+                      return;
+                    }
+                    baseDragProps?.onMouseDown(e);
+                  }}
+                  onTouchStart={(e) => {
+                    if (e.touches.length === 2) {
+                      const t1 = e.touches[0];
+                      const t2 = e.touches[1];
+                      if (!t1 || !t2) return;
+                      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                      lightboxPinchRef.current = { startDist: dist, startZoom: lightboxZoom };
+                      lightboxPanRef.current = null;
+                      setIsLightboxGestureActive(true);
+                      return;
+                    }
+
+                    if (e.touches.length === 1) {
+                      const now = Date.now();
+                      if (now - lightboxLastTapRef.current < 280) {
+                        lightboxLastTapRef.current = 0;
+                        applyLightboxZoom(lightboxZoom > 1 ? 1 : 2.2);
+                        return;
+                      }
+                      lightboxLastTapRef.current = now;
+
+                      if (lightboxZoom > 1) {
+                        const touch = e.touches[0];
+                        if (!touch) return;
+                        setIsLightboxGestureActive(true);
+                        lightboxPanRef.current = {
+                          mode: "touch",
+                          startX: touch.clientX,
+                          startY: touch.clientY,
+                          originX: lightboxPan.x,
+                          originY: lightboxPan.y,
+                        };
+                        return;
+                      }
+
+                      if (!lightboxPinchRef.current) {
+                        baseDragProps?.onTouchStart(e);
+                      }
+                    }
+                  }}
+                  onTouchMove={(e) => {
+                    if (e.touches.length === 2 && lightboxPinchRef.current) {
+                      const t1 = e.touches[0];
+                      const t2 = e.touches[1];
+                      if (!t1 || !t2) return;
+                      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                      if (lightboxPinchRef.current.startDist > 0) {
+                        const nextZoom =
+                          lightboxPinchRef.current.startZoom * (dist / lightboxPinchRef.current.startDist);
+                        applyLightboxZoom(nextZoom);
+                      }
+                      return;
+                    }
+
+                    if (e.touches.length === 1 && lightboxPanRef.current?.mode === "touch" && lightboxZoom > 1) {
+                      const touch = e.touches[0];
+                      if (!touch) return;
+                      const dx = touch.clientX - lightboxPanRef.current.startX;
+                      const dy = touch.clientY - lightboxPanRef.current.startY;
+                      setLightboxPan(
+                        clampLightboxPan(
+                          lightboxPanRef.current.originX + dx,
+                          lightboxPanRef.current.originY + dy,
+                          lightboxZoom
+                        )
+                      );
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    if (e.touches.length < 2 && lightboxPinchRef.current) {
+                      lightboxPinchRef.current = null;
+                      setIsLightboxGestureActive(false);
+                    }
+                    if (e.touches.length === 0 && lightboxPanRef.current?.mode === "touch") {
+                      lightboxPanRef.current = null;
+                      setIsLightboxGestureActive(false);
+                    }
+                  }}
+                  onTouchCancel={() => {
+                    lightboxPinchRef.current = null;
+                    lightboxPanRef.current = null;
+                    setIsLightboxGestureActive(false);
+                  }}
+                  className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
+                >
+                  <img
+                    src={carImages[lightboxIndex] || carImages[0]}
+                    alt={`${car.name} Fullscreen View ${lightboxIndex + 1}`}
+                    draggable={false}
+                    style={imgStyle}
+                    className="w-full h-full max-w-full max-h-full object-contain object-center drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] select-none pointer-events-none"
+                  />
+                </div>
+              );
+            })()}
+
+            {/* Right Button (Overlays image) */}
             {carImages.length > 1 && (
               <button
                 type="button"
                 onClick={() =>
                   setLightboxIndex((prev) => (prev < carImages.length - 1 ? prev + 1 : 0))
                 }
-                className="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 w-9 h-12 sm:w-12 sm:h-14 rounded-none bg-black/50 sm:bg-transparent border-none text-white hover:text-[#FFE600] flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
+                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-11 sm:w-12 sm:h-14 rounded-none bg-black/55 sm:bg-black/40 border border-white/25 sm:border-transparent text-white hover:bg-[#FFE600] hover:text-black flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] z-30"
                 aria-label="Next photo"
               >
                 <ChevronRight className="w-7 h-7 sm:w-9 sm:h-9 stroke-[3]" />
@@ -1539,7 +1810,7 @@ function CarDetailPage() {
 
           {/* Bottom Thumbnails Strip in Popup */}
           <div
-            className="shrink-0 w-full flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto py-2 z-20"
+            className="shrink-0 w-full flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto px-3 py-2 sm:px-0 z-20"
             onClick={(e) => e.stopPropagation()}
           >
             {carImages.map((img, idx) => (

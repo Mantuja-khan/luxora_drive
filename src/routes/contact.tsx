@@ -2,7 +2,7 @@ import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { createFileRoute, Link } from "@/lib/router";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { BACKEND_URL } from "@/lib/cars-api";
+import { sendContactInquiry } from "@/lib/cars-api";
 import { useState, useEffect } from "react";
 import {
   ChevronRight,
@@ -54,15 +54,7 @@ export function ContactPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const response = await fetch(`${BACKEND_URL}/api/contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success) {
-        throw new Error(result?.message || "Failed to send message. Please try again.");
-      }
+      await sendContactInquiry(formData);
       setSubmitted(true);
     } catch (err: any) {
       setSubmitError(err?.message || "Failed to send inquiry. Please try again.");

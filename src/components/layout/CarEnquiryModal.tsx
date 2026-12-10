@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { CheckCircle2, X } from "lucide-react";
+import { sendContactInquiry } from "@/lib/cars-api";
 
 export interface EnquiryCarSummary {
   id: string;
@@ -19,21 +20,54 @@ export function CarEnquiryModal({ car, onClose, formatPrice }: CarEnquiryModalPr
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
+    email: "",
     pickupDate: "",
     returnDate: "",
     deliveryLocation: "Al Barsha",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (car) {
       setSubmitted(false);
+      setSubmitError(null);
     }
   }, [car?.id]);
 
   if (!car) return null;
 
   const firstImage = car.images && car.images.length > 0 ? car.images[0] : "";
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const planLabel = car.selectedPlanLabel || "DAILY Plan";
+      await sendContactInquiry({
+        name: formData.name,
+        phone: formData.phone,
+        email: formData.email,
+        serviceType: `Car Enquiry: ${car.name} (${planLabel})`,
+        location: formData.deliveryLocation,
+        message: [
+          `Vehicle: ${car.name}`,
+          `Selected Plan: ${planLabel} (${formatPrice(car.dailyRate)} / day)`,
+          `Pickup Date: ${formData.pickupDate}`,
+          `Return Date: ${formData.returnDate}`,
+          `Delivery Location: ${formData.deliveryLocation}`,
+        ].join("\n"),
+      });
+      setSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Unable to send inquiry right now. Please try again or contact us on WhatsApp.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div
@@ -79,7 +113,7 @@ export function CarEnquiryModal({ car, onClose, formatPrice }: CarEnquiryModalPr
               <CheckCircle2 className="w-12 h-12 text-[#FFE600] mx-auto" />
               <h4 className="font-extrabold text-base text-white">Inquiry Received!</h4>
               <p className="text-xs text-neutral-400">
-                Our VIP Concierge will contact you within 15 minutes to confirm delivery at your hotel or villa in Dubai.
+                Your inquiry has been sent to our concierge desk. We will contact you within 15 minutes to confirm delivery in Dubai.
               </p>
               <button
                 type="button"
@@ -90,13 +124,7 @@ export function CarEnquiryModal({ car, onClose, formatPrice }: CarEnquiryModalPr
               </button>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSubmitted(true);
-              }}
-              className="space-y-3 text-xs"
-            >
+            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">Your Full Name</label>
                 <input
@@ -119,6 +147,19 @@ export function CarEnquiryModal({ car, onClose, formatPrice }: CarEnquiryModalPr
                   placeholder="+971 50 123 4567"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-neutral-300 font-bold mb-1 uppercase text-[10px]">
+                  Email Address (Optional)
+                </label>
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full px-3 py-2 rounded-none bg-[#141622] border border-neutral-700 text-white focus:outline-none focus:border-[#FFE600]"
                 />
               </div>
@@ -159,11 +200,18 @@ export function CarEnquiryModal({ car, onClose, formatPrice }: CarEnquiryModalPr
                 </select>
               </div>
 
+              {submitError && (
+                <div className="p-2.5 bg-red-950/50 border border-red-700/70 text-red-200 text-[11px]">
+                  {submitError}
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 text-black font-extrabold uppercase text-xs tracking-wider rounded-none transition-colors mt-2 cursor-pointer"
+                disabled={submitting}
+                className="w-full py-3 bg-[#FFE600] hover:bg-yellow-400 disabled:opacity-60 text-black font-extrabold uppercase text-xs tracking-wider rounded-none transition-colors mt-2 cursor-pointer"
               >
-                Confirm Reservation Inquiry
+                {submitting ? "Sending Inquiry..." : "Confirm Reservation Inquiry"}
               </button>
             </form>
           )}

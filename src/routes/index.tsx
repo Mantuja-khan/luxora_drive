@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { categoryNameToSlug, allCarBrands as defaultBrands } from "@/data/cars";
 import { faqList, type FaqItem } from "@/data/faq";
 export type { FaqItem };
-import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, type SiteSettingsData } from "@/lib/cars-api";
+import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, sendContactInquiry, type SiteSettingsData } from "@/lib/cars-api";
 import { buildWhatsAppUrl, buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import { isFlashDealActiveNow, getFlashRemainingSeconds, formatFlashHoursTimer } from "@/lib/flash-sale";
 import {
@@ -1010,6 +1010,15 @@ function CarShowcasePage() {
   const [progress, setProgress] = useState(0);
   const [bookingCar, setBookingCar] = useState<CarItem | null>(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [bookingForm, setBookingForm] = useState({
+    pickupDate: "2026-11-20",
+    returnDate: "2026-11-23",
+    location: "International Airport (VIP Terminal Handover)",
+    name: "",
+    phone: "",
+  });
   const [enquiryCar, setEnquiryCar] = useState<EnquiryCarSummary | null>(null);
   const [siteSettings, setSiteSettings] = useState<SiteSettingsData>(() => getSavedSiteSettingsSync());
 
@@ -1931,9 +1940,9 @@ function CarShowcasePage() {
           - Little description below tagline
           - Two action buttons below description
         */}
-        <div className="relative z-20 flex-1 flex flex-col justify-center items-center text-center w-full max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 lg:py-28 my-auto">
-          {/* Main Title: Luxora Drive in Bold Cursive Font */}
-          <h1 className="text-6xl sm:text-8xl md:text-[7.5rem] lg:text-[9.5rem] font-bold font-cursive tracking-normal text-white drop-shadow-[0_12px_35px_rgba(0,0,0,0.85)] leading-[1.08] animate-in fade-in duration-500">
+        <div className="relative z-20 flex-1 flex flex-col justify-center items-center text-center w-full max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 lg:py-28 my-auto overflow-visible">
+          {/* Main Title: Luxora Drive in Bold Cursive Font (extra px prevents Dancing Script 'L' swash clipping on tablet/mobile) */}
+          <h1 className="max-w-full px-4 sm:px-6 py-1 text-[3.5rem] sm:text-7xl md:text-[5.75rem] lg:text-[8rem] xl:text-[9.5rem] font-bold font-cursive tracking-normal text-white drop-shadow-[0_12px_35px_rgba(0,0,0,0.85)] leading-[1.15] overflow-visible animate-in fade-in duration-500">
             Luxora <span className="text-[#FFE600]">Drive</span>
           </h1>
 
@@ -3318,9 +3327,30 @@ function CarShowcasePage() {
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
-                    setBookingConfirmed(true);
+                    setBookingSubmitting(true);
+                    setBookingError(null);
+                    try {
+                      await sendContactInquiry({
+                        name: bookingForm.name,
+                        phone: bookingForm.phone,
+                        serviceType: `Reservation Request: ${bookingCar.make} ${bookingCar.model}`,
+                        location: bookingForm.location,
+                        message: [
+                          `Vehicle: ${bookingCar.make} ${bookingCar.model}`,
+                          `Daily Rate: ${formatPrice(bookingCar.dailyRate)} / day`,
+                          `Pickup Date: ${bookingForm.pickupDate}`,
+                          `Return Date: ${bookingForm.returnDate}`,
+                          `Delivery Location: ${bookingForm.location}`,
+                        ].join("\n"),
+                      });
+                      setBookingConfirmed(true);
+                    } catch (err: any) {
+                      setBookingError(err?.message || "Failed to send reservation inquiry. Please try again.");
+                    } finally {
+                      setBookingSubmitting(false);
+                    }
                   }}
                   className="space-y-4 mt-4"
                 >
@@ -3357,7 +3387,8 @@ function CarShowcasePage() {
                         <Calendar className="w-3.5 h-3.5 text-neutral-400" />
                         <input
                           type="date"
-                          defaultValue="2026-11-20"
+                          value={bookingForm.pickupDate}
+                          onChange={(e) => setBookingForm({ ...bookingForm, pickupDate: e.target.value })}
                           required
                           className="w-full text-white bg-transparent outline-none text-xs"
                         />
@@ -3371,7 +3402,8 @@ function CarShowcasePage() {
                         <Calendar className="w-3.5 h-3.5 text-neutral-400" />
                         <input
                           type="date"
-                          defaultValue="2026-11-23"
+                          value={bookingForm.returnDate}
+                          onChange={(e) => setBookingForm({ ...bookingForm, returnDate: e.target.value })}
                           required
                           className="w-full text-white bg-transparent outline-none text-xs"
                         />
@@ -3386,7 +3418,11 @@ function CarShowcasePage() {
                     </label>
                     <div className="flex items-center gap-2 border border-neutral-700 rounded-lg px-3 py-2 text-xs bg-[#181a24]">
                       <MapPin className="w-3.5 h-3.5 text-neutral-400" />
-                      <select className="w-full text-white outline-none bg-[#181a24] text-xs">
+                      <select
+                        value={bookingForm.location}
+                        onChange={(e) => setBookingForm({ ...bookingForm, location: e.target.value })}
+                        className="w-full text-white outline-none bg-[#181a24] text-xs"
+                      >
                         <option className="bg-[#181a24] text-white">International Airport (VIP Terminal Handover)</option>
                         <option className="bg-[#181a24] text-white">Hotel / Private Villa Doorstep Delivery</option>
                         <option className="bg-[#181a24] text-white">Luxora Showroom Collection</option>
@@ -3403,6 +3439,8 @@ function CarShowcasePage() {
                       <input
                         type="text"
                         placeholder="John Doe"
+                        value={bookingForm.name}
+                        onChange={(e) => setBookingForm({ ...bookingForm, name: e.target.value })}
                         required
                         className="w-full border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white bg-[#181a24] outline-none"
                       />
@@ -3414,6 +3452,8 @@ function CarShowcasePage() {
                       <input
                         type="tel"
                         placeholder="+1 (555) 000-0000"
+                        value={bookingForm.phone}
+                        onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
                         required
                         className="w-full border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white bg-[#181a24] outline-none"
                       />
@@ -3442,13 +3482,20 @@ function CarShowcasePage() {
                     </div>
                   </div>
 
+                  {bookingError && (
+                    <div className="p-2.5 bg-red-950/50 border border-red-700/70 text-red-200 text-[11px] rounded-lg">
+                      {bookingError}
+                    </div>
+                  )}
+
                   {/* Submit Button */}
                   <Button
                     type="submit"
-                    className="w-full text-xs font-bold text-white py-2.5 rounded-lg shadow cursor-pointer"
+                    disabled={bookingSubmitting}
+                    className="w-full text-xs font-bold text-white py-2.5 rounded-lg shadow cursor-pointer disabled:opacity-60"
                     style={{ backgroundColor: bookingCar.themeColor }}
                   >
-                    CONFIRM RESERVATION REQUEST
+                    {bookingSubmitting ? "SENDING REQUEST..." : "CONFIRM RESERVATION REQUEST"}
                   </Button>
                 </form>
               )}

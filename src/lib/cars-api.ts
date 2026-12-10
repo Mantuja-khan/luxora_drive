@@ -1072,3 +1072,28 @@ export const updateSiteSettingsServerFn = createServerFn({ method: "POST" })
     }
     return cleanJson(nextLocal);
   });
+
+export interface ContactInquiryPayload {
+  name: string;
+  phone: string;
+  email?: string;
+  serviceType?: string;
+  location?: string;
+  message: string;
+}
+
+export async function sendContactInquiry(
+  payload: ContactInquiryPayload
+): Promise<{ success: boolean; message: string }> {
+  const res = await callBackend<{ success?: boolean; message?: string }>("/api/contact", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(res.message || "Failed to send inquiry. Please try again.");
+  }
+  return {
+    success: true,
+    message: res.message || "Inquiry sent successfully.",
+  };
+}
