@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { SlidersHorizontal, X, RotateCcw, Check } from "lucide-react";
 import { useNavigate } from "@/lib/router";
 import {
@@ -184,12 +185,14 @@ export function PriceFilterControl({
         )}
       </button>
 
-      {/* Price Range & Currency Filter Modal */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-          onClick={() => setIsOpen(false)}
-        >
+      {/* Price Range & Currency Filter Modal (Portaled to document.body so navbar transforms never trap fixed positioning) */}
+      {isOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+            onClick={() => setIsOpen(false)}
+          >
           <div
             className="w-full max-w-md bg-[#0f1118] border border-neutral-800 shadow-2xl rounded-none overflow-hidden text-white"
             onClick={(e) => e.stopPropagation()}
@@ -353,7 +356,8 @@ export function PriceFilterControl({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
