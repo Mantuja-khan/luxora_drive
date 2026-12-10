@@ -1007,6 +1007,7 @@ export interface PromoBannerConfig {
   heading: string;
   subheading: string;
   image: string;
+  categorySlug?: string;
 }
 
 export interface SiteSettingsData {
@@ -1024,12 +1025,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     subheading:
       "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance.",
     image: "",
+    categorySlug: "",
   },
   promoBanner2: {
     heading: "WEEKEND ESCAPE ??",
     subheading:
       "Rent 4 days and get 1 day completely free • Free hotel / private villa handover.",
     image: "",
+    categorySlug: "",
   },
 };
 
@@ -1044,6 +1047,8 @@ const normalizePromoBanner = (
       ? raw.subheading.trim()
       : fallback.subheading,
   image: typeof raw?.image === "string" ? raw.image.trim() : fallback.image,
+  categorySlug:
+    typeof raw?.categorySlug === "string" ? raw.categorySlug.trim() : fallback.categorySlug || "",
 });
 
 const SITE_SETTINGS_STORAGE_KEY = "luxora_site_settings";

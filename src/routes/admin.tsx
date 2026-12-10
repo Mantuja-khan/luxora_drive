@@ -2671,6 +2671,25 @@ function AdminDashboardPage() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Click Action — Open Category
+                  </label>
+                  <select
+                    value={promoBanner1.categorySlug || ""}
+                    onChange={(e) => setPromoBanner1({ ...promoBanner1, categorySlug: e.target.value })}
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  >
+                    <option value="">Default (Open Booking Form)</option>
+                    <option value="flash-deals">Flash Deals (/flash-deals)</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id || cat.slug} value={cat.slug}>
+                        {cat.name} (/categories/{cat.slug})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="space-y-2">
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300">
                     Car Image
@@ -2748,6 +2767,25 @@ function AdminDashboardPage() {
                     placeholder="Rent 4 days and get 1 day completely free • Free hotel / private villa handover."
                     className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+                    Click Action — Open Category
+                  </label>
+                  <select
+                    value={promoBanner2.categorySlug || ""}
+                    onChange={(e) => setPromoBanner2({ ...promoBanner2, categorySlug: e.target.value })}
+                    className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  >
+                    <option value="">Default (Open Booking Form)</option>
+                    <option value="flash-deals">Flash Deals (/flash-deals)</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id || cat.slug} value={cat.slug}>
+                        {cat.name} (/categories/{cat.slug})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-2">

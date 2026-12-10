@@ -13,12 +13,14 @@ const DEFAULT_SETTINGS = {
     subheading:
       "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance.",
     image: "",
+    categorySlug: "",
   },
   promoBanner2: {
     heading: "WEEKEND ESCAPE ??",
     subheading:
       "Rent 4 days and get 1 day completely free • Free hotel / private villa handover.",
     image: "",
+    categorySlug: "",
   },
 };
 
@@ -32,6 +34,10 @@ const normalizePromoBanner = (incoming, fallback) => ({
       ? incoming.subheading.trim()
       : fallback.subheading,
   image: typeof incoming?.image === "string" ? incoming.image.trim() : fallback.image,
+  categorySlug:
+    typeof incoming?.categorySlug === "string"
+      ? incoming.categorySlug.trim()
+      : fallback.categorySlug || "",
 });
 
 const formatSettingsResponse = (doc) => ({

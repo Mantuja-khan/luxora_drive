@@ -12,6 +12,7 @@ import {
   clearSavedPriceFilter,
 } from "@/lib/price-filter";
 import { PriceFilterControl } from "@/components/layout/PriceFilterControl";
+import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 
 export type { CurrencyCode, CurrencyConfig };
 export const currencies: CurrencyConfig[] = CURRENCIES;
@@ -59,6 +60,13 @@ export function SiteNavbar({
   const [isLocationsDropdownOpen, setIsLocationsDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const { isNavbarVisible, isScrolled } = useNavbarScroll(() => {
+    setIsCurrencyDropdownOpen(false);
+    setIsBrandsDropdownOpen(false);
+    setIsCategoriesDropdownOpen(false);
+    setIsLocationsDropdownOpen(false);
+  });
   const [mobileOpenSection, setMobileOpenSection] = useState<
     "brands" | "categories" | "locations" | "currency" | null
   >(null);
@@ -424,11 +432,13 @@ export function SiteNavbar({
           DESKTOP & MOBILE HEADER NAVBAR
           ========================================================================= */}
       <header
-        className={`w-full px-4 sm:px-8 lg:px-12 py-3.5 sm:py-4 flex items-center justify-between text-white transition-all select-none ${
+        className={`fixed top-0 left-0 right-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-3.5 sm:py-4 flex items-center justify-between text-white transition-all duration-300 ease-out select-none ${
           transparent
-            ? "relative z-30 bg-transparent border-none shadow-none backdrop-blur-none"
-            : "sticky top-0 z-50 bg-[#0a0c14] border-b border-neutral-800 shadow-xl"
-        }`}
+            ? isScrolled
+              ? "bg-[#0a0c14]/95 backdrop-blur-md border-b border-neutral-800 shadow-xl"
+              : "bg-transparent border-none shadow-none backdrop-blur-none"
+            : "bg-[#0a0c14]/95 backdrop-blur-md border-b border-neutral-800 shadow-xl"
+        } ${isNavbarVisible || isMobileMenuOpen ? "translate-y-0" : "-translate-y-full pointer-events-none"}`}
       >
         {/* Brand Logo */}
         <Link
@@ -639,8 +649,13 @@ export function SiteNavbar({
             onCurrencyChange={handleSelectCurrency}
           />
 
-          {/* Currency Switcher Dropdown */}
-          <div className="relative" data-currency-dropdown>
+          {/* Currency Switcher Dropdown (Hover + Click like Categories) */}
+          <div
+            className="relative"
+            data-currency-dropdown
+            onMouseEnter={() => setIsCurrencyDropdownOpen(true)}
+            onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
+          >
             <button
               type="button"
               onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
@@ -658,6 +673,7 @@ export function SiteNavbar({
             {isCurrencyDropdownOpen && (
               <div
                 className="absolute right-0 top-full mt-0 w-44 bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-1.5 z-50 animate-in fade-in duration-100"
+                onMouseEnter={() => setIsCurrencyDropdownOpen(true)}
                 onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
               >
                 <div className="px-3 py-1 text-[10px] font-normal text-neutral-500 uppercase tracking-wider border-b border-neutral-800">
@@ -698,6 +714,7 @@ export function SiteNavbar({
           </button>
         </div>
       </header>
+      {!transparent && <div className="h-[61px] sm:h-[69px] w-full shrink-0" aria-hidden="true" />}
     </>
   );
 }

@@ -19,6 +19,7 @@ import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { useDragSlider } from "@/lib/drag-slider";
+import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
   ChevronLeft,
   ChevronRight,
@@ -695,6 +696,13 @@ function CarShowcasePage() {
   const [isBrandsDropdownOpen, setIsBrandsDropdownOpen] = useState(false);
   const [isCategoriesDropdownOpen, setIsCategoriesDropdownOpen] = useState(false);
   const [isLocationsDropdownOpen, setIsLocationsDropdownOpen] = useState(false);
+
+  const { isNavbarVisible: isHomeNavVisible, isScrolled: isHomeNavScrolled } = useNavbarScroll(() => {
+    setIsCurrencyDropdownOpen(false);
+    setIsBrandsDropdownOpen(false);
+    setIsCategoriesDropdownOpen(false);
+    setIsLocationsDropdownOpen(false);
+  });
   const [activeLocationId, setActiveLocationId] = useState<string>("al-barsha");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileOpenSection, setMobileOpenSection] = useState<"brands" | "categories" | "locations" | "currency" | null>(null);
@@ -1692,7 +1700,13 @@ function CarShowcasePage() {
         Buttons: Home, All brands, Flash Sale, Categories, Locations, Blogs, Contact US
         Currency Dropdown: AED, USD, EUR (updates all prices across the site)
       */}
-        <header className="relative z-30 w-full px-4 sm:px-8 lg:px-12 py-4 sm:py-5 flex items-center justify-between bg-transparent border-none shadow-none backdrop-blur-none">
+        <header
+          className={`fixed top-0 left-0 right-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-4 sm:py-5 flex items-center justify-between transition-all duration-300 ease-out ${
+            isHomeNavScrolled
+              ? "bg-[#0a0c14]/95 backdrop-blur-md border-b border-neutral-800/90 shadow-2xl"
+              : "bg-transparent border-none shadow-none backdrop-blur-none"
+          } ${isHomeNavVisible || isMobileMenuOpen ? "translate-y-0" : "-translate-y-full pointer-events-none"}`}
+        >
           {/* Brand Logo: Clean white logo without extra text */}
           <a
             href="#home"
@@ -1902,8 +1916,13 @@ function CarShowcasePage() {
               onCurrencyChange={setSelectedCurrency}
             />
 
-            {/* Currency Switcher Dropdown */}
-            <div className="relative" data-currency-dropdown>
+            {/* Currency Switcher Dropdown (Hover + Click like Categories) */}
+            <div
+              className="relative"
+              data-currency-dropdown
+              onMouseEnter={() => setIsCurrencyDropdownOpen(true)}
+              onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
+            >
               <button
                 type="button"
                 onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
@@ -1920,6 +1939,7 @@ function CarShowcasePage() {
               {isCurrencyDropdownOpen && (
                 <div
                   className="absolute right-0 top-full mt-0 w-44 bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-1.5 z-50 animate-in fade-in duration-100"
+                  onMouseEnter={() => setIsCurrencyDropdownOpen(true)}
                   onMouseLeave={() => setIsCurrencyDropdownOpen(false)}
                 >
                   <div className="px-3 py-1 text-[10px] font-normal text-neutral-500 uppercase tracking-wider border-b border-neutral-800">
@@ -1962,6 +1982,7 @@ function CarShowcasePage() {
             </button>
           </div>
         </header>
+        <div className="h-[68px] sm:h-[78px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
 
         {/* 
           Hero Center Stage:
@@ -2815,7 +2836,20 @@ function CarShowcasePage() {
           {/* Two Promotional Banners in a Single Row */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {/* Banner 1: Racing Red Porsche Edition */}
-            <div className="relative w-full rounded-none overflow-hidden shadow-xl border-none min-h-[220px] sm:min-h-[240px] flex items-center bg-[#D1121E]">
+            <div
+              onClick={() => {
+                const slug = (siteSettings.promoBanner1?.categorySlug || "").trim();
+                if (!slug) return;
+                if (slug === "flash-deals" || slug.includes("flash")) {
+                  navigate({ to: "/flash-deals" });
+                } else {
+                  navigate({ to: "/categories/$categorySlug", params: { categorySlug: slug } });
+                }
+              }}
+              className={`relative w-full rounded-none overflow-hidden shadow-xl border-none min-h-[220px] sm:min-h-[240px] flex items-center bg-[#D1121E] ${
+                siteSettings.promoBanner1?.categorySlug ? "cursor-pointer" : ""
+              }`}
+            >
               {/* Pencil Color Curved Background Shape (Graphite Lead Slate #232529 so white text shows properly) */}
               <svg
                 viewBox="0 0 100 100"
@@ -2852,7 +2886,7 @@ function CarShowcasePage() {
 
                   {/* Right Typography on Red Background with White Font */}
                   <div className="col-span-6 sm:col-span-7 pl-2 sm:pl-4 text-white">
-                    <h3 className="text-xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.95] text-white">
+                    <h3 className="text-base sm:text-2xl lg:text-[28px] font-black uppercase tracking-tight leading-tight text-white">
                       {siteSettings.promoBanner1?.heading || "NEED A CAR ??"}
                     </h3>
                     <p className="text-[10px] sm:text-xs text-red-100 font-medium mt-1.5 leading-snug line-clamp-3">
@@ -2868,6 +2902,7 @@ function CarShowcasePage() {
                         </span>
                         <a
                           href="tel:+919953255154"
+                          onClick={(e) => e.stopPropagation()}
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
                           +91 9953255154
@@ -2877,7 +2912,19 @@ function CarShowcasePage() {
 
                       <Button
                         size="sm"
-                        onClick={() => setBookingCar(fleet[3])}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const slug = (siteSettings.promoBanner1?.categorySlug || "").trim();
+                          if (slug) {
+                            if (slug === "flash-deals" || slug.includes("flash")) {
+                              navigate({ to: "/flash-deals" });
+                            } else {
+                              navigate({ to: "/categories/$categorySlug", params: { categorySlug: slug } });
+                            }
+                            return;
+                          }
+                          setBookingCar(fleet[3]);
+                        }}
                         className="bg-white hover:bg-neutral-100 text-[#D1121E] font-black text-[10px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-none border-0 border-none shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 w-full sm:w-auto"
                       >
                         RENT NOW
@@ -2889,7 +2936,20 @@ function CarShowcasePage() {
             </div>
 
             {/* Banner 2: Papaya Orange McLaren Edition */}
-            <div className="relative w-full rounded-none overflow-hidden shadow-xl border-none min-h-[220px] sm:min-h-[240px] flex items-center bg-[#FF5900]">
+            <div
+              onClick={() => {
+                const slug = (siteSettings.promoBanner2?.categorySlug || "").trim();
+                if (!slug) return;
+                if (slug === "flash-deals" || slug.includes("flash")) {
+                  navigate({ to: "/flash-deals" });
+                } else {
+                  navigate({ to: "/categories/$categorySlug", params: { categorySlug: slug } });
+                }
+              }}
+              className={`relative w-full rounded-none overflow-hidden shadow-xl border-none min-h-[220px] sm:min-h-[240px] flex items-center bg-[#FF5900] ${
+                siteSettings.promoBanner2?.categorySlug ? "cursor-pointer" : ""
+              }`}
+            >
               {/* Pencil Color Curved Background Shape (Graphite Lead Slate #232529 so white text shows properly) */}
               <svg
                 viewBox="0 0 100 100"
@@ -2926,7 +2986,7 @@ function CarShowcasePage() {
 
                   {/* Right Typography on Orange Background with White Font */}
                   <div className="col-span-6 sm:col-span-7 pl-2 sm:pl-4 text-white">
-                    <h3 className="text-xl sm:text-4xl lg:text-[42px] font-black uppercase tracking-tighter leading-[0.95] text-white">
+                    <h3 className="text-base sm:text-2xl lg:text-[28px] font-black uppercase tracking-tight leading-tight text-white">
                       {siteSettings.promoBanner2?.heading || "WEEKEND ESCAPE ??"}
                     </h3>
                     <p className="text-[10px] sm:text-xs text-orange-100 font-medium mt-1.5 leading-snug line-clamp-3">
@@ -2942,6 +3002,7 @@ function CarShowcasePage() {
                         </span>
                         <a
                           href="tel:+919953255154"
+                          onClick={(e) => e.stopPropagation()}
                           className="text-sm sm:text-lg font-black text-white hover:underline leading-tight block"
                         >
                           +91 9953255154
@@ -2953,7 +3014,19 @@ function CarShowcasePage() {
 
                       <Button
                         size="sm"
-                        onClick={() => setBookingCar(fleet[0])}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const slug = (siteSettings.promoBanner2?.categorySlug || "").trim();
+                          if (slug) {
+                            if (slug === "flash-deals" || slug.includes("flash")) {
+                              navigate({ to: "/flash-deals" });
+                            } else {
+                              navigate({ to: "/categories/$categorySlug", params: { categorySlug: slug } });
+                            }
+                            return;
+                          }
+                          setBookingCar(fleet[0]);
+                        }}
                         className="bg-neutral-950 hover:bg-neutral-800 text-white font-black text-[10px] sm:text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-none border-0 border-none shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95 w-full sm:w-auto"
                       >
                         RENT NOW

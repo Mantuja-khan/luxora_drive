@@ -5,6 +5,7 @@ const PromoBannerSchema = new mongoose.Schema(
     heading: { type: String, default: "" },
     subheading: { type: String, default: "" },
     image: { type: String, default: "" },
+    categorySlug: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -24,6 +25,7 @@ const SiteSettingsSchema = new mongoose.Schema(
         subheading:
           "Instant 24/7 delivery • 0% security deposit options • Comprehensive VIP insurance.",
         image: "",
+        categorySlug: "",
       }),
     },
     promoBanner2: {
@@ -33,6 +35,7 @@ const SiteSettingsSchema = new mongoose.Schema(
         subheading:
           "Rent 4 days and get 1 day completely free • Free hotel / private villa handover.",
         image: "",
+        categorySlug: "",
       }),
     },
   },
