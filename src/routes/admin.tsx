@@ -69,7 +69,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { isFlashDealActiveNow, getFlashRemainingSeconds } from "@/lib/flash-sale";
 import { computeWeeklyDiscount, computeMonthlyDiscount } from "@/lib/price-filter";
-import { carMatchesCategory } from "@/data/cars";
+import { carMatchesCategory, carMatchesBrand, getCarCategories, categoryNameToSlug } from "@/data/cars";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardPage,
@@ -182,6 +182,7 @@ interface CategoryFormState {
   carsCount: string;
   image: string;
   featuredOnHome: boolean;
+  selectedCarIds: string[];
 }
 
 const emptyCategoryFormState: CategoryFormState = {
@@ -189,8 +190,9 @@ const emptyCategoryFormState: CategoryFormState = {
   slug: "",
   image: "",
   topCtaImage: "",
-  carsCount: "",
-  featuredOnHome: true
+  carsCount: "0",
+  featuredOnHome: true,
+  selectedCarIds: []
 };
 
 interface BrandFormState {
@@ -283,6 +285,7 @@ function AdminDashboardPage() {
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
   const [isEditingCategory, setIsEditingCategory] = useState<boolean>(false);
   const [categoryFormData, setCategoryFormData] = useState<CategoryFormState>(emptyCategoryFormState);
+  const [categoryCarSearch, setCategoryCarSearch] = useState<string>("");
   const [isSavingCategory, setIsSavingCategory] = useState<boolean>(false);
   const [categorySaveMessage, setCategorySaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -427,56 +430,29 @@ function AdminDashboardPage() {
       .catch(() => {});
   };
 
-  const handlePromoImageUpload = (
+  // Preserve 100% original uploaded image quality & dimensions without canvas downscaling/lossy re-encoding
+  const readFileAsOriginalDataUrl = (file: File): Promise<string | null> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (event) => resolve((event.target?.result as string) || null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+
+  const handlePromoImageUpload = async (
     target: "promoBanner1" | "promoBanner2",
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const rawData = event.target?.result as string;
-      if (!rawData) return;
-      const img = new window.Image();
-      img.onload = () => {
-        const maxDim = 1000;
-        let width = img.width;
-        let height = img.height;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        let output = rawData;
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const webp = canvas.toDataURL("image/webp", 0.86);
-          output = webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
-        }
-        if (target === "promoBanner1") {
-          setPromoBanner1((prev) => ({ ...prev, image: output }));
-        } else {
-          setPromoBanner2((prev) => ({ ...prev, image: output }));
-        }
-      };
-      img.onerror = () => {
-        if (target === "promoBanner1") {
-          setPromoBanner1((prev) => ({ ...prev, image: rawData }));
-        } else {
-          setPromoBanner2((prev) => ({ ...prev, image: rawData }));
-        }
-      };
-      img.src = rawData;
-    };
-    reader.readAsDataURL(file);
+    const rawData = await readFileAsOriginalDataUrl(file);
+    if (!rawData) return;
+    if (target === "promoBanner1") {
+      setPromoBanner1((prev) => ({ ...prev, image: rawData }));
+    } else {
+      setPromoBanner2((prev) => ({ ...prev, image: rawData }));
+    }
   };
 
   const handleSavePromoBanners = async () => {
@@ -888,55 +864,8 @@ function AdminDashboardPage() {
     const fileList = Array.from(files);
     e.target.value = "";
 
-    // Process files in parallel while preserving exact selection order
-    const processedImages = await Promise.all(
-      fileList.map(
-        (file) =>
-          new Promise<string | null>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-              const rawData = event.target?.result as string;
-              if (!rawData) {
-                resolve(null);
-                return;
-              }
-
-              const img = new window.Image();
-              img.onload = () => {
-                const maxDim = 1000;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > maxDim || height > maxDim) {
-                  if (width > height) {
-                    height = Math.round((height * maxDim) / width);
-                    width = maxDim;
-                  } else {
-                    width = Math.round((width * maxDim) / height);
-                    height = maxDim;
-                  }
-                }
-
-                const canvas = document.createElement("canvas");
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext("2d");
-                if (ctx) {
-                  ctx.drawImage(img, 0, 0, width, height);
-                  const optimized = canvas.toDataURL("image/webp", 0.82) || rawData;
-                  resolve(optimized);
-                } else {
-                  resolve(rawData);
-                }
-              };
-              img.onerror = () => resolve(rawData);
-              img.src = rawData;
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(file);
-          })
-      )
-    );
+    // Preserve exact original file quality & resolution while preserving selection order
+    const processedImages = await Promise.all(fileList.map((file) => readFileAsOriginalDataUrl(file)));
 
     const validImages = processedImages.filter((src): src is string => Boolean(src));
     if (validImages.length > 0) {
@@ -1264,106 +1193,64 @@ function AdminDashboardPage() {
 
   const handleOpenAddCategoryModal = () => {
     setCategoryFormData(emptyCategoryFormState);
+    setCategoryCarSearch("");
     setIsEditingCategory(false);
     setIsCategoryModalOpen(true);
     setCategorySaveMessage(null);
   };
 
   const handleOpenEditCategoryModal = (cat: CategoryDocument) => {
+    const matchedIds = cars
+      .filter((c) => carMatchesCategory(c, cat.slug, cat.name, cat.slug))
+      .map((c) => c.id);
     setCategoryFormData({
       id: cat.id,
       name: cat.name,
       slug: cat.slug,
       image: cat.image || "",
       topCtaImage: cat.topCtaImage || "",
-      carsCount: String(getCarsCountForCategory(cat.name, cat.slug)),
-      featuredOnHome: cat.featuredOnHome !== false
+      carsCount: String(matchedIds.length),
+      featuredOnHome: cat.featuredOnHome !== false,
+      selectedCarIds: matchedIds
     });
+    setCategoryCarSearch("");
     setIsEditingCategory(true);
     setIsCategoryModalOpen(true);
     setCategorySaveMessage(null);
   };
 
-  const handleCategoryImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCategoryImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const rawData = event.target?.result as string;
-      if (!rawData) return;
-
-      const img = new window.Image();
-      img.onload = () => {
-        const maxDim = 1200;
-        let width = img.width;
-        let height = img.height;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
-          setCategoryFormData((prev) => ({ ...prev, image: optimized }));
-        } else {
-          setCategoryFormData((prev) => ({ ...prev, image: rawData }));
-        }
-      };
-      img.src = rawData;
-    };
-    reader.readAsDataURL(file);
     e.target.value = "";
+    if (!file) return;
+    const rawData = await readFileAsOriginalDataUrl(file);
+    if (rawData) {
+      setCategoryFormData((prev) => ({ ...prev, image: rawData }));
+    }
   };
 
-  const handleCategoryTopCtaUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCategoryTopCtaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const rawData = event.target?.result as string;
-      if (!rawData) return;
-
-      const img = new window.Image();
-      img.onload = () => {
-        const maxDim = 1920;
-        let width = img.width;
-        let height = img.height;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
-          setCategoryFormData((prev) => ({ ...prev, topCtaImage: optimized }));
-        } else {
-          setCategoryFormData((prev) => ({ ...prev, topCtaImage: rawData }));
-        }
-      };
-      img.src = rawData;
-    };
-    reader.readAsDataURL(file);
     e.target.value = "";
+    if (!file) return;
+    const rawData = await readFileAsOriginalDataUrl(file);
+    if (rawData) {
+      setCategoryFormData((prev) => ({ ...prev, topCtaImage: rawData }));
+    }
+  };
+
+  const handleToggleCarForCategory = (carId: string) => {
+    setCategoryFormData((prev) => {
+      const exists = prev.selectedCarIds.includes(carId);
+      const nextIds = exists
+        ? prev.selectedCarIds.filter((id) => id !== carId)
+        : [...prev.selectedCarIds, carId];
+      return {
+        ...prev,
+        selectedCarIds: nextIds,
+        carsCount: String(nextIds.length),
+      };
+    });
   };
 
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -1371,9 +1258,10 @@ function AdminDashboardPage() {
     setIsSavingCategory(true);
     setCategorySaveMessage(null);
 
+    const catName = categoryFormData.name.trim();
     const slug =
       categoryFormData.slug.trim() ||
-      categoryFormData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      catName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
     const categoryCarImage =
       categoryFormData.image.trim() ||
@@ -1385,12 +1273,13 @@ function AdminDashboardPage() {
       "/supercars.webp";
 
     const payload = {
-      name: categoryFormData.name.trim(),
-      slug: slug,
+      name: catName,
+      slug,
       image: categoryCarImage,
       topCtaImage: categoryTopCtaBanner,
-      carsCount: categoryFormData.carsCount.trim(),
-      featuredOnHome: categoryFormData.featuredOnHome
+      carsCount: String(categoryFormData.selectedCarIds.length),
+      featuredOnHome: categoryFormData.featuredOnHome,
+      selectedCarIds: categoryFormData.selectedCarIds
     };
 
     try {
@@ -1404,7 +1293,7 @@ function AdminDashboardPage() {
             try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
             return next;
           });
-          setCategorySaveMessage({ type: "success", text: "Category updated successfully!" });
+          setCategorySaveMessage({ type: "success", text: `Category updated with ${categoryFormData.selectedCarIds.length} cars!` });
         }
       } else {
         const created = await createCategoryServerFn({ data: payload });
@@ -1414,9 +1303,32 @@ function AdminDashboardPage() {
             try { localStorage.setItem("luxora_admin_categories", JSON.stringify(next)); } catch {}
             return next;
           });
-          setCategorySaveMessage({ type: "success", text: "New category created and available for cars!" });
+          setCategorySaveMessage({ type: "success", text: `New category created with ${categoryFormData.selectedCarIds.length} cars!` });
         }
       }
+
+      // Sync cars state immediately so counts & badges update right away
+      const selectedSet = new Set(categoryFormData.selectedCarIds.map((id) => id.toLowerCase()));
+      setCars((prevCars) => {
+        const nextCars = prevCars.map((car) => {
+          const currentCats = getCarCategories(car);
+          const filteredOut = currentCats.filter(
+            (label) => !carMatchesCategory({ category: label, categories: [label] }, slug, catName, slug)
+          );
+          const shouldInclude = selectedSet.has(car.id.toLowerCase());
+          const nextCats = shouldInclude ? [...filteredOut, catName] : filteredOut;
+          return {
+            ...car,
+            category: nextCats[0] || "",
+            categories: nextCats,
+          };
+        });
+        try { localStorage.setItem("luxora_fleet_cars", JSON.stringify(nextCars)); } catch {}
+        return nextCars;
+      });
+      fetchCars();
+      fetchCategories();
+
       setTimeout(() => {
         setIsCategoryModalOpen(false);
         setCategorySaveMessage(null);
@@ -1481,45 +1393,14 @@ function AdminDashboardPage() {
     setBrandSaveMessage(null);
   };
 
-  const handleBrandDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBrandDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const rawData = event.target?.result as string;
-      if (!rawData) return;
-
-      const img = new window.Image();
-      img.onload = () => {
-        const maxDim = 800;
-        let width = img.width;
-        let height = img.height;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const optimized = canvas.toDataURL("image/webp", 0.9) || rawData;
-          setBrandFormData((prev) => ({ ...prev, image: optimized }));
-        } else {
-          setBrandFormData((prev) => ({ ...prev, image: rawData }));
-        }
-      };
-      img.src = rawData;
-    };
-    reader.readAsDataURL(file);
     e.target.value = "";
+    if (!file) return;
+    const rawData = await readFileAsOriginalDataUrl(file);
+    if (rawData) {
+      setBrandFormData((prev) => ({ ...prev, image: rawData }));
+    }
   };
 
   const handleSaveBrand = async (e: React.FormEvent) => {
@@ -1635,11 +1516,8 @@ function AdminDashboardPage() {
   };
 
   const getCarsCountForBrand = (brandName: string, brandSlug: string) => {
-    const norm = (brandSlug || brandName || "").toLowerCase().trim();
-    return cars.filter((c) => {
-      const cBrand = (c.brand || "").toLowerCase();
-      return cBrand === norm || cBrand === brandName.toLowerCase() || cBrand.includes(norm) || norm.includes(cBrand);
-    }).length;
+    const slug = categoryNameToSlug(brandSlug || brandName || "");
+    return cars.filter((c) => carMatchesBrand(c, slug, brandName)).length;
   };
 
   // If not logged in, show Login Screen
@@ -2569,7 +2447,7 @@ function AdminDashboardPage() {
 
                     <div className="mt-4 pt-3 border-t border-neutral-800 flex items-center justify-between">
                       <span className="px-2 py-0.5 bg-neutral-900 border border-neutral-800 text-xs font-bold text-white uppercase">
-                        {brand.carsCount ? `${brand.carsCount} Cars` : `${count} Cars in Fleet`}
+                        {count} {count === 1 ? "Car" : "Cars"}
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -3970,18 +3848,115 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* 4. Number of Cars in this Category */}
-              <div>
-                <label className="block text-neutral-300 mb-1 font-bold uppercase text-[11px]">
-                  4. How Many Cars in this Category
-                </label>
-                <input
-                  type="text"
-                  value={categoryFormData.carsCount}
-                  onChange={(e) => setCategoryFormData({ ...categoryFormData, carsCount: e.target.value })}
-                  placeholder="e.g. 50 or 50 Cars"
-                  className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white focus:outline-none focus:border-[#FFE600]"
-                />
+              {/* 4. Select Cars in This Category */}
+              <div className="p-4 bg-neutral-900 border border-neutral-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-white font-bold uppercase text-xs flex items-center gap-1.5">
+                      <Car className="w-3.5 h-3.5 text-[#FFE600]" /> 4. Select Cars for this Category
+                    </label>
+                    <span className="text-[10px] text-neutral-400">
+                      Tick vehicles to automatically include them in this category (live count updates automatically)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 bg-[#FFE600]/15 border border-[#FFE600]/50 text-[#FFE600] text-[10px] font-black uppercase">
+                      {categoryFormData.selectedCarIds.length} Selected
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allIds = cars.map((c) => c.id);
+                        setCategoryFormData((prev) => ({
+                          ...prev,
+                          selectedCarIds: allIds,
+                          carsCount: String(allIds.length),
+                        }));
+                      }}
+                      className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[10px] font-bold uppercase border border-neutral-700 cursor-pointer"
+                    >
+                      Select All
+                    </button>
+                    {categoryFormData.selectedCarIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCategoryFormData((prev) => ({
+                            ...prev,
+                            selectedCarIds: [],
+                            carsCount: "0",
+                          }))
+                        }
+                        className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] font-bold uppercase border border-neutral-700 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={categoryCarSearch}
+                    onChange={(e) => setCategoryCarSearch(e.target.value)}
+                    placeholder="Search cars by name or brand..."
+                    className="w-full pl-8 pr-3 py-1.5 bg-neutral-950 border border-neutral-800 text-white text-xs placeholder:text-neutral-600 focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+
+                <div className="max-h-56 overflow-y-auto divide-y divide-neutral-800/80 border border-neutral-800 bg-[#0b0c12]">
+                  {(() => {
+                    const q = categoryCarSearch.trim().toLowerCase();
+                    const visibleCars = q
+                      ? cars.filter(
+                          (c) =>
+                            c.name.toLowerCase().includes(q) ||
+                            (c.brand || "").toLowerCase().includes(q)
+                        )
+                      : cars;
+                    if (visibleCars.length === 0) {
+                      return (
+                        <div className="p-4 text-center text-neutral-500 text-xs">
+                          No matching vehicles found in fleet.
+                        </div>
+                      );
+                    }
+                    return visibleCars.map((car) => {
+                      const isChecked = categoryFormData.selectedCarIds.includes(car.id);
+                      const thumb = Array.isArray(car.images) && car.images[0] ? car.images[0] : "";
+                      return (
+                        <label
+                          key={car.id}
+                          className={`flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors ${
+                            isChecked ? "bg-[#FFE600]/10" : "hover:bg-neutral-900/70"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleCarForCategory(car.id)}
+                            className="w-4 h-4 accent-[#FFE600] shrink-0 cursor-pointer"
+                          />
+                          <div className="w-12 h-8 bg-black border border-neutral-800 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+                            {thumb ? (
+                              <img src={thumb} alt={car.name} className="w-full h-full object-contain" />
+                            ) : (
+                              <Car className="w-4 h-4 text-neutral-600" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-white truncate">{car.name}</div>
+                            <div className="text-[10px] text-neutral-400 truncate">
+                              {car.brand} • AED {car.dailyRate?.toLocaleString()}/day
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    });
+                  })()}
+                </div>
               </div>
 
               {/* Modal Actions */}

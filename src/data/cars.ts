@@ -271,6 +271,34 @@ export function carMatchesCategory(
   });
 }
 
+export function carMatchesBrand(
+  car: { brand?: string; name?: string },
+  brandSlugOrId: string,
+  brandName?: string
+): boolean {
+  const norm = categoryNameToSlug(brandSlugOrId || brandName || "");
+  const targetName = (brandName || "").toLowerCase().trim();
+  const targetSlug = categoryNameToSlug(targetName);
+  const b = (car.brand || "").toLowerCase().trim();
+  const bSlug = categoryNameToSlug(b);
+  const n = (car.name || "").toLowerCase().trim();
+  return Boolean(
+    (b && (b === norm || bSlug === norm || b === targetName || bSlug === targetSlug)) ||
+      (b.length > 1 &&
+        norm.length > 0 &&
+        (b.includes(norm) ||
+          norm.includes(b) ||
+          (targetName && (b.includes(targetName) || targetName.includes(b))))) ||
+      (norm.length > 1 && n.includes(norm)) ||
+      (norm === "mercedes" && (b.includes("mercedes") || n.includes("g63"))) ||
+      (norm === "lamborghini" && (b.includes("lambo") || n.includes("huracan"))) ||
+      (norm === "porsche" && (b.includes("porsche") || n.includes("911"))) ||
+      (norm === "ferrari" && (b.includes("ferrari") || n.includes("f8"))) ||
+      (norm === "nissan" && (b.includes("nissan") || n.includes("patrol"))) ||
+      (norm === "range-rover" && (b.includes("rover") || n.includes("defender")))
+  );
+}
+
 /**
  * Returns all available fleet carsReturns all available fleet cars, incorporating any custom vehicles added via Admin in localStorage
  */

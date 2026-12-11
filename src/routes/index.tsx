@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createFileRoute, useNavigate, Link } from "@/lib/router";
-import { categoryNameToSlug, allCarBrands as defaultBrands, getCarCategories, carMatchesCategory } from "@/data/cars";
+import { categoryNameToSlug, allCarBrands as defaultBrands, getCarCategories, carMatchesCategory, carMatchesBrand } from "@/data/cars";
 import { faqList, type FaqItem } from "@/data/faq";
 export type { FaqItem };
 import { getCategoriesServerFn, getCarsServerFn, getBrandsServerFn, sortCarsByOrder, getCachedCarsSync, hasFullCarsInMemorySync, onCarsUpdated, getSiteSettingsServerFn, getSavedSiteSettingsSync, sendContactInquiry, type SiteSettingsData } from "@/lib/cars-api";
@@ -835,7 +835,7 @@ function CarShowcasePage() {
             serverBrands.map((b: any) => ({
               id: b.slug || b.id,
               name: (b.name || "").toUpperCase(),
-              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+              count: b.carsCount !== undefined && b.carsCount !== "" ? `${b.carsCount} ${Number(b.carsCount) === 1 ? "CAR" : "CARS"}` : "0 CARS",
               logo: b.logo || b.image
             }))
           );
@@ -1491,7 +1491,16 @@ function CarShowcasePage() {
                 </button>
                 {mobileOpenSection === "brands" && (
                   <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 animate-in fade-in duration-150">
-                    {dynamicBrands.map((brand) => (
+                    {dynamicBrands.map((brand) => {
+                      const liveBrandCount =
+                        dynamicCars.length > 0
+                          ? dynamicCars.filter((c) => carMatchesBrand(c, brand.id, brand.name)).length
+                          : null;
+                      const displayBrandCount =
+                        liveBrandCount !== null
+                          ? `${liveBrandCount} ${liveBrandCount === 1 ? "CAR" : "CARS"}`
+                          : brand.count;
+                      return (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
@@ -1516,11 +1525,12 @@ function CarShowcasePage() {
                             {brand.name}
                           </span>
                           <span className="text-[9px] text-neutral-500 font-normal">
-                            {brand.count}
+                            {displayBrandCount}
                           </span>
                         </div>
                       </Link>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1761,7 +1771,16 @@ function CarShowcasePage() {
                   onMouseLeave={() => setIsBrandsDropdownOpen(false)}
                 >
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    {dynamicBrands.map((brand) => (
+                    {dynamicBrands.map((brand) => {
+                      const liveBrandCount =
+                        dynamicCars.length > 0
+                          ? dynamicCars.filter((c) => carMatchesBrand(c, brand.id, brand.name)).length
+                          : null;
+                      const displayBrandCount =
+                        liveBrandCount !== null
+                          ? `${liveBrandCount} ${liveBrandCount === 1 ? "CAR" : "CARS"}`
+                          : brand.count;
+                      return (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
@@ -1786,11 +1805,12 @@ function CarShowcasePage() {
                             {brand.name}
                           </span>
                           <span className="text-[10px] text-neutral-400 font-normal mt-0.5">
-                            {brand.count}
+                            {displayBrandCount}
                           </span>
                         </div>
                       </Link>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

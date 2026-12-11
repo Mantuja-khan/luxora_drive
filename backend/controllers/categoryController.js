@@ -1,4 +1,5 @@
 import { Category } from "../models/Category.js";
+import { Car } from "../models/Car.js";
 import { loadAllCarsMeta } from "./carController.js";
 import {
   getRequestOrigin,
@@ -10,6 +11,7 @@ import {
   parseMediaData,
   sendParsedMedia,
   invalidateCategoriesCache,
+  invalidateCarsCache,
 } from "../utils/mediaCache.js";
 
 const categoryNameToSlug = (name = "") =>
@@ -188,10 +190,53 @@ export const getCategoryBySlug = async (req, res) => {
   }
 };
 
+const syncCarsForCategory = async (catName, catSlug, selectedCarIds) => {
+  if (!Array.isArray(selectedCarIds)) return 0;
+  const selectedSet = new Set(
+    selectedCarIds.map((x) => String(x || "").toLowerCase()).filter(Boolean)
+  );
+  const allCars = await Car.find({}, { id: 1, category: 1, categories: 1 }).lean();
+  const bulkOps = [];
+
+  for (const car of allCars) {
+    const carIdLower = String(car.id || "").toLowerCase();
+    const shouldInclude = selectedSet.has(carIdLower);
+    const currentList = getCarCategoriesList(car);
+    const withoutThisCat = currentList.filter((label) => {
+      const l = label.toLowerCase().trim();
+      const lSlug = categoryNameToSlug(l);
+      const tName = String(catName || "").toLowerCase().trim();
+      const tSlug = String(catSlug || categoryNameToSlug(tName)).toLowerCase().trim();
+      return !(l === tName || lSlug === tSlug || l === tSlug || lSlug === categoryNameToSlug(tName));
+    });
+
+    const nextCategories = shouldInclude ? [...withoutThisCat, catName] : withoutThisCat;
+    const nextPrimary = nextCategories[0] || "";
+    const prevKey = JSON.stringify({ category: car.category || "", categories: currentList });
+    const nextKey = JSON.stringify({ category: nextPrimary, categories: nextCategories });
+
+    if (prevKey !== nextKey) {
+      bulkOps.push({
+        updateOne: {
+          filter: { id: car.id },
+          update: { $set: { category: nextPrimary, categories: nextCategories } },
+        },
+      });
+    }
+  }
+
+  if (bulkOps.length > 0) {
+    await Car.bulkWrite(bulkOps);
+  }
+  invalidateCarsCache();
+  invalidateCategoriesCache();
+  return selectedSet.size;
+};
+
 // POST /api/categories
 export const createCategory = async (req, res) => {
   try {
-    const data = req.body;
+    const { selectedCarIds, ...data } = req.body || {};
     const slug = data.slug || data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     const id = data.id || `cat-${Date.now()}`;
 
@@ -209,7 +254,17 @@ export const createCategory = async (req, res) => {
 
     await category.save();
     invalidateCategoriesCache();
-    return res.status(201).json({ success: true, data: toLightweightCategory(category.toObject(), getRequestOrigin(req)) });
+
+    let liveCount = null;
+    if (Array.isArray(selectedCarIds)) {
+      liveCount = await syncCarsForCategory(category.name, category.slug, selectedCarIds);
+    }
+
+    const plain = category.toObject();
+    if (liveCount !== null) {
+      plain.carsCount = String(liveCount);
+    }
+    return res.status(201).json({ success: true, data: toLightweightCategory(plain, getRequestOrigin(req)) });
   } catch (error) {
     console.error("[Create Category Error]:", error);
     return res.status(500).json({ success: false, message: error.message });
@@ -219,7 +274,7 @@ export const createCategory = async (req, res) => {
 // PUT /api/categories/:id
 export const updateCategory = async (req, res) => {
   try {
-    const updates = { ...req.body };
+    const { selectedCarIds, ...updates } = req.body || {};
     const isProxyImg = typeof updates.image === "string" && /\/api\/categories\/[^/]+\/image/.test(updates.image);
     const isProxyTop = typeof updates.topCtaImage === "string" && /\/api\/categories\/[^/]+\/top-cta-image/.test(updates.topCtaImage);
     if (isProxyImg || isProxyTop) {
@@ -252,7 +307,17 @@ export const updateCategory = async (req, res) => {
       await category.save();
     }
     invalidateCategoriesCache();
-    return res.json({ success: true, data: toLightweightCategory(category.toObject(), getRequestOrigin(req)) });
+
+    let liveCount = null;
+    if (Array.isArray(selectedCarIds)) {
+      liveCount = await syncCarsForCategory(category.name, category.slug, selectedCarIds);
+    }
+
+    const plain = category.toObject();
+    if (liveCount !== null) {
+      plain.carsCount = String(liveCount);
+    }
+    return res.json({ success: true, data: toLightweightCategory(plain, getRequestOrigin(req)) });
   } catch (error) {
     console.error("[Update Category Error]:", error);
     return res.status(500).json({ success: false, message: error.message });

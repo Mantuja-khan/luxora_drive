@@ -847,7 +847,7 @@ export const getCategoriesServerFn = createServerFn({ method: "GET" }).handler(a
 });
 
 export const createCategoryServerFn = createServerFn({ method: "POST" })
-  .validator((data: Omit<CategoryDocument, "id" | "createdAt" | "updatedAt">) => cleanJson(data))
+  .validator((data: Omit<CategoryDocument, "id" | "createdAt" | "updatedAt"> & { selectedCarIds?: string[] }) => cleanJson(data))
   .handler(async ({ data }) => {
     const res = await callBackend<CategoryDocument>("/api/categories", {
       method: "POST",
@@ -855,18 +855,23 @@ export const createCategoryServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       memoryCategoriesCache = null;
+      if (Array.isArray(data?.selectedCarIds)) {
+        memoryCarsCache = null;
+        memoryCarByIdCache.clear();
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to save category to backend database");
     }
-    const newCat = await createCategory(data);
+    const { selectedCarIds: _ignored, ...catPayload } = data;
+    const newCat = await createCategory(catPayload);
     memoryCategoriesCache = null;
     return cleanJson(newCat);
   });
 
 export const updateCategoryServerFn = createServerFn({ method: "POST" })
-  .validator((data: { id: string; updates: Partial<CategoryDocument> }) => cleanJson(data))
+  .validator((data: { id: string; updates: Partial<CategoryDocument> & { selectedCarIds?: string[] } }) => cleanJson(data))
   .handler(async ({ data }) => {
     const res = await callBackend<CategoryDocument>(`/api/categories/${data.id}`, {
       method: "PUT",
@@ -874,12 +879,17 @@ export const updateCategoryServerFn = createServerFn({ method: "POST" })
     });
     if (res.ok && res.data) {
       memoryCategoriesCache = null;
+      if (Array.isArray(data?.updates?.selectedCarIds)) {
+        memoryCarsCache = null;
+        memoryCarByIdCache.clear();
+      }
       return cleanJson(res.data);
     }
     if (res.status > 0 || !isLocalhostEnv()) {
       throw new Error(res.message || "Failed to update category in backend database");
     }
-    const updated = await updateCategory(data.id, data.updates);
+    const { selectedCarIds: _ignored, ...catUpdates } = data.updates;
+    const updated = await updateCategory(data.id, catUpdates);
     memoryCategoriesCache = null;
     return cleanJson(updated);
   });

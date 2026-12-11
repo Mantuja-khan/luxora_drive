@@ -2,8 +2,8 @@ import { Link } from "@/lib/router";
 import { useState, useEffect } from "react";
 import { ChevronDown, Phone, Menu, X, Check } from "lucide-react";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
-import { allCarBrands as defaultBrands, categoryNameToSlug } from "@/data/cars";
-import { getCategoriesServerFn, getBrandsServerFn } from "@/lib/cars-api";
+import { allCarBrands as defaultBrands, carMatchesBrand } from "@/data/cars";
+import { getCategoriesServerFn, getBrandsServerFn, getCarsServerFn, getCachedCarsSync, onCarsUpdated } from "@/lib/cars-api";
 import {
   CURRENCIES,
   type CurrencyCode,
@@ -109,6 +109,11 @@ export function SiteNavbar({
     return [];
   });
 
+  const [fleetCars, setFleetCars] = useState<{ brand?: string; name?: string }[]>(() => {
+    const cached = getCachedCarsSync();
+    return Array.isArray(cached) ? cached : [];
+  });
+
   useEffect(() => {
     // Dynamic Categories from MongoDB Backend
     getCategoriesServerFn()
@@ -120,7 +125,7 @@ export function SiteNavbar({
       })
       .catch(() => {});
 
-    // Dynamic Brands with Logos from MongoDB Backend
+    // Dynamic Brands with Logos & Live Counts from MongoDB Backend
     getBrandsServerFn()
       .then((serverBrands) => {
         if (serverBrands && serverBrands.length > 0) {
@@ -129,13 +134,32 @@ export function SiteNavbar({
             serverBrands.map((b: any) => ({
               id: b.slug || b.id,
               name: (b.name || "").toUpperCase(),
-              count: b.carsCount ? `${b.carsCount} CARS` : "AVAILABLE",
+              count:
+                b.carsCount !== undefined && b.carsCount !== ""
+                  ? `${b.carsCount} ${Number(b.carsCount) === 1 ? "CAR" : "CARS"}`
+                  : "0 CARS",
               logo: b.logo || b.image,
             }))
           );
         }
       })
       .catch(() => {});
+
+    // Sync live cars to keep Navbar Brand counts up to date dynamically
+    getCarsServerFn({ data: { slim: true, noImages: true } })
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) {
+          setFleetCars(list);
+        }
+      })
+      .catch(() => {});
+
+    const unsubCars = onCarsUpdated((updated) => {
+      if (Array.isArray(updated) && updated.length > 0) {
+        setFleetCars(updated);
+      }
+    });
+    return () => unsubCars();
   }, []);
 
   // Lock body scroll when mobile menu is open
@@ -255,7 +279,16 @@ export function SiteNavbar({
                 </button>
                 {mobileOpenSection === "brands" && (
                   <div className="pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 animate-in fade-in duration-150">
-                    {brandsList.map((brand: any) => (
+                    {brandsList.map((brand: any) => {
+                      const liveBrandCount =
+                        fleetCars.length > 0
+                          ? fleetCars.filter((c) => carMatchesBrand(c, brand.id, brand.name)).length
+                          : null;
+                      const displayBrandCount =
+                        liveBrandCount !== null
+                          ? `${liveBrandCount} ${liveBrandCount === 1 ? "CAR" : "CARS"}`
+                          : brand.count;
+                      return (
                       <Link
                         key={brand.id}
                         to="/brands/$brandSlug"
@@ -282,11 +315,12 @@ export function SiteNavbar({
                             {brand.name}
                           </span>
                           <span className="text-[9px] text-neutral-500 font-normal">
-                            {brand.count}
+                            {displayBrandCount}
                           </span>
                         </div>
                       </Link>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -493,7 +527,16 @@ export function SiteNavbar({
                 onMouseLeave={() => setIsBrandsDropdownOpen(false)}
               >
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {brandsList.map((brand: any) => (
+                  {brandsList.map((brand: any) => {
+                    const liveBrandCount =
+                      fleetCars.length > 0
+                        ? fleetCars.filter((c) => carMatchesBrand(c, brand.id, brand.name)).length
+                        : null;
+                    const displayBrandCount =
+                      liveBrandCount !== null
+                        ? `${liveBrandCount} ${liveBrandCount === 1 ? "CAR" : "CARS"}`
+                        : brand.count;
+                    return (
                     <Link
                       key={brand.id}
                       to="/brands/$brandSlug"
@@ -520,11 +563,12 @@ export function SiteNavbar({
                           {brand.name}
                         </span>
                         <span className="text-[10px] text-neutral-400 font-normal mt-0.5">
-                          {brand.count}
+                          {displayBrandCount}
                         </span>
                       </div>
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

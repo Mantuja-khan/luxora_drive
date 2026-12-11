@@ -24,6 +24,7 @@ import {
   allCarBrands,
   ALL_CATEGORIES,
   categoryNameToSlug,
+  carMatchesBrand,
   type ProductCar,
 } from "@/data/cars";
 import { getCarsServerFn, getBrandsServerFn, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
@@ -236,28 +237,7 @@ function BrandDetailPage() {
           featuredOnHome: c.featuredOnHome !== false
         }));
 
-        const targetName = (resolvedBrandName || "").toLowerCase().trim();
-        const targetSlug = targetName.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-
-        const matchedFromDb = converted.filter((c) => {
-          const b = (c.brand || "").toLowerCase().trim();
-          const bSlug = b.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-          const n = (c.name || "").toLowerCase().trim();
-          return (
-            b === norm ||
-            bSlug === norm ||
-            b === targetName ||
-            bSlug === targetSlug ||
-            (b.length > 1 && (b.includes(norm) || norm.includes(b) || b.includes(targetName) || targetName.includes(b))) ||
-            n.includes(norm) ||
-            (norm === "mercedes" && (b.includes("mercedes") || n.includes("g63"))) ||
-            (norm === "lamborghini" && (b.includes("lambo") || n.includes("huracan"))) ||
-            (norm === "porsche" && (b.includes("porsche") || n.includes("911"))) ||
-            (norm === "ferrari" && (b.includes("ferrari") || n.includes("f8"))) ||
-            (norm === "nissan" && (b.includes("nissan") || n.includes("patrol"))) ||
-            (norm === "range-rover" && (b.includes("rover") || n.includes("defender")))
-          );
-        });
+        const matchedFromDb = converted.filter((c) => carMatchesBrand(c, norm, resolvedBrandName));
 
         setCars(matchedFromDb);
       }

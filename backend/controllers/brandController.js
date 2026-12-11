@@ -1,4 +1,5 @@
 import { Brand } from "../models/Brand.js";
+import { loadAllCarsMeta } from "./carController.js";
 import {
   getRequestOrigin,
   getBrandsCache,
@@ -10,6 +11,37 @@ import {
   sendParsedMedia,
   invalidateBrandsCache,
 } from "../utils/mediaCache.js";
+
+const normalizeBrandSlug = (val = "") =>
+  String(val)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const carMatchesBrandBackend = (car, brandName, brandSlug) => {
+  const norm = normalizeBrandSlug(brandSlug || brandName);
+  const targetName = String(brandName || "").toLowerCase().trim();
+  const targetSlug = normalizeBrandSlug(targetName);
+  const b = String(car?.brand || "").toLowerCase().trim();
+  const bSlug = normalizeBrandSlug(b);
+  const n = String(car?.name || "").toLowerCase().trim();
+  return (
+    (b && (b === norm || bSlug === norm || b === targetName || bSlug === targetSlug)) ||
+    (b.length > 1 &&
+      norm.length > 0 &&
+      (b.includes(norm) ||
+        norm.includes(b) ||
+        (targetName && (b.includes(targetName) || targetName.includes(b))))) ||
+    (norm.length > 1 && n.includes(norm)) ||
+    (norm === "mercedes" && (b.includes("mercedes") || n.includes("g63"))) ||
+    (norm === "lamborghini" && (b.includes("lambo") || n.includes("huracan"))) ||
+    (norm === "porsche" && (b.includes("porsche") || n.includes("911"))) ||
+    (norm === "ferrari" && (b.includes("ferrari") || n.includes("f8"))) ||
+    (norm === "nissan" && (b.includes("nissan") || n.includes("patrol"))) ||
+    (norm === "range-rover" && (b.includes("rover") || n.includes("defender")))
+  );
+};
 
 const sortBrands = (rawBrands) =>
   [...rawBrands].sort((a, b) => {
@@ -52,15 +84,27 @@ const toLightweightBrand = (b, origin) => {
 // GET /api/brands
 export const getBrands = async (req, res) => {
   try {
-    const brands = await loadAllBrands();
+    const [brands, allCars] = await Promise.all([
+      loadAllBrands(),
+      loadAllCarsMeta().catch(() => []),
+    ]);
+    const withLiveCounts = brands.map((brand) => {
+      const liveCount = allCars.filter((car) =>
+        carMatchesBrandBackend(car, brand.name, brand.slug)
+      ).length;
+      return {
+        ...brand,
+        carsCount: String(liveCount),
+      };
+    });
     if (req.query.raw === "true") {
-      return res.json({ success: true, count: brands.length, data: brands });
+      return res.json({ success: true, count: withLiveCounts.length, data: withLiveCounts });
     }
     const origin = getRequestOrigin(req);
     return res.json({
       success: true,
-      count: brands.length,
-      data: brands.map((b) => toLightweightBrand(b, origin)),
+      count: withLiveCounts.length,
+      data: withLiveCounts.map((b) => toLightweightBrand(b, origin)),
     });
   } catch (error) {
     console.error("[Get Brands Error]:", error);
@@ -93,17 +137,24 @@ export const getBrandMedia = (field) => async (req, res) => {
 export const getBrandBySlug = async (req, res) => {
   try {
     const { slugOrId } = req.params;
-    const brands = await loadAllBrands();
+    const [brands, allCars] = await Promise.all([
+      loadAllBrands(),
+      loadAllCarsMeta().catch(() => []),
+    ]);
     const found = brands.find(
       (b) => b.slug === slugOrId || b.id === slugOrId
     );
     if (!found) {
       return res.status(404).json({ success: false, message: "Brand not found" });
     }
+    const liveCount = allCars.filter((car) =>
+      carMatchesBrandBackend(car, found.name, found.slug)
+    ).length;
+    const foundWithCount = { ...found, carsCount: String(liveCount) };
     if (req.query.raw === "true") {
-      return res.json({ success: true, data: found });
+      return res.json({ success: true, data: foundWithCount });
     }
-    return res.json({ success: true, data: toLightweightBrand(found, getRequestOrigin(req)) });
+    return res.json({ success: true, data: toLightweightBrand(foundWithCount, getRequestOrigin(req)) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
