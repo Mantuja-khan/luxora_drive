@@ -43,7 +43,7 @@ import {
 import { getCarsServerFn, getCategoriesServerFn, onCarsUpdated, hasFullCarsInMemorySync } from "@/lib/cars-api";
 import { useDragSlider } from "@/lib/drag-slider";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
-import flashDealGif from "@/assets/flash deal.gif";
+import flashDealGif from "@/assets/flash_deal.webp";
 
 export const Route = createFileRoute("/flash-deals")({
   head: () => ({
