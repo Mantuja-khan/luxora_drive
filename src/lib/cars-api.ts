@@ -1174,3 +1174,22 @@ export async function sendContactInquiry(
     message: res.message || "Inquiry sent successfully.",
   };
 }
+
+export interface InstagramReelItem {
+  code: string;
+  url: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+}
+
+export async function getInstagramReels(codes: string[]): Promise<InstagramReelItem[]> {
+  const query = codes.length > 0 ? `?codes=${encodeURIComponent(codes.join(","))}` : "";
+  const res = await callBackend<{ reels?: InstagramReelItem[] }>(`/api/instagram-reels${query}`);
+  if (res.ok) {
+    const list = (res.data as any)?.reels || (res.raw as any)?.reels;
+    if (Array.isArray(list)) {
+      return list;
+    }
+  }
+  return [];
+}

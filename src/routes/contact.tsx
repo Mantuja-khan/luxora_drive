@@ -1,5 +1,6 @@
 import { SiteNavbar, type CurrencyCode } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { InstagramLogoIcon, INSTAGRAM_PROFILE_URL } from "@/components/InstagramReelsSection";
 import { createFileRoute, Link } from "@/lib/router";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { sendContactInquiry } from "@/lib/cars-api";
@@ -164,6 +165,26 @@ export function ContactPage() {
                       </span>
                       <span className="text-sm sm:text-base font-bold text-white group-hover:text-[#FFE600] transition-colors">
                         luxoradriveuae@gmail.com
+                      </span>
+                    </div>
+                  </a>
+
+                  <a
+                    href={INSTAGRAM_PROFILE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Luxora Drive Instagram"
+                    className="flex items-start gap-3.5 p-3.5 bg-[#0b0c12] border border-neutral-800 hover:border-[#FFE600] transition-colors group"
+                  >
+                    <div className="w-10 h-10 bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <InstagramLogoIcon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                        Instagram
+                      </span>
+                      <span className="text-sm sm:text-base font-bold text-white group-hover:text-[#FFE600] transition-colors">
+                        @luxoradrive_uae
                       </span>
                     </div>
                   </a>

@@ -3,6 +3,7 @@ import { MapPin, Phone, Mail, Key } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { clearSavedPriceFilter } from "@/lib/price-filter";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
+import { InstagramLogoIcon, INSTAGRAM_PROFILE_URL } from "@/components/InstagramReelsSection";
 
 export function SiteFooter() {
   return (
@@ -25,6 +26,20 @@ export function SiteFooter() {
               <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed font-normal">
                 Luxora Drive Luxury Car Rental Dubai — Professional Supercar &amp; Sports Car Rental Service. Customer well-being, satisfaction and choice are our extreme priority.
               </p>
+              <a
+                href={INSTAGRAM_PROFILE_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Follow Luxora Drive on Instagram"
+                className="inline-flex items-center gap-2.5 group pt-1"
+              >
+                <span className="w-9 h-9 bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] text-white flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform">
+                  <InstagramLogoIcon className="w-5 h-5" />
+                </span>
+                <span className="text-xs font-bold tracking-wide text-neutral-200 group-hover:text-[#FFE600] transition-colors">
+                  @luxoradrive_uae
+                </span>
+              </a>
             </div>
 
             {/* Column 2: USEFUL LINKS */}

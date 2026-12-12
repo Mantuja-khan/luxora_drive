@@ -18,6 +18,7 @@ import {
 import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { InstagramReelsSection } from "@/components/InstagramReelsSection";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -3245,6 +3246,9 @@ function CarShowcasePage() {
           </div>
         </div>
       </section>
+
+      {/* Instagram Auto-Playing Reels Showcase (4 Reels on large screens, 2 per row on small screens) */}
+      <InstagramReelsSection />
 
       {/* 
         Frequently Asked Questions Section:

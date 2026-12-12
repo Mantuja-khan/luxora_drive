@@ -8,6 +8,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import brandRoutes from "./routes/brandRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import instagramRoutes from "./routes/instagramRoutes.js";
 import { loadAllCarsMeta, warmCarCoverImages } from "./controllers/carController.js";
 import { loadAllBrands } from "./controllers/brandController.js";
 import { loadAllCategories } from "./controllers/categoryController.js";
@@ -129,6 +130,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/brands", brandRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/instagram-reels", instagramRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
