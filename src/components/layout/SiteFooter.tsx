@@ -3,23 +3,11 @@ import { MapPin, Phone, Mail, Key } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { clearSavedPriceFilter } from "@/lib/price-filter";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
-import footerImage from "@/assets/footer_image .webp";
 
 export function SiteFooter() {
   return (
     <>
       <footer className="w-full bg-black text-white pt-16 sm:pt-20 pb-14 sm:pb-12 px-4 sm:px-8 lg:px-12 border-t border-neutral-900 relative z-20 overflow-hidden">
-        {/* Footer Vehicle Accent in bottom-right corner on all screen sizes */}
-        <div className="block absolute right-1 sm:-right-4 lg:-right-10 bottom-3 sm:bottom-4 lg:bottom-6 w-28 sm:w-44 md:w-56 lg:w-72 xl:w-80 pointer-events-none select-none opacity-85 sm:opacity-90 z-0">
-          <img
-            src={footerImage}
-            alt="Luxora Drive Luxury Fleet"
-            loading="lazy"
-            decoding="async"
-            className="w-full h-auto object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.8)]"
-          />
-        </div>
-
         <div className="w-full max-w-[1720px] mx-auto space-y-14 relative z-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-10 items-start">
             {/* Column 1: Brand Description */}
@@ -178,7 +166,7 @@ export function SiteFooter() {
           </div>
 
           {/* Bottom Bar: Copyright */}
-          <div className="pt-8 pr-28 sm:pr-0 border-t border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-neutral-400 gap-2 sm:gap-4">
+          <div className="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-neutral-400 gap-2 sm:gap-4">
             <div>
               © 2026 Luxora Drive LLC. All Rights Reserved.
             </div>

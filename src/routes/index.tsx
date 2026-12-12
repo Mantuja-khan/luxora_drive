@@ -1508,20 +1508,22 @@ function CarShowcasePage() {
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex items-center gap-2 py-1.5 px-2 hover:bg-neutral-900 transition-colors border-b border-neutral-800/60 cursor-pointer"
                       >
-                        {brand.logo ? (
-                          <img
-                            src={brand.logo}
-                            alt={brand.name}
-                            className="w-5 h-5 object-contain shrink-0"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="w-5 text-center text-[10px] font-black text-[#FFE600] shrink-0">
-                            {brand.name[0]}
-                          </span>
-                        )}
+                        <div className="w-8 h-8 shrink-0 flex items-center justify-center">
+                          {brand.logo ? (
+                            <img
+                              src={brand.logo}
+                              alt={brand.name}
+                              className="w-full h-full object-contain"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="text-xs font-black text-[#FFE600]">
+                              {brand.name[0]}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="font-medium text-xs text-neutral-200 hover:text-[#FFE600] transition-colors truncate">
+                          <span className="font-medium text-[11px] text-neutral-200 hover:text-[#FFE600] transition-colors truncate">
                             {brand.name}
                           </span>
                           <span className="text-[9px] text-neutral-500 font-normal">
@@ -1766,11 +1768,11 @@ function CarShowcasePage() {
 
               {isBrandsDropdownOpen && (
                 <div
-                  className="absolute left-0 top-full mt-0 w-[760px] xl:w-[880px] 2xl:w-[960px] max-w-[calc(100vw-3rem)] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-5 px-5 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
+                  className="absolute left-0 lg:-left-32 xl:-left-56 2xl:-left-64 top-full mt-0 w-[860px] xl:w-[1040px] 2xl:w-[1140px] max-w-[calc(100vw-2rem)] bg-[#121319] rounded-none shadow-2xl border border-neutral-800 py-4 px-4 z-50 animate-in fade-in duration-100 max-h-[80vh] overflow-y-auto"
                   onMouseEnter={() => setIsBrandsDropdownOpen(true)}
                   onMouseLeave={() => setIsBrandsDropdownOpen(false)}
                 >
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
                     {dynamicBrands.map((brand) => {
                       const liveBrandCount =
                         dynamicCars.length > 0
@@ -1786,25 +1788,27 @@ function CarShowcasePage() {
                         to="/brands/$brandSlug"
                         params={{ brandSlug: brand.id }}
                         onClick={() => setIsBrandsDropdownOpen(false)}
-                        className="group flex flex-col items-center justify-center text-center gap-2 py-3 px-2 hover:bg-neutral-800/70 transition-colors border border-neutral-800/50 hover:border-neutral-700 cursor-pointer"
+                        className="group flex flex-col items-center justify-center text-center gap-1.5 py-2.5 px-1.5 hover:bg-neutral-800/70 transition-colors border border-neutral-800/50 hover:border-neutral-700 cursor-pointer"
                       >
-                        {brand.logo ? (
-                          <img
-                            src={brand.logo}
-                            alt={brand.name}
-                            className="w-9 h-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-110"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="h-9 flex items-center justify-center text-sm font-black text-[#FFE600] shrink-0">
-                            {brand.name[0]}
-                          </span>
-                        )}
+                        <div className="w-12 h-12 xl:w-14 xl:h-14 flex items-center justify-center shrink-0">
+                          {brand.logo ? (
+                            <img
+                              src={brand.logo}
+                              alt={brand.name}
+                              className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-110"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="text-base font-black text-[#FFE600]">
+                              {brand.name[0]}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-col items-center min-w-0 w-full">
-                          <span className="font-semibold text-xs text-neutral-100 group-hover:text-[#FFE600] transition-colors tracking-tight leading-tight text-center break-words w-full">
+                          <span className="font-medium text-[11px] text-neutral-100 group-hover:text-[#FFE600] transition-colors tracking-tight leading-tight text-center break-words w-full">
                             {brand.name}
                           </span>
-                          <span className="text-[10px] text-neutral-400 font-normal mt-0.5">
+                          <span className="text-[9px] text-neutral-400 font-normal mt-0.5">
                             {displayBrandCount}
                           </span>
                         </div>
@@ -2371,7 +2375,7 @@ function CarShowcasePage() {
                         fetchPriority="high"
                         draggable={false}
                         style={getCardImageStyle(`flash-${item.id}`)}
-                        className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
+                        className="absolute inset-0 w-full h-full object-contain object-center block select-none pointer-events-none z-10"
                       />
                     )}
                   </div>
@@ -2690,7 +2694,7 @@ function CarShowcasePage() {
                       fetchPriority="high"
                       draggable={false}
                       style={getCardImageStyle(`best-${card.id}`)}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block select-none pointer-events-none z-10"
                       key={`${card.id}-${currentCardImgIdx}`}
                     />
                   )}

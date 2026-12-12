@@ -441,7 +441,7 @@ function FlashDealsPage() {
                       fetchPriority={carIdx < 4 ? "high" : "auto"}
                       draggable={false}
                       style={getImageStyle(car.id)}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block select-none pointer-events-none z-10"
                     />
                   )}
                 </div>

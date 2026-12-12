@@ -825,7 +825,7 @@ function CarDetailPage() {
                   handlePrevImage,
                   handleNextImage
                 )}
-                className="w-full h-full flex items-center justify-center relative cursor-grab active:cursor-grabbing overflow-hidden p-2 sm:p-3 select-none touch-pan-y"
+                className="w-full h-full flex items-center justify-center relative cursor-grab active:cursor-grabbing overflow-hidden p-0 select-none touch-pan-y"
                 onClick={() => {
                   if (consumeHeroSuppressedClick()) return;
                   openLightbox(activeImageIndex);
@@ -1422,7 +1422,7 @@ function CarDetailPage() {
                       alt={`${card.name} - View ${(cardImageIndex % cardImgs.length) + 1}`}
                       draggable={false}
                       style={getRelImageStyle(`rel-${card.id}`)}
-                      className="absolute inset-0 w-full h-full object-contain object-center block p-2 sm:p-2.5 select-none pointer-events-none z-10"
+                      className="absolute inset-0 w-full h-full object-contain object-center block select-none pointer-events-none z-10"
                     />
                   </div>
 

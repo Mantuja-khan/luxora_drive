@@ -217,7 +217,7 @@ export function useDragSlider(thresholdPx = 28) {
   );
 
   const getImageStyle = useCallback(
-    (key: string): CSSProperties => {
+    (key: string): CSSProperties | undefined => {
       if (dragState?.key === key) {
         const opacity = Math.max(0.72, 1 - Math.min(0.28, Math.abs(dragState.offsetX) / 420));
         return {
@@ -227,11 +227,7 @@ export function useDragSlider(thresholdPx = 28) {
           willChange: "transform",
         };
       }
-      return {
-        transform: "translate3d(0px, 0, 0)",
-        opacity: 1,
-        transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease",
-      };
+      return undefined;
     },
     [dragState]
   );
