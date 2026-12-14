@@ -54,6 +54,7 @@ export function SiteFooter() {
                   { name: "Our Services", href: "/services" },
                   { name: "Terms and Conditions", href: "/terms-and-conditions" },
                   { name: "Privacy Policy", href: "/privacy-policy" },
+                  { name: "Price Disclaimer & Price Policy", href: "/price-disclaimer" },
                   { name: "FAQ'S", href: "/faq" },
                   { name: "Contact Us", href: "/contact" },
                   { name: "Sitemap", href: "/" },

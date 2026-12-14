@@ -15,6 +15,7 @@ import ContactPage from "./routes/contact";
 import AboutPage from "./routes/about";
 import TermsAndConditionsPage from "./routes/terms-and-conditions";
 import PrivacyPolicyPage from "./routes/privacy-policy";
+import PriceDisclaimerPage from "./routes/price-disclaimer";
 import FaqPage from "./routes/faq";
 
 // Automatically scroll to top on every route transition (preserve hash scrolling when #anchor is provided)
@@ -98,6 +99,9 @@ export default function App() {
         <Route path="/terms" element={<TermsAndConditionsPage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/price-disclaimer" element={<PriceDisclaimerPage />} />
+        <Route path="/price-policy" element={<PriceDisclaimerPage />} />
+        <Route path="/pricing-policy" element={<PriceDisclaimerPage />} />
         <Route path="/faq" element={<FaqPage />} />
 
         {/* Admin Management Dashboard (Private Direct Access URL) */}
