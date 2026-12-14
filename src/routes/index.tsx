@@ -2303,9 +2303,9 @@ function CarShowcasePage() {
                   className="bg-[#141620] rounded-none border border-neutral-800 shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between group relative cursor-pointer"
                 >
                   {/* Countdown Timer Bar with Real-Time Live Clock in Hours */}
-                  <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-bold uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
+                  <div className="w-full bg-[#0e1015] px-3.5 py-1.5 flex items-center justify-between text-[#FFE600] text-xs font-medium uppercase tracking-wider rounded-none border-b border-neutral-800 relative z-10">
                     <span>FLASH SALE</span>
-                    <span className="font-mono tracking-widest text-[11px] font-bold text-white">
+                    <span className="font-mono tracking-widest text-[11px] font-medium text-white">
                       {formatFlashTimer(displayTimerSec)}
                     </span>
                   </div>
@@ -2321,7 +2321,7 @@ function CarShowcasePage() {
                     className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none border-0 border-none"
                   >
                     {/* Discount Badge */}
-                    <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
+                    <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-semibold uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
 
@@ -2332,7 +2332,7 @@ function CarShowcasePage() {
                           type="button"
                           onClick={(e) => handleCardPrevImage(item.id, flashImgs.length, e)}
                           aria-label="Previous view"
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                         >
                           &lt;
                         </button>
@@ -2340,7 +2340,7 @@ function CarShowcasePage() {
                           type="button"
                           onClick={(e) => handleCardNextImage(item.id, flashImgs.length, e)}
                           aria-label="Next view"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                         >
                           &gt;
                         </button>
@@ -2384,10 +2384,10 @@ function CarShowcasePage() {
                   {/* Card Body */}
                   <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
                     <div>
-                      <span className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider block">
+                      <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider block">
                         {item.category}
                       </span>
-                      <h3 className="text-sm sm:text-base font-black text-white leading-snug mt-0.5 line-clamp-1">
+                      <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 line-clamp-1">
                         {item.name}
                       </h3>
                     </div>
@@ -2397,16 +2397,16 @@ function CarShowcasePage() {
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-sm sm:text-base font-black text-white leading-none">
+                          <span className="text-sm sm:text-base font-semibold text-white leading-none">
                             {formatPrice(item.dailyRate)}
                           </span>
-                          <span className="text-[10px] sm:text-xs font-semibold text-neutral-400">/ Day</span>
+                          <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Day</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                           <span className="text-neutral-500 line-through">
                             {formatPrice(item.originalDailyRate)}
                           </span>
-                          <span className="font-bold text-red-500">{item.flashSaleBadge || item.dailyDiscount}</span>
+                          <span className="font-medium text-red-500">{item.flashSaleBadge || item.dailyDiscount}</span>
                         </div>
                       </div>
 
@@ -2416,17 +2416,17 @@ function CarShowcasePage() {
                         return (
                           <div className="flex items-baseline justify-between">
                             <div className="flex items-baseline gap-1">
-                              <span className="text-xs sm:text-sm font-black text-white leading-none">
+                              <span className="text-xs sm:text-sm font-semibold text-white leading-none">
                                 {formatPrice(item.monthlyRate)}
                               </span>
-                              <span className="text-[10px] sm:text-xs font-semibold text-neutral-400">/ Monthly</span>
+                              <span className="text-[10px] sm:text-xs font-normal text-neutral-400">/ Monthly</span>
                             </div>
                             {flashMonthly.discountPercent > 0 && (
                               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
                                 <span className="text-neutral-500 line-through">
                                   {formatPrice(flashMonthly.baseTotal)}
                                 </span>
-                                <span className="font-bold text-red-500">SAVE {flashMonthly.discountPercent}%</span>
+                                <span className="font-medium text-red-500">SAVE {flashMonthly.discountPercent}%</span>
                               </div>
                             )}
                           </div>
@@ -2435,7 +2435,7 @@ function CarShowcasePage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-0.5 border-0 border-none">
+                    <div className="flex items-center gap-3 text-[11px] font-medium text-neutral-300 pt-0.5 border-0 border-none">
                       <span className="flex items-center gap-1 text-emerald-400">
                         Free Delivery
                       </span>
@@ -2457,7 +2457,7 @@ function CarShowcasePage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="group/wa flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-white text-white hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-bold transition-colors cursor-pointer text-center"
+                        className="group/wa flex items-center justify-center gap-1.5 bg-[#128C7E] hover:bg-white text-white hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-medium transition-colors cursor-pointer text-center"
                       >
                         <svg
                           viewBox="0 0 32 32"
@@ -2474,7 +2474,7 @@ function CarShowcasePage() {
                           e.stopPropagation();
                           navigate({ to: "/cars/$carId", params: { carId: item.id } });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-neutral-950 hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-black transition-colors cursor-pointer text-center"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-neutral-950 hover:text-black py-2 px-2 rounded-none border-0 border-none text-xs font-semibold transition-colors cursor-pointer text-center"
                       >
                       Claim Deal
                       </button>
@@ -2611,7 +2611,7 @@ function CarShowcasePage() {
                   >
                     {/* Distinctive Flash Sale Top Ribbon Badge + Live Hours Timing */}
                     {isFlash && (
-                      <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60">
+                      <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-semibold text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60">
                         <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce shrink-0" />
                         <span>{card.flashSaleBadge || "FLASH SALE SPECIAL OFFER"}</span>
                         {bestCardRemSec !== null && (
@@ -2637,7 +2637,7 @@ function CarShowcasePage() {
                     type="button"
                     onClick={(e) => handleCardPrevImage(card.id, cardImgs.length, e)}
                     aria-label="Previous view"
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
                     &lt;
                   </button>
@@ -2645,7 +2645,7 @@ function CarShowcasePage() {
                     type="button"
                     onClick={(e) => handleCardNextImage(card.id, cardImgs.length, e)}
                     aria-label="Next view"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   >
                     &gt;
                   </button>
@@ -2703,10 +2703,10 @@ function CarShowcasePage() {
                 {/* Card Body */}
                 <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                   <div>
-                    <span className="text-[11px] text-neutral-400 font-medium block uppercase">
+                    <span className="text-[11px] text-neutral-400 font-normal block uppercase">
                       {card.category}
                     </span>
-                    <h3 className="text-sm sm:text-base font-black text-white leading-tight mt-0.5 line-clamp-1">
+                    <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
                       {card.name}
                     </h3>
                   </div>
@@ -2716,7 +2716,7 @@ function CarShowcasePage() {
                     {/* Daily Rate */}
                     <div className="flex items-baseline justify-between">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-sm sm:text-base font-black text-white leading-none">
+                        <span className="text-sm sm:text-base font-semibold text-white leading-none">
                           {formatPrice(card.dailyRate)}
                         </span>
                         <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Day</span>
@@ -2725,7 +2725,7 @@ function CarShowcasePage() {
                         <span className="text-neutral-500 line-through">
                           {formatPrice(card.originalDailyRate)}
                         </span>
-                        <span className="font-bold text-emerald-400">{card.dailyDiscount}</span>
+                        <span className="font-medium text-emerald-400">{card.dailyDiscount}</span>
                       </div>
                     </div>
                     {/* Monthly Rate */}
@@ -2734,7 +2734,7 @@ function CarShowcasePage() {
                       return (
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-1">
-                            <span className="text-xs sm:text-sm font-black text-white leading-none">
+                            <span className="text-xs sm:text-sm font-semibold text-white leading-none">
                               {formatPrice(card.monthlyRate)}
                             </span>
                             <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
@@ -2744,7 +2744,7 @@ function CarShowcasePage() {
                               <span className="text-neutral-500 line-through">
                                 {formatPrice(bestMonthly.baseTotal)}
                               </span>
-                              <span className="font-bold text-emerald-400">SAVE {bestMonthly.discountPercent}%</span>
+                              <span className="font-medium text-emerald-400">SAVE {bestMonthly.discountPercent}%</span>
                             </div>
                           )}
                         </div>
@@ -2753,7 +2753,7 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Free Delivery & Insurance Included */}
-                  <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-0.5">
+                  <div className="flex items-center gap-3 text-[11px] font-normal text-neutral-300 pt-0.5">
                     <span className="flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
                     </span>
@@ -2774,7 +2774,7 @@ function CarShowcasePage() {
                       target="_blank"
                       rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                      className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                      className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-medium transition-colors cursor-pointer"
                     >
                       <svg
                         viewBox="0 0 32 32"
@@ -2797,7 +2797,7 @@ function CarShowcasePage() {
                             selectedPlanLabel: "DAILY Plan",
                           });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Calendar className="w-3.5 h-3.5" /> Inquire Now
                       </button>

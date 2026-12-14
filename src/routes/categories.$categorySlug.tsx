@@ -521,7 +521,7 @@ function CategoryDetailPage() {
                       <span className="text-[11px] font-medium block uppercase text-neutral-400">
                         {card.category}
                       </span>
-                      <h3 className="text-sm sm:text-base font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
+                      <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
@@ -531,7 +531,7 @@ function CategoryDetailPage() {
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-sm sm:text-base font-black leading-none text-white">
+                          <span className="text-sm sm:text-base font-semibold leading-none text-white">
                             {formatPrice(card.dailyRate)}
                           </span>
                           <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
@@ -542,7 +542,7 @@ function CategoryDetailPage() {
                           <span className="text-neutral-500 line-through">
                             {formatPrice(card.originalDailyRate)}
                           </span>
-                          <span className="font-bold text-[#FFE600]">
+                          <span className="font-medium text-[#FFE600]">
                             {card.dailyDiscount || dailyPct}
                           </span>
                         </div>
@@ -551,7 +551,7 @@ function CategoryDetailPage() {
                       {/* Monthly Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xs sm:text-sm font-black leading-none text-white">
+                          <span className="text-xs sm:text-sm font-semibold leading-none text-white">
                             {formatPrice(card.monthlyRate)}
                           </span>
                           <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
@@ -563,7 +563,7 @@ function CategoryDetailPage() {
                             <span className="text-neutral-500 line-through">
                               {formatPrice(monthlyOriginalRate)}
                             </span>
-                            <span className="font-bold text-[#FFE600]">
+                            <span className="font-medium text-[#FFE600]">
                               {monthlyPct}
                             </span>
                           </div>
@@ -572,7 +572,7 @@ function CategoryDetailPage() {
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-3 text-[11px] font-bold pt-0.5 text-neutral-300">
+                    <div className="flex items-center gap-3 text-[11px] font-normal pt-0.5 text-neutral-300">
                       <span className="flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600]" /> Free Delivery
                       </span>
@@ -594,7 +594,7 @@ function CategoryDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-medium transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
@@ -617,7 +617,7 @@ function CategoryDetailPage() {
                             selectedPlanLabel: "DAILY Plan",
                           });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                       </button>

@@ -766,7 +766,7 @@ function CarDetailPage() {
             {car.brand}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-600" />
-          <span className="text-[#FFE600] font-bold truncate max-w-[240px] sm:max-w-none">
+          <span className="text-[#FFE600] font-medium truncate max-w-[240px] sm:max-w-none">
             {car.name}
           </span>
         </nav>
@@ -786,7 +786,7 @@ function CarDetailPage() {
               
               {/* Flash Deal Ribbon Badge floating over Main Image */}
               {isFlash && (
-                <div className="absolute top-3 left-3 z-30 bg-[#22396F]/90 backdrop-blur-md text-white font-black text-[10px] sm:text-[11px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-xl border border-[#395bb0] rounded-none">
+                <div className="absolute top-3 left-3 z-30 bg-[#22396F]/90 backdrop-blur-md text-white font-semibold text-[10px] sm:text-[11px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-xl border border-[#395bb0] rounded-none">
                   <Zap className="w-3.5 h-3.5 fill-[#FFE600] text-[#FFE600] animate-bounce shrink-0" />
                   <span>{flashTagText}</span>
                   {mainFlashRemSec !== null && (
@@ -845,13 +845,13 @@ function CarDetailPage() {
               <button
                 type="button"
                 onClick={() => openLightbox(activeImageIndex)}
-                className="absolute bottom-3 left-3 z-30 text-[10px] font-black uppercase tracking-wider bg-black/80 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 hover:border-[#FFE600] px-2.5 py-1 rounded-none backdrop-blur-md shadow-md transition-colors cursor-pointer"
+                className="absolute bottom-3 left-3 z-30 text-[10px] font-semibold uppercase tracking-wider bg-black/80 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 hover:border-[#FFE600] px-2.5 py-1 rounded-none backdrop-blur-md shadow-md transition-colors cursor-pointer"
                 title="View All Photos in Popup Lightbox"
               >
                 VIEW ALL ({carImages.length})
               </button>
 
-              <div className="absolute bottom-3 right-3 z-30 text-[10px] font-mono font-bold bg-black/80 border border-white/20 text-white px-2.5 py-1 rounded-none backdrop-blur-md shadow-md">
+              <div className="absolute bottom-3 right-3 z-30 text-[10px] font-mono font-medium bg-black/80 border border-white/20 text-white px-2.5 py-1 rounded-none backdrop-blur-md shadow-md">
                 {activeImageIndex + 1} / {carImages.length}
               </div>
             </div>
@@ -893,18 +893,18 @@ function CarDetailPage() {
             {/* Header: Flash Deal Tag + Rent Category + Car Title */}
             <div>
               {isFlash && (
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#131b2e] border-2 border-[#22396F] text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-[#22396F]/25 rounded-none mb-2.5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#131b2e] border-2 border-[#22396F] text-white text-xs font-semibold uppercase tracking-wider shadow-lg shadow-[#22396F]/25 rounded-none mb-2.5">
                   <Zap className="w-4 h-4 fill-[#FFE600] text-[#FFE600] animate-bounce" />
-                  <span className="text-[#FFE600] font-black">{flashTagText}</span>
+                  <span className="text-[#FFE600] font-semibold">{flashTagText}</span>
                   <span className="text-neutral-400 font-normal">| Special Exclusive Offer</span>
                 </div>
               )}
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 block mb-1">
                 {car.category.startsWith("Rent ")
                   ? car.category
                   : `Rent ${car.practicalSpecs.passengers} Seater`}
               </span>
-              <h1 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight uppercase font-poster">
+              <h1 className="text-2xl sm:text-3xl xl:text-4xl font-semibold text-white tracking-tight leading-tight uppercase font-poster">
                 {car.name}
               </h1>
             </div>
@@ -921,17 +921,17 @@ function CarDetailPage() {
                 }`}
               >
                 {dailySavePct > 0 && (
-                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
                     SAVE {dailySavePct}%
                   </span>
                 )}
 
-                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                <div className="col-span-4 text-xs sm:text-sm font-medium uppercase tracking-wider text-neutral-300">
                   DAILY
                 </div>
 
                 <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
-                  <span className="text-sm sm:text-lg font-black text-white">
+                  <span className="text-sm sm:text-lg font-semibold text-white">
                     {formatCurrency(car.dailyRate)}
                   </span>{" "}
                   <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Day</span>
@@ -956,17 +956,17 @@ function CarDetailPage() {
                 }`}
               >
                 {weeklySavePct > 0 && (
-                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
                     SAVE {weeklySavePct}%
                   </span>
                 )}
 
-                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                <div className="col-span-4 text-xs sm:text-sm font-medium uppercase tracking-wider text-neutral-300">
                   WEEKLY
                 </div>
 
                 <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
-                  <span className="text-sm sm:text-lg font-black text-white">
+                  <span className="text-sm sm:text-lg font-semibold text-white">
                     {formatCurrency(car.weeklyRate)}
                   </span>{" "}
                   <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Weekly</span>
@@ -991,17 +991,17 @@ function CarDetailPage() {
                 }`}
               >
                 {monthlySavePct > 0 && (
-                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
+                  <span className="absolute -top-2.5 left-3 sm:left-4 bg-black text-[#FFE600] text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-none tracking-wider uppercase border border-[#FFE600]/40 shadow-md z-10 leading-tight">
                     SAVE {monthlySavePct}%
                   </span>
                 )}
 
-                <div className="col-span-4 text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                <div className="col-span-4 text-xs sm:text-sm font-medium uppercase tracking-wider text-neutral-300">
                   MONTHLY
                 </div>
 
                 <div className="col-span-5 text-center sm:text-left whitespace-nowrap">
-                  <span className="text-sm sm:text-lg font-black text-white">
+                  <span className="text-sm sm:text-lg font-semibold text-white">
                     {formatCurrency(car.monthlyRate)}
                   </span>{" "}
                   <span className="text-[11px] sm:text-xs font-normal text-neutral-400">/ Monthly</span>
@@ -1030,7 +1030,7 @@ function CarDetailPage() {
                 })}
                 target="_blank"
                 rel="noreferrer"
-                className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
+                className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
                 <svg
                   viewBox="0 0 32 32"
@@ -1045,7 +1045,7 @@ function CarDetailPage() {
               {/* Call Us Button (Red -> White bg & Black text on hover) */}
               <a
                 href="tel:+919953255154"
-                className="group bg-[#B30006] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
+                className="group bg-[#B30006] hover:bg-white text-white hover:text-black py-2.5 px-2 sm:px-3 rounded-none font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center"
               >
                 <Phone className="w-4 h-4 shrink-0 group-hover:text-black transition-colors" />
                 <span className="truncate">Call Us</span>
@@ -1063,7 +1063,7 @@ function CarDetailPage() {
                     selectedPlanLabel: `${selectedPlan.toUpperCase()} Plan`,
                   })
                 }
-                className="group bg-black hover:bg-white text-white hover:text-black border border-[#FFE600]/40 hover:border-white py-2.5 px-2 sm:px-3 rounded-none font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center cursor-pointer"
+                className="group bg-black hover:bg-white text-white hover:text-black border border-[#FFE600]/40 hover:border-white py-2.5 px-2 sm:px-3 rounded-none font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-colors text-center cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#FFE600] group-hover:text-black shrink-0 transition-colors" />
                 <span className="truncate">Inquire Now</span>
@@ -1091,7 +1091,7 @@ function CarDetailPage() {
           {displaySpecs.length > 0 && (
             <section className="lg:col-span-7 bg-[#0a0c14] text-white border border-neutral-800 p-5 sm:p-6 shadow-2xl rounded-none flex flex-col justify-between space-y-5">
               <div>
-                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
+                <h3 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white font-sans">
                   SPECIFICATIONS
                 </h3>
                 <div className="relative w-full h-px bg-neutral-800 mt-1.5">
@@ -1106,7 +1106,7 @@ function CarDetailPage() {
                       {renderSpecIcon(spec.label)}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">
+                      <div className="text-xs sm:text-sm font-medium text-white leading-tight truncate">
                         {spec.label}
                       </div>
                       <div className="text-[11px] sm:text-xs font-normal text-neutral-400 mt-0.5 truncate">
@@ -1136,11 +1136,11 @@ function CarDetailPage() {
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0 text-[11px] font-black">
+                <span className="w-8 h-8 rounded-full bg-[#FEF9C3] text-neutral-900 flex items-center justify-center shrink-0 text-[11px] font-semibold">
                   0%
                 </span>
                 <span
-                  className="text-xs sm:text-[13px] font-bold text-white leading-tight inline-flex items-center gap-1"
+                  className="text-xs sm:text-[13px] font-medium text-white leading-tight inline-flex items-center gap-1"
                   title="Zero security deposit option available on selected vehicles subject to eligibility"
                 >
                   <span>No deposit option</span>
@@ -1215,7 +1215,7 @@ function CarDetailPage() {
         {featureGroups && featureGroups.length > 0 && (
           <section className="bg-[#0a0c14] text-white border border-neutral-800 p-6 sm:p-10 lg:p-12 shadow-2xl rounded-none space-y-8">
             <div>
-              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white font-sans">
+              <h3 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white font-sans">
                 FEATURES
               </h3>
               <div className="relative w-full h-px bg-neutral-800 mt-2">
@@ -1228,7 +1228,7 @@ function CarDetailPage() {
                 const headingText = group.heading.replace(/:+$/, "");
                 return (
                   <div key={gIdx} className="space-y-3.5 min-w-0">
-                    <h4 className="text-lg sm:text-xl font-extrabold text-white tracking-tight border-b border-neutral-800/80 pb-2">
+                    <h4 className="text-lg sm:text-xl font-semibold text-white tracking-tight border-b border-neutral-800/80 pb-2">
                       {headingText}:
                     </h4>
                     <ul className="space-y-2.5 pt-0.5">
@@ -1268,17 +1268,17 @@ function CarDetailPage() {
           <section className="pt-10 sm:pt-14 border-t border-neutral-800 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFE600]">
+              <span className="text-[11px] font-medium uppercase tracking-widest text-[#FFE600]">
                 EXCLUSIVE DUBAI FLEET
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight font-poster mt-0.5">
+              <h2 className="text-xl sm:text-2xl font-semibold text-white uppercase tracking-tight font-poster mt-0.5">
                 RELATED CARS YOU MAY ALSO LIKE
               </h2>
             </div>
 
             <Link
               to="/"
-              className="text-xs font-bold text-[#FFE600] hover:text-yellow-300 flex items-center gap-1 group transition-colors"
+              className="text-xs font-medium text-[#FFE600] hover:text-yellow-300 flex items-center gap-1 group transition-colors"
             >
               <span>View All Fleet Vehicles</span>
               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -1348,7 +1348,7 @@ function CarDetailPage() {
                 >
                   {/* Flash Sale Top Ribbon Badge */}
                   {isFlash && (
-                    <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-black text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60 rounded-none">
+                    <div className="absolute top-0 left-0 z-30 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500 text-white font-semibold text-[10px] tracking-widest uppercase px-3 py-1 flex items-center gap-2 shadow-md shadow-red-950/60 rounded-none">
                       <Zap className="w-3.5 h-3.5 fill-white text-white animate-bounce shrink-0" />
                       <span>{card.flashSale.badgeText || "FLASH SALE SPECIAL OFFER"}</span>
                       {relFlashRemSec !== null && (
@@ -1374,7 +1374,7 @@ function CarDetailPage() {
                       type="button"
                       onClick={handlePrev}
                       aria-label="Previous view"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &lt;
                     </button>
@@ -1382,7 +1382,7 @@ function CarDetailPage() {
                       type="button"
                       onClick={handleNext}
                       aria-label="Next view"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-black text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-[#FFE600] font-medium text-2xl leading-none transition-transform hover:scale-125 active:scale-95 cursor-pointer z-30 select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                     >
                       &gt;
                     </button>
@@ -1429,10 +1429,10 @@ function CarDetailPage() {
                   {/* Card Body */}
                   <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
                     <div>
-                      <span className="text-[11px] text-neutral-400 font-medium block uppercase">
+                      <span className="text-[11px] text-neutral-400 font-normal block uppercase">
                         {card.category}
                       </span>
-                      <h3 className="text-sm sm:text-base font-black text-white leading-tight mt-0.5 line-clamp-1">
+                      <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
                         {card.name}
                       </h3>
                     </div>
@@ -1442,7 +1442,7 @@ function CarDetailPage() {
                       {/* Daily Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-sm sm:text-base font-black text-white leading-none">
+                          <span className="text-sm sm:text-base font-semibold text-white leading-none">
                             {formatCurrency(card.dailyRate)}
                           </span>
                           <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Day</span>
@@ -1451,14 +1451,14 @@ function CarDetailPage() {
                           <span className="text-neutral-500 line-through">
                             {formatCurrency(card.originalDailyRate)}
                           </span>
-                          <span className="font-bold text-emerald-400">{dailyPct}</span>
+                          <span className="font-medium text-emerald-400">{dailyPct}</span>
                         </div>
                       </div>
 
                       {/* Monthly Rate */}
                       <div className="flex items-baseline justify-between">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xs sm:text-sm font-black text-white leading-none">
+                          <span className="text-xs sm:text-sm font-semibold text-white leading-none">
                             {formatCurrency(card.monthlyRate)}
                           </span>
                           <span className="text-[10px] sm:text-xs text-neutral-400 font-normal">/ Monthly</span>
@@ -1468,14 +1468,14 @@ function CarDetailPage() {
                             <span className="text-neutral-500 line-through">
                               {formatCurrency(monthlyOriginalRate)}
                             </span>
-                            <span className="font-bold text-emerald-400">{monthlyPct}</span>
+                            <span className="font-medium text-emerald-400">{monthlyPct}</span>
                           </div>
                         )}
                       </div>
                     </div>
 
                     {/* Free Delivery & Insurance Included */}
-                    <div className="flex items-center gap-3 text-[11px] font-bold text-neutral-300 pt-0.5">
+                    <div className="flex items-center gap-3 text-[11px] font-normal text-neutral-300 pt-0.5">
                       <span className="flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#FFE600] fill-[#FFE600] text-black" /> Free Delivery
                       </span>
@@ -1497,7 +1497,7 @@ function CarDetailPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer"
+                        className="group/wa flex items-center justify-center gap-1.5 bg-[#1E7E34] hover:bg-white text-white hover:text-black py-2 px-2.5 rounded-none text-xs font-medium transition-colors cursor-pointer"
                       >
                         <svg
                           viewBox="0 0 32 32"
@@ -1520,7 +1520,7 @@ function CarDetailPage() {
                             selectedPlanLabel: "DAILY Plan",
                           });
                         }}
-                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-black transition-colors cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 bg-[#FFE600] hover:bg-white text-black hover:text-black py-2 px-2.5 rounded-none text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Calendar className="w-3.5 h-3.5 text-black" /> Inquire Now
                       </button>

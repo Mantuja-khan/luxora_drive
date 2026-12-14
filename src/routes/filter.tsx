@@ -452,7 +452,7 @@ export function PriceFilterPage() {
                         <span className="text-[11px] font-medium block uppercase text-neutral-400 line-clamp-1">
                           {getCarCategories(card).join(" • ") || card.category}
                         </span>
-                        <h3 className="text-sm sm:text-base font-black font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
+                        <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
                           {card.name}
                         </h3>
                       </div>
@@ -460,7 +460,7 @@ export function PriceFilterPage() {
                       <div className="space-y-1 pt-0.5">
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-1">
-                            <span className="text-sm sm:text-base font-black leading-none text-white">
+                            <span className="text-sm sm:text-base font-semibold leading-none text-white">
                               {formatPrice(card.dailyRate)}
                             </span>
                             <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
@@ -472,14 +472,14 @@ export function PriceFilterPage() {
                               <span className="text-neutral-500 line-through">
                                 {formatPrice(card.originalDailyRate)}
                               </span>
-                              <span className="font-bold text-[#FFE600]">{dailyPct}</span>
+                              <span className="font-medium text-[#FFE600]">{dailyPct}</span>
                             </div>
                           )}
                         </div>
 
                         <div className="flex items-baseline justify-between">
                           <div className="flex items-baseline gap-1">
-                            <span className="text-xs sm:text-sm font-black leading-none text-white">
+                            <span className="text-xs sm:text-sm font-semibold leading-none text-white">
                               {formatPrice(card.monthlyRate)}
                             </span>
                             <span className="text-[10px] sm:text-xs font-normal text-neutral-400">
@@ -491,7 +491,7 @@ export function PriceFilterPage() {
                               <span className="text-neutral-500 line-through">
                                 {formatPrice(monthlyOriginalRate)}
                               </span>
-                              <span className="font-bold text-[#FFE600]">{monthlyPct}</span>
+                              <span className="font-medium text-[#FFE600]">{monthlyPct}</span>
                             </div>
                           )}
                         </div>
@@ -514,7 +514,7 @@ export function PriceFilterPage() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black border border-[#1E7E34] hover:border-white py-2.5 px-2 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors text-center cursor-pointer"
+                          className="group bg-[#1E7E34] hover:bg-white text-white hover:text-black border border-[#1E7E34] hover:border-white py-2.5 px-2 font-medium text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors text-center cursor-pointer"
                         >
                           <svg
                             viewBox="0 0 32 32"
@@ -538,7 +538,7 @@ export function PriceFilterPage() {
                               selectedPlanLabel: "Daily / Monthly Inquiry",
                             });
                           }}
-                          className="group bg-[#FFE600] hover:bg-white text-black font-black text-xs py-2.5 px-2 flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                          className="group bg-[#FFE600] hover:bg-white text-black font-semibold text-xs py-2.5 px-2 flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5 text-black shrink-0" />
                           <span>Inquire Now</span>
