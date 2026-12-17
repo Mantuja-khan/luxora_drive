@@ -1318,7 +1318,7 @@ function CarShowcasePage() {
 
   return (
     <main
-      className={`w-full bg-[#0a0b0e] text-neutral-100 select-none relative overflow-x-hidden ${
+      className={`w-full bg-[#0a0b0e] text-neutral-100 select-none relative overflow-x-clip ${
         introPhase === "tearing" ? "animate-paper-reveal" : ""
       }`}
     >
@@ -2115,7 +2115,7 @@ function CarShowcasePage() {
             </form>
 
             {isHeroSearchOpen && heroSearchQuery.trim().length > 0 && (
-              <div className="absolute left-2 right-2 sm:left-0 sm:right-0 top-full mt-1.5 bg-[#0d0f17]/95 backdrop-blur-xl border border-neutral-800 shadow-2xl max-h-72 overflow-y-auto z-50 divide-y divide-neutral-800/70 text-left">
+              <div className="absolute left-2 right-2 sm:left-0 sm:right-0 top-full mt-1.5 bg-[#0d0f17]/95 backdrop-blur-xl border border-neutral-800 shadow-2xl max-h-[365px] sm:max-h-[389px] overflow-y-auto scrollbar-thin z-50 divide-y divide-neutral-800/70 text-left">
                 {heroSearchResults.length > 0 ? (
                   heroSearchResults.map((car) => {
                     const firstImage = car.images?.[0];
@@ -2125,7 +2125,7 @@ function CarShowcasePage() {
                         to="/cars/$carId"
                         params={{ carId: car.id }}
                         onClick={() => setIsHeroSearchOpen(false)}
-                        className="flex items-center gap-3.5 px-3.5 py-2.5 hover:bg-[#161925] transition-colors cursor-pointer group"
+                        className="flex items-center gap-3.5 px-3.5 h-[60px] sm:h-[64px] hover:bg-[#161925] transition-colors cursor-pointer group shrink-0"
                       >
                         <div className="w-16 h-11 sm:w-20 sm:h-12 bg-black/80 border border-neutral-800 shrink-0 overflow-hidden flex items-center justify-center">
                           {firstImage ? (
