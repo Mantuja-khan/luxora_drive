@@ -45,6 +45,7 @@ import {
   Globe,
   Menu,
   Play,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -1047,6 +1048,33 @@ function CarShowcasePage() {
   const [animKey, setAnimKey] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [heroSearchQuery, setHeroSearchQuery] = useState("");
+  const [isHeroSearchOpen, setIsHeroSearchOpen] = useState(false);
+  const heroSearchRef = useRef<HTMLDivElement | null>(null);
+
+  const heroSearchResults = useMemo(() => {
+    const q = heroSearchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const seen = new Set<string>();
+    return dynamicCars.filter((car) => {
+      if (!car?.id || seen.has(car.id)) return false;
+      const matches = (car.name || "").toLowerCase().includes(q);
+      if (matches) {
+        seen.add(car.id);
+      }
+      return matches;
+    });
+  }, [dynamicCars, heroSearchQuery]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (heroSearchRef.current && !heroSearchRef.current.contains(event.target as Node)) {
+        setIsHeroSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
   const [bookingCar, setBookingCar] = useState<CarItem | null>(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
@@ -1685,7 +1713,7 @@ function CarShowcasePage() {
         - Swipe / Drag gesture interactive studio
       */}
       <section
-        className="car-showroom-fullscreen min-h-screen w-full flex flex-col justify-between select-none relative overflow-hidden"
+        className="car-showroom-fullscreen min-h-screen w-full flex flex-col justify-between select-none relative overflow-x-clip z-30"
       >
         {/* 
           Background Hero Video:
@@ -2033,25 +2061,102 @@ function CarShowcasePage() {
           <p className="mt-5 sm:mt-7 text-xs sm:text-sm md:text-base lg:text-lg text-neutral-300 font-normal leading-relaxed max-w-2xl sm:max-w-3xl drop-shadow-md">
             Discover an exclusive collection of luxury cars, exotic supercars and premium SUVs in Dubai. Enjoy exceptional vehicles, seamless booking and a premium rental experience tailored to you.          </p>
 
-          {/* Two Buttons Below Description: Single Row on All Screen Sizes */}
-          <div className="mt-8 sm:mt-10 flex flex-row items-center justify-center gap-2.5 sm:gap-5 w-full max-w-lg sm:max-w-none px-2 sm:px-0">
-            {/* Button 1: Explore Fleet */}
-            <a
-              href="#categories"
-              className="flex-1 sm:flex-initial min-w-0 sm:min-w-[200px] px-3 sm:px-8 py-3 sm:py-3.5 bg-[#FFE600] hover:bg-[#ffd900] text-black font-bold uppercase tracking-wider text-[11px] sm:text-sm transition-all duration-300 shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer rounded-none whitespace-nowrap"
+          {/* Hero Car Search Bar: Searches cars by name, showing only first image and car name */}
+          <div ref={heroSearchRef} className="mt-8 sm:mt-10 w-full max-w-2xl mx-auto relative z-40 px-2 sm:px-0">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (heroSearchResults.length > 0 && heroSearchResults[0]) {
+                  setIsHeroSearchOpen(false);
+                  navigate({ to: "/cars/$carId", params: { carId: heroSearchResults[0].id } });
+                } else {
+                  setIsHeroSearchOpen(true);
+                }
+              }}
+              className="flex items-center w-full bg-[#0d0f17]/90 backdrop-blur-md border border-neutral-700/80 focus-within:border-[#FFE600] shadow-2xl transition-colors"
             >
-              <Key className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.5] shrink-0" />
-              <span>EXPLORE FLEET</span>
-            </a>
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFE600] ml-3.5 sm:ml-4 shrink-0" />
+              <input
+                type="text"
+                value={heroSearchQuery}
+                onFocus={() => setIsHeroSearchOpen(true)}
+                onChange={(e) => {
+                  setHeroSearchQuery(e.target.value);
+                  setIsHeroSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setIsHeroSearchOpen(false);
+                  }
+                }}
+                placeholder="Search cars by name..."
+                aria-label="Search cars by name"
+                className="w-full bg-transparent px-3 sm:px-4 py-3 sm:py-3.5 text-xs sm:text-sm text-white placeholder:text-neutral-400 focus:outline-none select-text"
+              />
+              {heroSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeroSearchQuery("");
+                    setIsHeroSearchOpen(false);
+                  }}
+                  aria-label="Clear search"
+                  className="p-2 text-neutral-400 hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="submit"
+                className="px-4 sm:px-6 py-3 sm:py-3.5 bg-[#FFE600] hover:bg-[#ffd900] text-black font-semibold uppercase tracking-wider text-[11px] sm:text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Search
+              </button>
+            </form>
 
-            {/* Button 2: Flash Deals (Replacing WhatsApp) */}
-            <Link
-              to="/flash-deals"
-              className="flex-1 sm:flex-initial min-w-0 sm:min-w-[200px] px-3 sm:px-8 py-3 sm:py-3.5 bg-[#131b2e] hover:bg-[#1a2540] text-white border-2 border-[#22396F] hover:border-[#FFE600] font-bold uppercase tracking-wider text-[11px] sm:text-sm transition-all duration-300 shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer rounded-none whitespace-nowrap"
-            >
-              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FFE600] text-[#FFE600] shrink-0 animate-bounce" />
-              <span>EXCLUSIVE DEALS</span>
-            </Link>
+            {isHeroSearchOpen && heroSearchQuery.trim().length > 0 && (
+              <div className="absolute left-2 right-2 sm:left-0 sm:right-0 top-full mt-1.5 bg-[#0d0f17]/95 backdrop-blur-xl border border-neutral-800 shadow-2xl max-h-72 overflow-y-auto z-50 divide-y divide-neutral-800/70 text-left">
+                {heroSearchResults.length > 0 ? (
+                  heroSearchResults.map((car) => {
+                    const firstImage = car.images?.[0];
+                    return (
+                      <Link
+                        key={car.id}
+                        to="/cars/$carId"
+                        params={{ carId: car.id }}
+                        onClick={() => setIsHeroSearchOpen(false)}
+                        className="flex items-center gap-3.5 px-3.5 py-2.5 hover:bg-[#161925] transition-colors cursor-pointer group"
+                      >
+                        <div className="w-16 h-11 sm:w-20 sm:h-12 bg-black/80 border border-neutral-800 shrink-0 overflow-hidden flex items-center justify-center">
+                          {firstImage ? (
+                            <img
+                              src={firstImage}
+                              alt={car.name}
+                              loading="lazy"
+                              className="w-full h-full object-contain object-center"
+                            />
+                          ) : (
+                            <img
+                              src={luxoraLogoWhite}
+                              alt={car.name}
+                              loading="lazy"
+                              className="w-10 h-6 object-contain opacity-60"
+                            />
+                          )}
+                        </div>
+                        <span className="text-xs sm:text-sm font-medium text-white group-hover:text-[#FFE600] transition-colors truncate">
+                          {car.name}
+                        </span>
+                      </Link>
+                    );
+                  })
+                ) : (
+                  <div className="px-4 py-3 text-xs sm:text-sm text-neutral-400 text-center">
+                    No cars found for &ldquo;{heroSearchQuery.trim()}&rdquo;
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
