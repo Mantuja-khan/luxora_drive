@@ -17,7 +17,7 @@ interface PriceFilterControlProps {
   canShowIntroHint?: boolean;
 }
 
-const FILTER_HINT_MESSAGE = "Find Your Dreams With Luxora Filter";
+const FILTER_HINT_MESSAGE = "Find Your Dream Car With Luxora Filter";
 let hasShownFilterHintOnce = false;
 
 const PRESET_BANDS_AED = [
@@ -195,9 +195,9 @@ export function PriceFilterControl({
           }}
           aria-label="Filter cars by price range"
           title="Filter by Price Range"
-          className={`relative flex items-center justify-center p-2 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 ${
+          className={`relative flex items-center justify-center p-2 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 focus:outline-none ${
             isActive
-              ? "bg-[#FFE600]/15 hover:bg-[#FFE600]/25 text-[#FFE600] border-[#FFE600]"
+              ? "bg-neutral-900/90 hover:bg-neutral-800 text-[#FFE600] border-neutral-700"
               : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 border-neutral-700"
           }`}
         >
@@ -236,8 +236,8 @@ export function PriceFilterControl({
               </svg>
             </div>
 
-            {/* Typing Message Box */}
-            <div className="bg-[#0d0f17]/95 backdrop-blur-md border border-[#FFE600] px-3 py-1.5 shadow-[0_8px_28px_rgba(255,230,0,0.28)] whitespace-nowrap">
+            {/* Typing Message Box (dark luxury pill without yellow outline) */}
+            <div className="bg-[#0d0f17]/95 backdrop-blur-md border border-neutral-700/80 px-3 py-1.5 shadow-2xl whitespace-nowrap">
               <span className="text-[11px] sm:text-xs font-medium text-white tracking-wide">
                 {FILTER_HINT_MESSAGE.slice(0, typedLength)}
               </span>

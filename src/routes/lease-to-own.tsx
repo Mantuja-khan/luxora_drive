@@ -14,7 +14,7 @@ import { DEFAULT_CAR_PLACEHOLDER_IMAGE } from "@/data/cars";
 import leaseOwnImg from "@/assets/leaseown.webp";
 import { getCurrencyConfig, useSyncedCurrency } from "@/lib/price-filter";
 import { useDragSlider } from "@/lib/drag-slider";
-import { ChevronRight, ArrowRight, Key } from "lucide-react";
+import { ArrowRight, Key } from "lucide-react";
 
 export const Route = createFileRoute("/lease-to-own" as any)({
   head: () => ({
@@ -127,40 +127,6 @@ export function LeaseToOwnPage() {
               alt="Luxora Drive Lease to Own"
               className="w-full h-auto max-h-[560px] object-cover object-center block"
             />
-          </div>
-        </section>
-
-        {/* Top Hero Header */}
-        <section className="w-full bg-gradient-to-b from-[#12141e] via-[#0b0d14] to-[#07080b] border-b border-neutral-800 py-8 sm:py-12 px-4 sm:px-8 lg:px-12">
-          <div className="w-full max-w-[1600px] mx-auto space-y-4">
-            <nav className="flex items-center gap-2 text-xs text-neutral-400">
-              <Link to="/" className="hover:text-[#FFE600] transition-colors">
-                Home
-              </Link>
-              <ChevronRight className="w-3.5 h-3.5 text-neutral-600" />
-              <span className="text-[#FFE600] font-medium">Lease to Own</span>
-            </nav>
-
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="space-y-2 max-w-3xl">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#FFE600]">
-                  <Key className="w-3.5 h-3.5" />
-                  <span>FLEXIBLE VEHICLE OWNERSHIP DUBAI</span>
-                </span>
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white uppercase font-poster tracking-tight leading-tight">
-                  Lease to <span className="text-[#FFE600]">Own</span>
-                </h1>
-                <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed max-w-2xl">
-                  Drive your dream luxury car or SUV today with flexible monthly &amp; yearly Lease-to-Own plans in
-                  Dubai. Transparent pricing with an easy path to full ownership.
-                </p>
-              </div>
-
-              <div className="px-4 py-2 bg-[#11131b] border border-neutral-800 text-xs text-neutral-300 self-start md:self-auto">
-                <span className="text-[#FFE600] font-semibold">{leaseCars.length}</span>{" "}
-                {leaseCars.length === 1 ? "Vehicle" : "Vehicles"} Available
-              </div>
-            </div>
           </div>
         </section>
 

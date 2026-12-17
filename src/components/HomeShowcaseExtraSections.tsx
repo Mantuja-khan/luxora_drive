@@ -30,8 +30,6 @@ const YELLOW_RIGHT_COL_1: BrandLinkItem[] = [
   { label: "GMC Rental in Dubai", slug: "gmc" },
   { label: "Mercedes Rental in Dubai", slug: "mercedes" },
   { label: "Jeep Rental in Dubai", slug: "jeep" },
-  { label: "Lexus Rental in Dubai", slug: "lexus" },
-  { label: "Mazda Rental in Dubai", slug: "mazda" },
   { label: "Ford Mustang Rental in Dubai", slug: "ford" },
 ];
 
@@ -184,31 +182,28 @@ export function HomeShowcaseExtraSections() {
             </p>
           </div>
 
-          {/* 3-Column Requirements Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* 3-Column Requirements Grid (compact cards matching center block size, straight sharp corners) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             {/* Left Card: UAE Residents */}
-            <div className="lg:col-span-4 bg-[#12141c] border border-neutral-800 rounded-xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between gap-6">
-              <div>
-                <div className="bg-[#FFE600] text-black font-bold text-sm sm:text-base px-4 py-2.5 rounded-lg mb-5">
-                  Documents Required for UAE Residents
-                </div>
-                <ul className="space-y-3 text-xs sm:text-sm text-neutral-200">
+            <div className="lg:col-span-4 bg-[#12141c] border border-neutral-800 rounded-none p-4 sm:p-5 shadow-2xl">
+              <div className="bg-[#FFE600] text-black font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-none mb-4">
+                Documents Required for UAE Residents
+              </div>
+              <div className="flex items-end justify-between gap-3">
+                <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-200">
                   {UAE_RESIDENT_DOCS.map((doc) => (
-                    <li key={doc} className="flex items-start gap-2.5">
+                    <li key={doc} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
                       <span>{doc}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="flex justify-end pt-2">
                 <img
                   src={dubaiSuvImg}
                   alt="UAE Resident SUV Rental"
                   loading="lazy"
                   decoding="async"
-                  className="w-40 sm:w-48 h-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.7)]"
+                  className="w-24 sm:w-28 h-auto object-contain shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,0.7)]"
                 />
               </div>
             </div>
@@ -223,28 +218,25 @@ export function HomeShowcaseExtraSections() {
             </div>
 
             {/* Right Card: Tourists in Dubai */}
-            <div className="lg:col-span-4 bg-[#12141c] border border-neutral-800 rounded-xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between gap-4">
-              <div>
-                <div className="bg-[#FFE600] text-black font-bold text-sm sm:text-base px-4 py-2.5 rounded-lg mb-5">
-                  Documents Required for Tourists in Dubai
-                </div>
-                <ul className="space-y-3 text-xs sm:text-sm text-neutral-200">
+            <div className="lg:col-span-4 bg-[#12141c] border border-neutral-800 rounded-none p-4 sm:p-5 shadow-2xl">
+              <div className="bg-[#FFE600] text-black font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-none mb-4">
+                Documents Required for Tourists in Dubai
+              </div>
+              <div className="flex items-end justify-between gap-3">
+                <ul className="space-y-2 text-xs sm:text-[13px] text-neutral-200">
                   {TOURIST_DOCS.map((doc) => (
-                    <li key={doc} className="flex items-start gap-2.5">
+                    <li key={doc} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#FFE600] shrink-0 mt-0.5" />
                       <span>{doc}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="flex justify-end pt-1">
                 <img
                   src={porscheRedImg}
                   alt="Tourist Luxury Car Rental Dubai"
                   loading="lazy"
                   decoding="async"
-                  className="w-36 sm:w-44 h-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.7)]"
+                  className="w-24 sm:w-28 h-auto object-contain shrink-0 drop-shadow-[0_8px_14px_rgba(0,0,0,0.7)]"
                 />
               </div>
             </div>

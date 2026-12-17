@@ -1048,6 +1048,7 @@ function CarShowcasePage() {
   const [transitionDirection, setTransitionDirection] = useState<"next" | "prev">("next");
   const [animKey, setAnimKey] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
+  const [isBlogsHintOpen, setIsBlogsHintOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [heroSearchQuery, setHeroSearchQuery] = useState("");
   const [isHeroSearchOpen, setIsHeroSearchOpen] = useState(false);
@@ -1694,10 +1695,15 @@ function CarShowcasePage() {
 
               <button
                 type="button"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full text-left uppercase hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80 cursor-pointer"
+                onClick={() => setIsBlogsHintOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between text-left uppercase hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80 cursor-pointer"
               >
-                BLOGS
+                <span>BLOGS</span>
+                {isBlogsHintOpen && (
+                  <span className="text-[10px] font-medium text-[#FFE600] bg-neutral-900 border border-neutral-700 px-2 py-0.5">
+                    Coming Soon
+                  </span>
+                )}
               </button>
 
               <Link
@@ -1967,13 +1973,50 @@ function CarShowcasePage() {
             <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               SERVICES
             </Link>
-            <button
-              type="button"
-              onClick={(e) => e.preventDefault()}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer"
+            <div
+              className="relative flex items-center"
+              onMouseEnter={() => setIsBlogsHintOpen(true)}
+              onMouseLeave={() => setIsBlogsHintOpen(false)}
             >
-              BLOGS
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsBlogsHintOpen((prev) => !prev)}
+                className="uppercase font-normal hover:text-white transition-colors cursor-pointer py-1"
+              >
+                BLOGS
+              </button>
+
+              {isBlogsHintOpen && (
+                <div
+                  className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-[70] pointer-events-none flex flex-col items-center animate-in fade-in duration-150"
+                  role="status"
+                >
+                  <div className="-mb-0.5 text-[#FFE600]">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 18"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M8 16V2M8 2L2 8M8 2L14 8"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div className="bg-[#0d0f17]/95 backdrop-blur-md border border-neutral-700/80 px-3 py-1.5 shadow-2xl whitespace-nowrap">
+                    <span className="text-[11px] font-medium text-white tracking-wide normal-case">
+                      Coming Soon
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
             <Link
               to="/contact"
               className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"

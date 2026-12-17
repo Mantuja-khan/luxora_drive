@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { createFileRoute, Link, useParams } from "@/lib/router";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { CarEnquiryModal } from "@/components/layout/CarEnquiryModal";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import {
   getCarByIdServerFn,
   getCachedCarByIdSync,
@@ -21,6 +21,9 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  FileText,
+  ShieldCheck,
+  MessageSquare,
 } from "lucide-react";
 
 export const Route = createFileRoute("/lease-to-own/$carId" as any)({
@@ -55,7 +58,6 @@ export function LeaseToOwnDetailPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
-  const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
 
   const {
     getDragProps: getHeroDragProps,
@@ -192,6 +194,10 @@ export function LeaseToOwnDetailPage() {
   const durationMonths = Number(lease?.durationMonths) > 0 ? Number(lease?.durationMonths) : 24;
   const computedTotal = downPayment + monthlyPayment * Math.max(1, durationMonths - 1);
   const totalOwnPrice = Number(lease?.totalOwnPrice) > 0 ? Number(lease?.totalOwnPrice) : computedTotal;
+  const yearlyPrice = Number(lease?.yearlyPrice) > 0 ? Number(lease?.yearlyPrice) : monthlyPayment * 12;
+  const leaseWhatsAppUrl = buildWhatsAppUrl(
+    `Hi, I’m interested in the ${car.name} available on a Lease-to-Own plan (Yearly Price: ${formatPrice(yearlyPrice)} / Year). I’d like to inquire about the car and get more details`
+  );
 
   const handlePrevImage = () => {
     setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : carImages.length - 1));
@@ -224,10 +230,10 @@ export function LeaseToOwnDetailPage() {
           </span>
         </nav>
 
-        {/* Top 2-Column Lease to Own Product Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-10 items-start">
+        {/* Top 2-Column Lease to Own Product Details (Right column aligns flush with bottom of 6 thumbnails) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-10 items-stretch">
           {/* Left Column: Car Images (same interactive showcase + thumbnails) */}
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-3">
             <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[500px] min-h-[260px] sm:min-h-[340px] bg-black border border-neutral-800 overflow-hidden group shadow-2xl">
               {carImages.length > 1 && (
                 <>
@@ -314,119 +320,127 @@ export function LeaseToOwnDetailPage() {
             )}
           </div>
 
-          {/* Right Column: Car Name + Choose Your Ownership + Get This Car Now */}
-          <div className="lg:col-span-5 space-y-5">
-            <div>
-              <h1 className="text-2xl sm:text-3xl xl:text-4xl font-semibold text-white tracking-tight leading-tight uppercase font-poster">
+          {/* Right Column: Stretches neatly down to where the 6 thumbnails end */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+            <div className="shrink-0">
+              <h1 className="text-lg sm:text-xl xl:text-2xl font-medium text-white tracking-tight leading-snug uppercase font-poster">
                 {car.name}
               </h1>
             </div>
 
-            {/* Choose Your Ownership Card */}
-            <div className="bg-[#12141f] border border-neutral-800 p-5 sm:p-6 space-y-5 shadow-2xl">
-              <div className="border-b border-neutral-800 pb-3">
-                <h2 className="text-base sm:text-lg font-semibold text-white uppercase tracking-wide">
+            {/* Choose Your Ownership Card (Compact non-bold text, fills exact remaining height cleanly) */}
+            <div className="flex-1 bg-[#12141f] border border-neutral-800 p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-xl">
+              <div className="border-b border-neutral-800 pb-2 shrink-0">
+                <h2 className="text-xs sm:text-sm font-medium text-white uppercase tracking-wide">
                   Choose Your <span className="text-[#FFE600]">Ownership</span>
                 </h2>
               </div>
 
-              <div className="space-y-3.5 text-sm">
+              <div className="flex-1 flex flex-col justify-between gap-2.5 text-xs">
                 {/* Down Payment */}
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-[#0b0d14] border border-neutral-800">
-                  <span className="text-xs sm:text-sm text-neutral-300 font-medium">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#0b0d14] border border-neutral-800">
+                  <span className="text-xs text-neutral-300 font-normal">
                     Down Payment
                   </span>
-                  <span className="text-base sm:text-lg font-semibold text-white whitespace-nowrap">
+                  <span className="text-xs sm:text-sm font-normal text-white whitespace-nowrap">
                     {formatPrice(downPayment)}
                   </span>
                 </div>
 
                 {/* Monthly Payment (From 2nd Month) */}
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-[#0b0d14] border border-neutral-800">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#0b0d14] border border-neutral-800">
                   <div>
-                    <span className="text-xs sm:text-sm text-neutral-300 font-medium block">
+                    <span className="text-xs text-neutral-300 font-normal block">
                       Monthly Payment
                     </span>
-                    <span className="text-[11px] text-neutral-400">
+                    <span className="text-[10px] text-neutral-400">
                       (from 2nd month)
                     </span>
                   </div>
-                  <span className="text-base sm:text-lg font-semibold text-white whitespace-nowrap">
+                  <span className="text-xs sm:text-sm font-normal text-white whitespace-nowrap">
                     {formatPrice(monthlyPayment)}{" "}
-                    <span className="text-xs font-normal text-neutral-400">/ Month</span>
+                    <span className="text-[11px] font-normal text-neutral-400">/ Month</span>
                   </span>
                 </div>
 
                 {/* Duration */}
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-[#0b0d14] border border-neutral-800">
-                  <span className="text-xs sm:text-sm text-neutral-300 font-medium">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#0b0d14] border border-neutral-800">
+                  <span className="text-xs text-neutral-300 font-normal">
                     Duration
                   </span>
-                  <span className="text-sm sm:text-base font-semibold text-white whitespace-nowrap">
+                  <span className="text-xs sm:text-sm font-normal text-white whitespace-nowrap">
                     {durationMonths} Months
                   </span>
                 </div>
 
                 {/* Total to Own Car Price */}
-                <div className="flex items-center justify-between gap-3 px-4 py-4 bg-[#1c1f2e] border-2 border-[#FFE600]">
-                  <span className="text-xs sm:text-sm text-[#FFE600] font-semibold uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-3 bg-[#1c1f2e] border border-[#FFE600]">
+                  <span className="text-[11px] sm:text-xs text-[#FFE600] font-medium uppercase tracking-wider">
                     Total to Own Car Price
                   </span>
-                  <span className="text-lg sm:text-xl font-semibold text-[#FFE600] whitespace-nowrap">
+                  <span className="text-sm sm:text-base font-normal text-[#FFE600] whitespace-nowrap">
                     {formatPrice(totalOwnPrice)}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Single Action Button: Get This Car Now */}
-            <button
-              type="button"
-              onClick={() => setIsEnquiryOpen(true)}
-              className="w-full py-3.5 px-6 bg-[#FFE600] hover:bg-white text-black font-semibold text-sm uppercase tracking-wider rounded-none shadow-lg transition-colors cursor-pointer flex items-center justify-center gap-2"
+            {/* Single Action Button: Get This Car Now (Opens WhatsApp directly with real WhatsApp icon & Yearly Price) */}
+            <a
+              href={leaseWhatsAppUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="group shrink-0 w-full py-3.5 px-5 bg-[#FFE600] hover:bg-white text-black font-semibold text-xs sm:text-sm uppercase tracking-wider rounded-none shadow-lg transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
-              <Key className="w-4 h-4 text-black" />
+              <svg
+                viewBox="0 0 32 32"
+                className="w-4 h-4 fill-black shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path d="M16.01 2.012c-7.72 0-14 6.277-14 14 0 2.47.644 4.88 1.87 7.01l-1.99 7.26 7.43-1.95c2.05 1.12 4.38 1.68 6.69 1.68 7.72 0 14-6.28 14-14s-6.28-14-14-14zm0 25.64c-2.11 0-4.17-.57-5.97-1.64l-.43-.25-4.43 1.16 1.18-4.32-.28-.44c-1.18-1.87-1.8-4.04-1.8-6.15 0-6.42 5.22-11.64 11.64-11.64 3.11 0 6.03 1.21 8.23 3.41s3.41 5.12 3.41 8.23c0 6.42-5.23 11.64-11.65 11.64zm6.39-8.73c-.35-.18-2.07-1.02-2.39-1.14-.32-.12-.55-.18-.78.18-.23.35-.9 1.14-1.1 1.38-.2.23-.4.26-.75.09-.35-.18-1.48-.54-2.81-1.73-1.04-.92-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.4.53-.61.18-.2.23-.35.35-.59.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.58-.28-.68-.57-.59-.78-.6-.2-.01-.43-.01-.67-.01-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.91s1.25 3.38 1.42 3.61c.18.23 2.46 3.75 5.96 5.26.83.36 1.48.58 1.99.74.84.27 1.61.23 2.21.14.68-.1 2.07-.85 2.36-1.66.29-.82.29-1.52.2-1.66-.09-.15-.32-.23-.67-.41z" />
+              </svg>
               <span>Get This Car Now</span>
-            </button>
+            </a>
           </div>
         </div>
 
         {/* =====================================================================
-            EASY STEPS TO OWN THIS CAR (Matches Reference Design in Dark Gold Theme)
+            EASY STEPS TO OWN THIS CAR (Compact 1 Row x 4 Steps on All Screens)
             ===================================================================== */}
-        <section className="bg-[#0e1018] border border-neutral-800 p-6 sm:p-10 shadow-2xl space-y-8 sm:space-y-10">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#1a1d2b] border border-neutral-700 flex items-center justify-center shrink-0 text-[#FFE600]">
-              <Key className="w-6 h-6" />
+        <section className="bg-[#0e1018] border border-neutral-800 p-4 sm:p-10 shadow-2xl space-y-5 sm:space-y-10">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-[#1a1d2b] border border-neutral-700 flex items-center justify-center shrink-0 text-[#FFE600]">
+              <Key className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div>
-              <h2 className="text-xl sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight leading-tight">
+              <h2 className="text-base sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight leading-tight">
                 Easy Steps to Own This Car
               </h2>
-              <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
+              <p className="text-[11px] sm:text-sm text-neutral-400 mt-0.5">
                 A simple and transparent process
               </p>
             </div>
           </div>
 
-          {/* 4-Step Connected Horizontal Stepper */}
-          <div className="relative pt-2 pb-2">
-            {/* Horizontal Connecting Line across Steps 1 to 4 (desktop/tablet) */}
+          {/* 4-Step Connected Horizontal Stepper (Single compact row on mobile & desktop) */}
+          <div className="relative pt-1 pb-1 sm:pt-2 sm:pb-2">
+            {/* Horizontal Connecting Line across Steps 1 to 4 */}
             <div
-              className="hidden sm:block absolute top-[26px] left-[12.5%] right-[12.5%] h-px bg-neutral-700/80 z-0"
+              className="block absolute top-[20px] sm:top-[30px] left-[12.5%] right-[12.5%] h-px bg-neutral-700/80 z-0"
               aria-hidden="true"
             />
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-4 relative z-10">
+            <div className="grid grid-cols-4 gap-1.5 sm:gap-4 relative z-10">
               {OWNERSHIP_STEPS.map((step) => {
                 const isFirst = step.num === 1;
                 return (
                   <div
                     key={step.num}
-                    className="flex flex-col items-center text-center gap-3"
+                    className="flex flex-col items-center text-center gap-1.5 sm:gap-3"
                   >
                     <div
-                      className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-sm sm:text-base font-semibold transition-all ${
+                      className={`w-8 h-8 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs sm:text-base font-semibold transition-all ${
                         isFirst
                           ? "bg-[#FFE600] text-black shadow-[0_0_20px_rgba(255,230,0,0.45)]"
                           : "bg-[#151824] text-neutral-300 border border-neutral-700"
@@ -434,12 +448,76 @@ export function LeaseToOwnDetailPage() {
                     >
                       {step.num}
                     </div>
-                    <span className="text-xs sm:text-sm font-medium text-white tracking-tight">
+                    <span className="text-[10px] sm:text-sm font-medium text-white tracking-tight leading-tight">
                       {step.label}
                     </span>
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================================================
+            WHO CAN APPLY / WHAT YOU PAY / TALK TO US (3-Column Info Row)
+            ===================================================================== */}
+        <section className="border-t border-neutral-800 pt-8 pb-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-10">
+            {/* Column 1: Who Can Apply? */}
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 bg-[#141724] border border-neutral-800 flex items-center justify-center shrink-0 text-[#FFE600]">
+                <FileText className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-sm sm:text-base font-semibold text-white">
+                  Who Can Apply?
+                </h3>
+                <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed">
+                  UAE residents, foreigners and companies are all welcome. Starting takes nothing but a message — our
+                  team confirms the details and eligibility with you on the first call.
+                </p>
+              </div>
+            </div>
+
+            {/* Column 2: What You Pay */}
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 bg-[#141724] border border-neutral-800 flex items-center justify-center shrink-0 text-[#FFE600]">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-sm sm:text-base font-semibold text-white">
+                  What You Pay
+                </h3>
+                <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed">
+                  Exactly what the summary shows — the monthly payments and any down or final payment are everything it
+                  takes to own the car. No hidden fees, no surprises at the end.
+                </p>
+              </div>
+            </div>
+
+            {/* Column 3: Talk To Us */}
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 bg-[#141724] border border-neutral-800 flex items-center justify-center shrink-0 text-[#FFE600]">
+                <MessageSquare className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-sm sm:text-base font-semibold text-white">
+                  Talk To Us
+                </h3>
+                <p className="text-xs sm:text-[13px] text-neutral-300 leading-relaxed">
+                  Questions about this {car.brand || car.name}, the documents, or a different term? Our team answers fast,
+                  seven days a week.
+                </p>
+                <a
+                  href={leaseWhatsAppUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[#FFE600] hover:underline pt-0.5"
+                >
+                  <span>Chat on WhatsApp</span>
+                  <span>→</span>
+                </a>
+              </div>
             </div>
           </div>
         </section>
@@ -558,23 +636,6 @@ export function LeaseToOwnDetailPage() {
           </div>
         </div>
       )}
-
-      {/* Enquiry Modal for Get This Car Now */}
-      <CarEnquiryModal
-        car={
-          isEnquiryOpen
-            ? {
-                id: car.id,
-                name: car.name,
-                images: carImages,
-                dailyRate: monthlyPayment,
-                selectedPlanLabel: `Lease to Own — Down: ${formatPrice(downPayment)}, Monthly (from 2nd month): ${formatPrice(monthlyPayment)}, Duration: ${durationMonths} Months, Total: ${formatPrice(totalOwnPrice)}`,
-              }
-            : null
-        }
-        onClose={() => setIsEnquiryOpen(false)}
-        formatPrice={formatPrice}
-      />
     </div>
   );
 }
