@@ -207,6 +207,21 @@
   color: #ffffff;
 }
 
+/* Under One Roof angled roof & mobile upward arrow shapes */
+.under-roof-arrow-left,
+.under-roof-arrow-right {
+  clip-path: polygon(0 22px, 50% 0, 100% 22px, 100% 100%, 0 100%);
+}
+
+@media (min-width: 1024px) {
+  .under-roof-arrow-left {
+    clip-path: polygon(0 20px, 100% 0, 100% 100%, 0 100%);
+  }
+  .under-roof-arrow-right {
+    clip-path: polygon(0 0, 100% 20px, 100% 100%, 0 100%);
+  }
+}
+
 /* Custom sleek scrollbar for description */
 .scrollbar-thin::-webkit-scrollbar {
   width: 5px;

@@ -14,7 +14,11 @@ import {
 interface PriceFilterControlProps {
   activeCurrency: CurrencyCode;
   onCurrencyChange?: (code: CurrencyCode) => void;
+  canShowIntroHint?: boolean;
 }
+
+const FILTER_HINT_MESSAGE = "Find Your Dreams With Luxora Filter";
+let hasShownFilterHintOnce = false;
 
 const PRESET_BANDS_AED = [
   { label: "Budget", minAed: null, maxAed: 1000 },
@@ -26,10 +30,39 @@ const PRESET_BANDS_AED = [
 export function PriceFilterControl({
   activeCurrency,
   onCurrencyChange,
+  canShowIntroHint = true,
 }: PriceFilterControlProps) {
   const navigate = useNavigate();
   const { priceFilter, isActive, applyFilter, clearFilter } = usePriceFilter();
   const [isOpen, setIsOpen] = useState(false);
+  const [showFilterHint, setShowFilterHint] = useState(false);
+  const [typedLength, setTypedLength] = useState(0);
+
+  // Show upward target arrow + typing message once when website opens, auto-hide after 5s
+  useEffect(() => {
+    if (!canShowIntroHint || hasShownFilterHintOnce) return;
+    hasShownFilterHintOnce = true;
+    setShowFilterHint(true);
+    setTypedLength(0);
+
+    let idx = 0;
+    const typeInterval = setInterval(() => {
+      idx += 1;
+      setTypedLength(idx);
+      if (idx >= FILTER_HINT_MESSAGE.length) {
+        clearInterval(typeInterval);
+      }
+    }, 45);
+
+    const hideTimer = setTimeout(() => {
+      setShowFilterHint(false);
+    }, 5000);
+
+    return () => {
+      clearInterval(typeInterval);
+      clearTimeout(hideTimer);
+    };
+  }, [canShowIntroHint]);
 
   const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>(
     isActive ? priceFilter.currency : activeCurrency
@@ -152,38 +185,67 @@ export function PriceFilterControl({
 
   return (
     <>
-      {/* Trigger button placed immediately to the LEFT of the Currency selector */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label="Filter cars by price range"
-        title="Filter by Price Range"
-        className={`relative flex items-center justify-center gap-1.5 text-xs font-normal uppercase px-2.5 sm:px-3 py-1.5 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 ${
-          isActive
-            ? "bg-[#FFE600]/15 hover:bg-[#FFE600]/25 text-[#FFE600] border-[#FFE600]"
-            : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 border-neutral-700"
-        }`}
-      >
-        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-        {/* Icon-only on small screens (< sm); label visible on sm+ */}
-        <span className="hidden sm:inline whitespace-nowrap">
-          {isActive ? (
-            priceFilter.minPrice !== null && priceFilter.maxPrice !== null
-              ? `${activeCurrCfg.symbol}${priceFilter.minPrice.toLocaleString()}–${priceFilter.maxPrice.toLocaleString()}`
-              : priceFilter.minPrice !== null
-              ? `${activeCurrCfg.symbol}${priceFilter.minPrice.toLocaleString()}+`
-              : `Up to ${activeCurrCfg.symbol}${priceFilter.maxPrice?.toLocaleString()}`
-          ) : (
-            "Filter"
+      {/* Icon-only Filter trigger placed to the LEFT of Currency + 5s typing callout below */}
+      <div className="relative flex items-center">
+        <button
+          type="button"
+          onClick={() => {
+            setShowFilterHint(false);
+            setIsOpen(true);
+          }}
+          aria-label="Filter cars by price range"
+          title="Filter by Price Range"
+          className={`relative flex items-center justify-center p-2 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 ${
+            isActive
+              ? "bg-[#FFE600]/15 hover:bg-[#FFE600]/25 text-[#FFE600] border-[#FFE600]"
+              : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 border-neutral-700"
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4 shrink-0" />
+          {isActive && (
+            <span
+              className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#FFE600]"
+              aria-hidden="true"
+            />
           )}
-        </span>
-        {isActive && (
-          <span
-            className="sm:hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#FFE600]"
-            aria-hidden="true"
-          />
+        </button>
+
+        {showFilterHint && (
+          <div
+            className="absolute right-[-44px] sm:right-[-28px] top-full mt-2 z-[70] pointer-events-none flex flex-col items-end animate-in fade-in duration-200"
+            role="status"
+            aria-live="polite"
+          >
+            {/* Upward arrow targeting the filter icon directly above */}
+            <div className="mr-[52px] sm:mr-[36px] -mb-0.5 text-[#FFE600] animate-bounce drop-shadow-[0_2px_6px_rgba(255,230,0,0.6)]">
+              <svg
+                width="16"
+                height="18"
+                viewBox="0 0 16 18"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 16V2M8 2L2 8M8 2L14 8"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+
+            {/* Typing Message Box */}
+            <div className="bg-[#0d0f17]/95 backdrop-blur-md border border-[#FFE600] px-3 py-1.5 shadow-[0_8px_28px_rgba(255,230,0,0.28)] whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs font-medium text-white tracking-wide">
+                {FILTER_HINT_MESSAGE.slice(0, typedLength)}
+              </span>
+              <span className="inline-block w-[2px] h-3.5 bg-[#FFE600] ml-0.5 align-middle animate-pulse" />
+            </div>
+          </div>
         )}
-      </button>
+      </div>
 
       {/* Price Range & Currency Filter Modal (Portaled to document.body so navbar transforms never trap fixed positioning) */}
       {isOpen &&

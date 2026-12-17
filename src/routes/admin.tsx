@@ -34,7 +34,8 @@ import {
   Check,
   Upload,
   Globe,
-  Compass
+  Compass,
+  Key
 } from "lucide-react";
 import {
   getCarsServerFn,
@@ -211,8 +212,8 @@ const emptyBrandFormState: BrandFormState = {
 };
 
 function AdminDashboardPage() {
-  // Navigation Tabs: 'cars' | 'categories' | 'brands' | 'promotions'
-  const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands" | "promotions">("cars");
+  // Navigation Tabs: 'cars' | 'categories' | 'brands' | 'promotions' | 'lease-to-own'
+  const [activeTab, setActiveTab] = useState<"cars" | "categories" | "brands" | "promotions" | "lease-to-own">("cars");
 
   // Auth state & 3-Attempt 24-Hour Browser Lockout Guard
   const AUTH_GUARD_KEY = "luxora_admin_auth_guard";
@@ -280,6 +281,91 @@ function AdminDashboardPage() {
   );
   const [isSavingPromos, setIsSavingPromos] = useState<boolean>(false);
   const [promoSavedMsg, setPromoSavedMsg] = useState<string>("");
+
+  // Lease to Own Admin Tab State
+  type LeaseDraft = {
+    active: boolean;
+    monthlyPrice: string;
+    yearlyPrice: string;
+    downPayment: string;
+    durationMonths: string;
+    totalOwnPrice: string;
+  };
+  const [leaseDrafts, setLeaseDrafts] = useState<Record<string, LeaseDraft>>({});
+  const [leaseSearchQuery, setLeaseSearchQuery] = useState<string>("");
+  const [leaseShowSelectedOnly, setLeaseShowSelectedOnly] = useState<boolean>(false);
+  const [savingLeaseId, setSavingLeaseId] = useState<string | null>(null);
+  const [savedLeaseId, setSavedLeaseId] = useState<string | null>(null);
+  const [leaseError, setLeaseError] = useState<string>("");
+
+  const getLeaseDraft = (car: CarDocument): LeaseDraft => {
+    const existing = leaseDrafts[car.id];
+    if (existing) return existing;
+    const lto = car.leaseToOwn;
+    return {
+      active: Boolean(lto?.active),
+      monthlyPrice: lto?.monthlyPrice ? String(lto.monthlyPrice) : "",
+      yearlyPrice: lto?.yearlyPrice ? String(lto.yearlyPrice) : "",
+      downPayment: lto?.downPayment ? String(lto.downPayment) : "",
+      durationMonths: lto?.durationMonths ? String(lto.durationMonths) : "24",
+      totalOwnPrice: lto?.totalOwnPrice ? String(lto.totalOwnPrice) : "",
+    };
+  };
+
+  const updateLeaseDraft = (car: CarDocument, patch: Partial<LeaseDraft>) => {
+    const current = getLeaseDraft(car);
+    setLeaseDrafts((prev) => ({
+      ...prev,
+      [car.id]: { ...current, ...patch },
+    }));
+  };
+
+  const handleSaveLeaseOffer = async (car: CarDocument, overrideActive?: boolean) => {
+    const draft = getLeaseDraft(car);
+    const active = overrideActive !== undefined ? overrideActive : draft.active;
+    const monthlyNum = Number(draft.monthlyPrice) || 0;
+    const yearlyNum = Number(draft.yearlyPrice) || (monthlyNum > 0 ? monthlyNum * 12 : 0);
+    const downNum = Number(draft.downPayment) || 0;
+    const durationNum = Math.max(2, Number(draft.durationMonths) || 24);
+    const autoTotal = downNum + monthlyNum * Math.max(1, durationNum - 1);
+    const totalNum = Number(draft.totalOwnPrice) > 0 ? Number(draft.totalOwnPrice) : autoTotal;
+
+    setSavingLeaseId(car.id);
+    setLeaseError("");
+    try {
+      const updated = await updateCarServerFn({
+        data: {
+          id: car.id,
+          updates: {
+            leaseToOwn: {
+              active,
+              monthlyPrice: monthlyNum,
+              yearlyPrice: yearlyNum,
+              downPayment: downNum,
+              durationMonths: durationNum,
+              totalOwnPrice: totalNum,
+            },
+          },
+        },
+      });
+      setCars((prev) =>
+        prev.map((c) => (c.id === car.id ? { ...c, leaseToOwn: updated.leaseToOwn } : c))
+      );
+      setLeaseDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[car.id];
+        return copy;
+      });
+      setSavedLeaseId(car.id);
+      setTimeout(() => {
+        setSavedLeaseId((cur) => (cur === car.id ? null : cur));
+      }, 2500);
+    } catch (err: any) {
+      setLeaseError(err?.message || `Failed to save Lease to Own settings for ${car.name}`);
+    } finally {
+      setSavingLeaseId(null);
+    }
+  };
 
   // Category Modal State
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
@@ -1721,6 +1807,18 @@ function AdminDashboardPage() {
               <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Promotions (2)</span>
             </button>
+
+            <button
+              onClick={() => setActiveTab("lease-to-own")}
+              className={`flex-1 lg:flex-initial px-3 sm:px-4 py-2 font-black text-[11px] sm:text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "lease-to-own"
+                  ? "bg-[#FFE600] text-black shadow-sm"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Key className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Lease to Own ({cars.filter((c) => Boolean(c.leaseToOwn?.active)).length})</span>
+            </button>
           </div>
 
           {/* Right Action Buttons */}
@@ -2701,6 +2799,204 @@ function AdminDashboardPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 5: LEASE TO OWN MANAGER (Independent from Normal Cars) */}
+        {/* ========================================================= */}
+        {activeTab === "lease-to-own" && (
+          <div className="space-y-6">
+            <div className="bg-[#12141e] border border-neutral-800 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-black uppercase text-white tracking-tight flex items-center gap-2">
+                  <Key className="w-5 h-5 text-[#FFE600]" /> Lease to Own Vehicles &amp; Pricing
+                </h2>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  Select which cars appear in the separate Lease to Own page and set their dedicated Monthly, Yearly,
+                  Down Payment, Duration, and Total Ownership prices. Normal rental rates stay completely unchanged.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={leaseSearchQuery}
+                    onChange={(e) => setLeaseSearchQuery(e.target.value)}
+                    placeholder="Search cars..."
+                    className="w-full pl-8 pr-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLeaseShowSelectedOnly((prev) => !prev)}
+                  className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
+                    leaseShowSelectedOnly
+                      ? "bg-[#FFE600] text-black border-[#FFE600]"
+                      : "bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-600"
+                  }`}
+                >
+                  Selected Only ({cars.filter((c) => Boolean(c.leaseToOwn?.active)).length})
+                </button>
+              </div>
+            </div>
+
+            {leaseError && (
+              <div className="p-3 bg-rose-950/50 border border-rose-700 text-rose-200 text-xs">
+                {leaseError}
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {cars
+                .filter((car) => {
+                  const matchesQ =
+                    !leaseSearchQuery.trim() ||
+                    car.name.toLowerCase().includes(leaseSearchQuery.trim().toLowerCase()) ||
+                    (car.brand || "").toLowerCase().includes(leaseSearchQuery.trim().toLowerCase());
+                  const matchesSel = !leaseShowSelectedOnly || Boolean(getLeaseDraft(car).active);
+                  return matchesQ && matchesSel;
+                })
+                .map((car) => {
+                  const draft = getLeaseDraft(car);
+                  const isSavingThis = savingLeaseId === car.id;
+                  const isSavedThis = savedLeaseId === car.id;
+
+                  return (
+                    <div
+                      key={car.id}
+                      className={`bg-[#12141e] border p-4 sm:p-5 space-y-4 transition-colors ${
+                        draft.active ? "border-[#FFE600]/70" : "border-neutral-800"
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-3.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-16 h-11 bg-black border border-neutral-800 shrink-0 flex items-center justify-center overflow-hidden">
+                            <img
+                              src={car.images?.[0] || "/supercars.webp"}
+                              alt={car.name}
+                              className="w-full h-full object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-sm font-bold text-white truncate">{car.name}</h3>
+                              {draft.active && (
+                                <span className="px-2 py-0.5 bg-[#FFE600]/15 border border-[#FFE600]/60 text-[#FFE600] text-[10px] font-bold uppercase">
+                                  Active in Lease to Own
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-neutral-400">
+                              Normal Rental: AED {Number(car.dailyRate || 0).toLocaleString()}/day • AED{" "}
+                              {Number(car.monthlyRate || 0).toLocaleString()}/month
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-neutral-200 select-none">
+                            <input
+                              type="checkbox"
+                              checked={draft.active}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                updateLeaseDraft(car, { active: checked });
+                              }}
+                              className="w-4 h-4 accent-[#FFE600] cursor-pointer"
+                            />
+                            <span>Enable Lease to Own</span>
+                          </label>
+
+                          <Button
+                            type="button"
+                            disabled={isSavingThis}
+                            onClick={() => handleSaveLeaseOffer(car)}
+                            className="bg-[#FFE600] hover:bg-yellow-300 text-black font-bold text-xs uppercase tracking-wider px-4 py-2 rounded-none cursor-pointer"
+                          >
+                            {isSavingThis ? "Saving..." : isSavedThis ? "Saved!" : "Save Offer"}
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                            Monthly Price (AED)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={draft.monthlyPrice}
+                            onChange={(e) => updateLeaseDraft(car, { monthlyPrice: e.target.value })}
+                            placeholder="e.g. 6500"
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                            Yearly Price (AED)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={draft.yearlyPrice}
+                            onChange={(e) => updateLeaseDraft(car, { yearlyPrice: e.target.value })}
+                            placeholder="e.g. 72000"
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                            Down Payment (AED)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={draft.downPayment}
+                            onChange={(e) => updateLeaseDraft(car, { downPayment: e.target.value })}
+                            placeholder="e.g. 25000"
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                            Duration (Months)
+                          </label>
+                          <input
+                            type="number"
+                            min={2}
+                            value={draft.durationMonths}
+                            onChange={(e) => updateLeaseDraft(car, { durationMonths: e.target.value })}
+                            placeholder="24"
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
+                            Total Own Price (AED)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={draft.totalOwnPrice}
+                            onChange={(e) => updateLeaseDraft(car, { totalOwnPrice: e.target.value })}
+                            placeholder="Auto or custom total"
+                            className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#FFE600]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         )}

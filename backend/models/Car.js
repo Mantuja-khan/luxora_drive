@@ -27,6 +27,15 @@ const FlashSaleSchema = new mongoose.Schema({
   endsAt: { type: Date }
 }, { _id: false });
 
+const LeaseToOwnSchema = new mongoose.Schema({
+  active: { type: Boolean, default: false },
+  monthlyPrice: { type: Number, default: 0 },
+  yearlyPrice: { type: Number, default: 0 },
+  downPayment: { type: Number, default: 0 },
+  durationMonths: { type: Number, default: 24 },
+  totalOwnPrice: { type: Number, default: 0 }
+}, { _id: false });
+
 const CarSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
   name: { type: String, required: true },
@@ -47,6 +56,7 @@ const CarSchema = new mongoose.Schema({
   features: [{ type: String }],
   featureGroups: [FeatureGroupSchema],
   flashSale: { type: FlashSaleSchema, default: () => ({ active: false, discountPercent: 0 }) },
+  leaseToOwn: { type: LeaseToOwnSchema, default: () => ({ active: false, monthlyPrice: 0, yearlyPrice: 0, downPayment: 0, durationMonths: 24, totalOwnPrice: 0 }) },
   featuredOnHome: { type: Boolean, default: true }, // Select whether to show on Home Page
   order: { type: Number, default: 9999 }, // Display order number (1 = first, 2 = second, etc.)
 }, {

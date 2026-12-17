@@ -107,7 +107,7 @@ export const warmCarCoverImages = async () => {
 // GET /api/cars (Query filters: brand, category, flashOnly, homeOnly, slim, noImages, imageLimit, ids, skip, limit, raw)
 export const getCars = async (req, res) => {
   try {
-    const { brand, category, flashOnly, homeOnly, search, slim, noImages, imageLimit, ids, skip, limit, raw } = req.query;
+    const { brand, category, flashOnly, homeOnly, leaseOnly, search, slim, noImages, imageLimit, ids, skip, limit, raw } = req.query;
 
     if (raw === "true") {
       const filter = {};
@@ -135,6 +135,9 @@ export const getCars = async (req, res) => {
     }
     if (flashOnly === "true") {
       filtered = filtered.filter((c) => Boolean(c.flashSale?.active));
+    }
+    if (leaseOnly === "true") {
+      filtered = filtered.filter((c) => Boolean(c.leaseToOwn?.active));
     }
     if (homeOnly === "true") {
       filtered = filtered.filter((c) => c.featuredOnHome !== false);
@@ -179,6 +182,7 @@ export const getCars = async (req, res) => {
           monthlyRate: car.monthlyRate,
           originalMonthlyRate: car.originalMonthlyRate,
           flashSale: car.flashSale,
+          leaseToOwn: car.leaseToOwn,
           featuredOnHome: car.featuredOnHome,
           order: car.order,
           createdAt: car.createdAt,

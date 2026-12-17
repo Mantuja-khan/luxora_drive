@@ -25,6 +25,15 @@ export interface FlashSaleOffer {
   endsAt?: string;
 }
 
+export interface LeaseToOwnOffer {
+  active: boolean;
+  monthlyPrice: number;
+  yearlyPrice: number;
+  downPayment: number;
+  durationMonths: number;
+  totalOwnPrice: number;
+}
+
 export interface CarDocument {
   id: string;
   name: string;
@@ -45,6 +54,7 @@ export interface CarDocument {
   features: string[];
   featureGroups?: FeatureGroup[];
   flashSale: FlashSaleOffer;
+  leaseToOwn?: LeaseToOwnOffer;
   featuredOnHome: boolean; // Flag to select whether car shows on the storefront Home Page
   order?: number; // Display position number (1 = first, 2 = second, etc.)
   createdAt: string;

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Play, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 
 export const INSTAGRAM_PROFILE_URL = "https://www.instagram.com/luxoradrive_uae/";
 
@@ -50,62 +51,36 @@ export function InstagramLogoIcon({ className = "w-5 h-5" }: { className?: strin
 }
 
 export function InstagramReelsSection() {
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const [unmutedCode, setUnmutedCode] = useState<string | null>(null);
-  const [pausedCodes, setPausedCodes] = useState<Record<string, boolean>>({});
+  const [activeReelIndex, setActiveReelIndex] = useState<number | null>(null);
 
-  // Sync muted state on actual DOM elements and ensure continuous autoplay
   useEffect(() => {
-    for (const reel of FEATURED_INSTAGRAM_REELS) {
-      const el = videoRefs.current[reel.code];
-      if (!el) continue;
-      el.muted = unmutedCode !== reel.code;
-    }
-  }, [unmutedCode]);
+    if (activeReelIndex === null || typeof document === "undefined") return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
-  const handleVideoClick = (code: string) => {
-    const el = videoRefs.current[code];
-    if (!el) return;
-
-    if (el.paused) {
-      // Resume playback in place and turn sound on for the clicked video
-      el.muted = false;
-      setUnmutedCode(code);
-      setPausedCodes((prev) => ({ ...prev, [code]: false }));
-      el.play().catch(() => {
-        el.muted = true;
-        setUnmutedCode(null);
-        el.play().catch(() => {});
-      });
-      return;
-    }
-
-    if (unmutedCode !== code) {
-      // Currently auto-playing muted -> unmute this reel inside the website
-      el.muted = false;
-      setUnmutedCode(code);
-    } else {
-      // Currently playing with sound -> pause it cleanly
-      el.pause();
-      setPausedCodes((prev) => ({ ...prev, [code]: true }));
-    }
-  };
-
-  const handleSoundToggle = (code: string) => {
-    const el = videoRefs.current[code];
-    if (!el) return;
-    if (unmutedCode === code) {
-      el.muted = true;
-      setUnmutedCode(null);
-    } else {
-      el.muted = false;
-      setUnmutedCode(code);
-      if (el.paused) {
-        setPausedCodes((prev) => ({ ...prev, [code]: false }));
-        el.play().catch(() => {});
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveReelIndex(null);
+      } else if (e.key === "ArrowLeft") {
+        setActiveReelIndex((prev) =>
+          prev === null ? null : (prev - 1 + FEATURED_INSTAGRAM_REELS.length) % FEATURED_INSTAGRAM_REELS.length
+        );
+      } else if (e.key === "ArrowRight") {
+        setActiveReelIndex((prev) =>
+          prev === null ? null : (prev + 1) % FEATURED_INSTAGRAM_REELS.length
+        );
       }
-    }
-  };
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeReelIndex]);
+
+  const activeReel =
+    activeReelIndex !== null ? FEATURED_INSTAGRAM_REELS[activeReelIndex] ?? null : null;
 
   return (
     <section
@@ -140,79 +115,110 @@ export function InstagramReelsSection() {
 
         {/* 2 Videos per row on small screens, 4 Videos per row on large screens */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          {FEATURED_INSTAGRAM_REELS.map((reel, idx) => {
-            const isMuted = unmutedCode !== reel.code;
-            const isPaused = Boolean(pausedCodes[reel.code]);
+          {FEATURED_INSTAGRAM_REELS.map((reel, idx) => (
+            <div
+              key={reel.code}
+              onClick={() => setActiveReelIndex(idx)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveReelIndex(idx);
+                }
+              }}
+              aria-label={`Open Luxora Drive video ${idx + 1} in popup`}
+              className="relative aspect-[9/16] w-full bg-[#0d0f16] border border-neutral-800 hover:border-[#FFE600]/80 transition-colors overflow-hidden shadow-2xl cursor-pointer group select-none"
+            >
+              <video
+                src={reel.videoSrc}
+                poster={reel.posterSrc}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-cover"
+              />
 
-            return (
-              <div
-                key={reel.code}
-                onClick={() => handleVideoClick(reel.code)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleVideoClick(reel.code);
-                  }
-                }}
-                aria-label={`Play or toggle sound for Luxora Drive video ${idx + 1}`}
-                className="relative aspect-[9/16] w-full bg-[#0d0f16] border border-neutral-800 hover:border-[#FFE600]/80 transition-colors overflow-hidden shadow-2xl cursor-pointer group select-none"
-              >
-                <video
-                  ref={(node) => {
-                    videoRefs.current[reel.code] = node;
-                  }}
-                  src={reel.videoSrc}
-                  poster={reel.posterSrc}
-                  autoPlay
-                  muted={isMuted}
-                  loop
-                  playsInline
-                  preload="metadata"
-                  onPlay={() =>
-                    setPausedCodes((prev) =>
-                      prev[reel.code] ? { ...prev, [reel.code]: false } : prev
-                    )
-                  }
-                  onPause={() =>
-                    setPausedCodes((prev) => ({ ...prev, [reel.code]: true }))
-                  }
-                  className="w-full h-full object-cover"
-                />
-
-                {/* Minimal center play badge ONLY when paused */}
-                {isPaused && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
-                    <div className="w-14 h-14 rounded-full bg-[#FFE600] text-black flex items-center justify-center shadow-xl">
-                      <Play className="w-6 h-6 fill-black ml-0.5" />
-                    </div>
-                  </div>
-                )}
-
-                {/* Tiny minimal audio indicator in bottom-right corner */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSoundToggle(reel.code);
-                  }}
-                  aria-label={isMuted ? "Unmute video" : "Mute video"}
-                  className={`absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 flex items-center justify-center transition-opacity cursor-pointer ${
-                    isMuted ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-                  }`}
-                >
-                  {isMuted ? (
-                    <VolumeX className="w-4 h-4" />
-                  ) : (
-                    <Volume2 className="w-4 h-4" />
-                  )}
-                </button>
+              {/* Subtle play icon cue ONLY on hover (no profile bar or likes/comments) */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <div className="w-12 h-12 rounded-full bg-[#FFE600] text-black flex items-center justify-center shadow-xl">
+                  <Play className="w-5 h-5 fill-black ml-0.5" />
+                </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
+
+      {/* Video Popup Modal with Close Button */}
+      {activeReel &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-150 select-none"
+            onClick={() => setActiveReelIndex(null)}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setActiveReelIndex(null)}
+              aria-label="Close video popup"
+              className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 w-10 h-10 bg-black/80 hover:bg-[#FFE600] text-white hover:text-black border border-white/25 hover:border-[#FFE600] flex items-center justify-center transition-colors cursor-pointer shadow-xl"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div
+              className="relative flex items-center justify-center gap-3 sm:gap-5 max-w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Previous Reel Button */}
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveReelIndex((prev) =>
+                    prev === null ? 0 : (prev - 1 + FEATURED_INSTAGRAM_REELS.length) % FEATURED_INSTAGRAM_REELS.length
+                  )
+                }
+                aria-label="Previous video"
+                className="hidden sm:flex w-10 h-10 bg-black/70 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              {/* 9:16 Video Frame */}
+              <div className="relative h-[80vh] sm:h-[85vh] max-h-[820px] aspect-[9/16] max-w-[calc(100vw-2rem)] bg-black border border-neutral-800 shadow-2xl overflow-hidden">
+                <video
+                  key={activeReel.code}
+                  src={activeReel.videoSrc}
+                  poster={activeReel.posterSrc}
+                  controls
+                  autoPlay
+                  loop
+                  playsInline
+                  className="w-full h-full object-contain bg-black"
+                />
+              </div>
+
+              {/* Next Reel Button */}
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveReelIndex((prev) =>
+                    prev === null ? 0 : (prev + 1) % FEATURED_INSTAGRAM_REELS.length
+                  )
+                }
+                aria-label="Next video"
+                className="hidden sm:flex w-10 h-10 bg-black/70 hover:bg-[#FFE600] text-white hover:text-black border border-white/20 items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

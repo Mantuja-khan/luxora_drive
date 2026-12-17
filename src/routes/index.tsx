@@ -19,6 +19,7 @@ import { PriceFilterControl, ActivePriceFilterBanner } from "@/components/layout
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { InstagramReelsSection } from "@/components/InstagramReelsSection";
+import { HomeShowcaseExtraSections } from "@/components/HomeShowcaseExtraSections";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -1065,16 +1066,6 @@ function CarShowcasePage() {
       return matches;
     });
   }, [dynamicCars, heroSearchQuery]);
-
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (heroSearchRef.current && !heroSearchRef.current.contains(event.target as Node)) {
-        setIsHeroSearchOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
   const [bookingCar, setBookingCar] = useState<CarItem | null>(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
@@ -1574,6 +1565,14 @@ function CarShowcasePage() {
                 FLASH DEALS
               </Link>
 
+              <Link
+                to="/lease-to-own"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
+              >
+                LEASE TO OWN
+              </Link>
+
               {/* CATEGORIES Accordion */}
               <div className="border-b border-neutral-800/80">
                 <button
@@ -1693,6 +1692,14 @@ function CarShowcasePage() {
                 OUR SERVICES
               </Link>
 
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="w-full text-left uppercase hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80 cursor-pointer"
+              >
+                BLOGS
+              </button>
+
               <Link
                 to="/contact"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -1788,7 +1795,7 @@ function CarShowcasePage() {
                 onClick={() => setIsBrandsDropdownOpen((prev) => !prev)}
                 className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
               >
-                <span>ALL BRANDS</span>
+                <span>BRAND</span>
                 <ChevronDown
                   className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isBrandsDropdownOpen ? "rotate-180" : ""
                     }`}
@@ -1853,7 +1860,14 @@ function CarShowcasePage() {
               to="/flash-deals"
               className="uppercase font-normal text-[#FFE600] hover:text-amber-400 transition-colors cursor-pointer"
             >
-              FLASH DEALS
+              DEALS
+            </Link>
+
+            <Link
+              to="/lease-to-own"
+              className="uppercase font-normal hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              LEASE TO OWN
             </Link>
 
             {/* Categories Dropdown in Two Vertical Columns */}
@@ -1953,11 +1967,18 @@ function CarShowcasePage() {
             <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               SERVICES
             </Link>
+            <button
+              type="button"
+              onClick={(e) => e.preventDefault()}
+              className="uppercase font-normal hover:text-white transition-colors cursor-pointer"
+            >
+              BLOGS
+            </button>
             <Link
               to="/contact"
               className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
             >
-              CONTACT US
+              CONTACT
             </Link>
           </nav>
 
@@ -1967,6 +1988,7 @@ function CarShowcasePage() {
             <PriceFilterControl
               activeCurrency={selectedCurrency}
               onCurrencyChange={setSelectedCurrency}
+              canShowIntroHint={introPhase === "done"}
             />
 
             {/* Currency Switcher Dropdown (Hover + Click like Categories) */}
@@ -1981,7 +2003,7 @@ function CarShowcasePage() {
                 onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
                 className="flex items-center gap-1.5 bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 text-xs font-normal uppercase px-3 py-1.5 rounded-none border border-neutral-700 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95"
               >
-                <span>{currentCurrencyConfig.flag}</span>
+                <span className="xl:hidden">{currentCurrencyConfig.flag}</span>
                 <span>{currentCurrencyConfig.code}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${isCurrencyDropdownOpen ? "rotate-180" : ""
@@ -2091,7 +2113,7 @@ function CarShowcasePage() {
                 }}
                 placeholder="Search cars by name..."
                 aria-label="Search cars by name"
-                className="w-full bg-transparent px-3 sm:px-4 py-3 sm:py-3.5 text-xs sm:text-sm text-white placeholder:text-neutral-400 focus:outline-none select-text"
+                className="w-full bg-transparent px-3 sm:px-4 py-3 sm:py-3.5 text-base text-white placeholder:text-neutral-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none select-text"
               />
               {heroSearchQuery && (
                 <button
@@ -3354,6 +3376,9 @@ function CarShowcasePage() {
 
       {/* Instagram Auto-Playing Reels Showcase (4 Reels on large screens, 2 per row on small screens) */}
       <InstagramReelsSection />
+
+      {/* Exotic Brands Under One Roof + Documents Required Sections */}
+      <HomeShowcaseExtraSections />
 
       {/* 
         Frequently Asked Questions Section:
