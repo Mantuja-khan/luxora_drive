@@ -18,6 +18,8 @@ import PrivacyPolicyPage from "./routes/privacy-policy";
 import PriceDisclaimerPage from "./routes/price-disclaimer";
 import LeaseToOwnPage from "./routes/lease-to-own";
 import LeaseToOwnDetailPage from "./routes/lease-to-own.$carId";
+import BlogsPage from "./routes/blogs";
+import BlogDetailPage from "./routes/blogs.$blogSlug";
 import FaqPage from "./routes/faq";
 
 // Automatically scroll to top on every route transition (preserve hash scrolling when #anchor is provided)
@@ -92,6 +94,10 @@ export default function App() {
         {/* Lease to Own */}
         <Route path="/lease-to-own" element={<LeaseToOwnPage />} />
         <Route path="/lease-to-own/:carId" element={<LeaseToOwnDetailPage />} />
+
+        {/* Blogs */}
+        <Route path="/blogs" element={<BlogsPage />} />
+        <Route path="/blogs/:blogSlug" element={<BlogDetailPage />} />
 
         {/* Daily Rate Price Filter Results */}
         <Route path="/filter" element={<PriceFilterPage />} />

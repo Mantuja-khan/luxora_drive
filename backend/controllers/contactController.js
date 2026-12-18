@@ -1,3 +1,5 @@
+import tls from "tls";
+
 const escapeHtml = (str = "") =>
   String(str)
     .replace(/&/g, "&amp;")
@@ -5,6 +7,101 @@ const escapeHtml = (str = "") =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+
+const escapeImapString = (str = "") =>
+  String(str).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+
+/**
+ * Delivers an enquiry email directly into Gmail's INBOX folder via IMAP APPEND.
+ * Why: Sending through Gmail SMTP with SMTP_USER === CONTACT_TO_EMAIL causes
+ * Gmail to save a duplicate copy in [Gmail]/Sent Mail as well as Inbox.
+ * Appending to INBOX places the unread message in Inbox only.
+ */
+const appendToGmailInbox = ({ smtpUser, smtpPass, rawMessage }) =>
+  new Promise((resolve, reject) => {
+    const rawBuf = Buffer.isBuffer(rawMessage)
+      ? rawMessage
+      : Buffer.from(String(rawMessage), "utf8");
+
+    const socket = tls.connect(993, "imap.gmail.com", {
+      servername: "imap.gmail.com",
+    });
+    socket.setTimeout(15000);
+
+    let settled = false;
+    let buffer = "";
+    let stage = "greeting"; // greeting -> login -> append_prompt -> append_done -> logout
+
+    const finish = (err) => {
+      if (settled) return;
+      settled = true;
+      try {
+        socket.destroy();
+      } catch {
+        // ignore socket cleanup errors
+      }
+      if (err) reject(err);
+      else resolve(true);
+    };
+
+    socket.on("timeout", () => finish(new Error("Gmail IMAP connection timed out")));
+    socket.on("error", (err) => finish(err));
+
+    const handleLine = (line) => {
+      if (stage === "greeting") {
+        if (line.startsWith("* OK")) {
+          stage = "login";
+          socket.write(
+            `A001 LOGIN "${escapeImapString(smtpUser)}" "${escapeImapString(smtpPass)}"\r\n`
+          );
+        } else if (line.startsWith("* BYE") || line.startsWith("* NO")) {
+          finish(new Error(`IMAP greeting rejected: ${line}`));
+        }
+        return;
+      }
+
+      if (stage === "login") {
+        if (/^A001 OK/i.test(line)) {
+          stage = "append_prompt";
+          socket.write(`A002 APPEND "INBOX" () {${rawBuf.length}}\r\n`);
+        } else if (/^A001 (NO|BAD)/i.test(line)) {
+          finish(new Error(`IMAP login failed: ${line}`));
+        }
+        return;
+      }
+
+      if (stage === "append_prompt") {
+        if (line.startsWith("+")) {
+          stage = "append_done";
+          socket.write(rawBuf);
+          socket.write("\r\n");
+        } else if (/^A002 (NO|BAD)/i.test(line)) {
+          finish(new Error(`IMAP APPEND rejected: ${line}`));
+        }
+        return;
+      }
+
+      if (stage === "append_done") {
+        if (/^A002 OK/i.test(line)) {
+          stage = "logout";
+          socket.write("A003 LOGOUT\r\n");
+          finish(null);
+        } else if (/^A002 (NO|BAD)/i.test(line)) {
+          finish(new Error(`IMAP APPEND failed: ${line}`));
+        }
+      }
+    };
+
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("latin1");
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (settled) return;
+        handleLine(line);
+      }
+    });
+  });
 
 // POST /api/contact
 export const sendContactEmail = async (req, res) => {
@@ -35,13 +132,6 @@ export const sendContactEmail = async (req, res) => {
     }
 
     const { default: nodemailer } = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
 
     const subject = `Luxora Drive Inquiry: ${serviceType} - ${name}`;
 
@@ -74,6 +164,55 @@ export const sendContactEmail = async (req, res) => {
         </div>
       </div>
     `;
+
+    // Safe sender label that does not trigger Gmail "me" / Sent self-copy semantics
+    const safeSenderName = name.replace(/["\r\n<>]/g, "").trim() || "Luxora Drive Customer";
+    const customerIsValidExternal =
+      email &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+      email.toLowerCase() !== toEmail.toLowerCase();
+    const inboxFromHeader = customerIsValidExternal
+      ? `"${safeSenderName}" <${email}>`
+      : `"Luxora Drive Website (${safeSenderName})" <no-reply@luxoradrive.com>`;
+
+    const sameAccountGmail = smtpUser.toLowerCase() === toEmail.toLowerCase();
+
+    if (sameAccountGmail) {
+      try {
+        const composer = nodemailer.createTransport({
+          streamTransport: true,
+          newline: "windows",
+          buffer: true,
+        });
+        const built = await composer.sendMail({
+          from: inboxFromHeader,
+          to: toEmail,
+          ...(email ? { replyTo: email } : {}),
+          subject,
+          text,
+          html,
+        });
+        await appendToGmailInbox({
+          smtpUser,
+          smtpPass,
+          rawMessage: built.message,
+        });
+        return res.json({
+          success: true,
+          message: "Inquiry sent successfully.",
+        });
+      } catch (imapErr) {
+        console.warn("[Contact Email] IMAP INBOX append failed, falling back to SMTP:", imapErr?.message || imapErr);
+      }
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
 
     await transporter.sendMail({
       from: `"Luxora Drive Website" <${smtpUser}>`,

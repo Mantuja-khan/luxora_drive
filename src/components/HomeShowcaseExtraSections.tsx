@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "@/lib/router";
 import { CheckCircle2 } from "lucide-react";
 import lamboEvoCoupe from "@/assets/lambo-eco-coupe.webp";
@@ -53,6 +54,255 @@ const TOURIST_DOCS = [
   "Valid Home Country Driving License",
   "International Driving Permit (if your country is not on approved list)",
 ];
+
+interface CustomerReviewItem {
+  name: string;
+  quote: string;
+}
+
+const REVIEWS_ROW_1_LTR: CustomerReviewItem[] = [
+  {
+    name: "Liam Carter",
+    quote:
+      "Booked a Lamborghini Huracan EVO for my Dubai weekend — spotless car, delivered right to my hotel lobby in 25 minutes. Truly unforgettable!",
+  },
+  {
+    name: "Aarav Mehta",
+    quote:
+      "Transparent pricing with zero hidden fees. The Luxora Drive team handled everything smoothly from airport pickup to final drop-off.",
+  },
+  {
+    name: "Khalid Al Mansoor",
+    quote:
+      "Rented the Mercedes G63 Maybach Edition for a family trip. Immaculate interior, super responsive concierge, and 24/7 WhatsApp support.",
+  },
+  {
+    name: "Sofia Laurent",
+    quote:
+      "My first time renting an exotic car in Dubai and Luxora Drive made it effortless. The Ferrari F8 Spider was in showroom condition!",
+  },
+  {
+    name: "Daniel Brooks",
+    quote:
+      "Best supercar rental desk in Al Barsha. Quick document verification and fast delivery right to Dubai Marina without any hassle.",
+  },
+  {
+    name: "Rohan Kapoor",
+    quote:
+      "Took a Range Rover Autobiography for a 5-day business visit. Punctual handover, great monthly/weekly rate, and genuine hospitality.",
+  },
+  {
+    name: "Elena Rossi",
+    quote:
+      "Everything looked just as promised on the website. No surprises, friendly staff, and an amazing McLaren 765LT driving experience.",
+  },
+  {
+    name: "Marcus Vance",
+    quote:
+      "I always use Luxora Drive whenever I fly into Dubai. Clean fleet, fair rates, and instant replies even late at night.",
+  },
+  {
+    name: "Tariq Al Hashimi",
+    quote:
+      "Professional service from start to finish. Their Lease to Own guidance was also super clear and tailored to what I needed.",
+  },
+  {
+    name: "Chloe Bennett",
+    quote:
+      "Drove a Tiffany Lamborghini along JBR — pure perfection! Huge thanks to the concierge team for making our anniversary special.",
+  },
+];
+
+const REVIEWS_ROW_2_RTL: CustomerReviewItem[] = [
+  {
+    name: "Noah Sterling",
+    quote:
+      "Top-notch VIP experience. Ordered a Rolls-Royce for a corporate event and the vehicle arrived spotless ahead of schedule.",
+  },
+  {
+    name: "Zoya Siddiqui",
+    quote:
+      "Loved how easy the no-deposit option and airport pickup were. I will definitely rent from Luxora Drive on my next UAE holiday.",
+  },
+  {
+    name: "Faisal Al Nuaimi",
+    quote:
+      "Fantastic fleet variety under one roof. Tried both their Porsche GT3 RS and custom Patrol — both performed flawlessly.",
+  },
+  {
+    name: "Lucas Meyer",
+    quote:
+      "Clear terms, honest pricing, and super clean cars. Easily the most reliable luxury car rental service I have tried in Dubai.",
+  },
+  {
+    name: "Hannah Kim",
+    quote:
+      "Booked online via WhatsApp in under ten minutes. Smooth paperwork for tourists and zero waiting time at hotel handover.",
+  },
+  {
+    name: "Vikram Oberoi",
+    quote:
+      "Used their monthly business rental plan during our conference week. Flexible billing and incredible vehicle condition.",
+  },
+  {
+    name: "Amira Al Zaabi",
+    quote:
+      "Luxury from start to finish. Every detail was taken care of and our custom SUV was pristine inside and out.",
+  },
+  {
+    name: "Oliver Grant",
+    quote:
+      "Brilliant customer care! Answered every question quickly and helped me pick the right supercar for my Palm Jumeirah stay.",
+  },
+  {
+    name: "Nadia Mansour",
+    quote:
+      "Unbeatable supercar selection and great flash deals. Every interaction with the Luxora Drive team felt genuinely first-class.",
+  },
+  {
+    name: "Ethan Ross",
+    quote:
+      "Picked up a Corvette and cruised Sheikh Zayed Road — zero hidden costs, rapid return process, and friendly 24/7 support.",
+  },
+];
+
+function ReviewQuoteCard({ review }: { review: CustomerReviewItem }) {
+  return (
+    <div
+      style={{
+        background:
+          "linear-gradient(135deg, #141720 0%, #141720 45%, #FFE600 45.3%, #FFE600 100%)",
+        transform: "translateZ(0)",
+        backfaceVisibility: "hidden",
+      }}
+      className="relative w-[300px] sm:w-[350px] h-[250px] shrink-0 border border-neutral-800 p-4 sm:p-5 overflow-hidden shadow-lg select-none flex items-center justify-center"
+    >
+      {/* Thin framed border inside card */}
+      <div
+        className="pointer-events-none absolute inset-2.5 border border-[#FFE600]/60 z-0"
+        aria-hidden="true"
+      />
+
+      {/* Crisp Floating Review Box */}
+      <div className="relative z-10 w-full h-[196px] bg-white text-neutral-900 px-4 py-4 shadow-md flex flex-col justify-between">
+        {/* Large Double Quote Mark */}
+        <div
+          className="text-2xl sm:text-3xl font-black leading-none text-neutral-900 select-none"
+          aria-hidden="true"
+        >
+          &ldquo;&ldquo;
+        </div>
+
+        <p className="text-xs sm:text-[13px] text-neutral-800 leading-relaxed text-center font-normal px-1 line-clamp-4">
+          &ldquo;{review.quote}&rdquo;
+        </p>
+
+        <div className="pt-2 text-center space-y-0.5">
+          <div className="text-amber-500 text-xs tracking-widest" aria-label="5 out of 5 stars">
+            ★★★★★
+          </div>
+          <div className="text-xs sm:text-[13px] font-semibold text-neutral-900">
+            ~ {review.name}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewMarqueeRow({
+  reviews,
+  direction,
+  keyPrefix,
+}: {
+  reviews: CustomerReviewItem[];
+  direction: "ltr" | "rtl";
+  keyPrefix: string;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const stateRef = useRef<{
+    offset: number;
+    initialized: boolean;
+    dragging: boolean;
+    lastX: number;
+  }>({
+    offset: 0,
+    initialized: false,
+    dragging: false,
+    lastX: 0,
+  });
+
+  useEffect(() => {
+    let rafId = 0;
+    let prevTime = performance.now();
+    const speedPxPerSec = 48;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0, (now - prevTime) / 1000));
+      prevTime = now;
+
+      const el = trackRef.current;
+      if (el) {
+        const halfWidth = el.scrollWidth / 2;
+        if (halfWidth > 0) {
+          const st = stateRef.current;
+          if (!st.initialized) {
+            st.offset = direction === "ltr" ? -halfWidth : 0;
+            st.initialized = true;
+          }
+
+          if (!st.dragging) {
+            st.offset += (direction === "ltr" ? 1 : -1) * speedPxPerSec * dt;
+          }
+
+          // Wrap cleanly within [-halfWidth, 0)
+          while (st.offset >= 0) st.offset -= halfWidth;
+          while (st.offset < -halfWidth) st.offset += halfWidth;
+
+          el.style.transform = `translate3d(${st.offset.toFixed(2)}px, 0, 0)`;
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [direction]);
+
+  return (
+    <div
+      className="w-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
+      onPointerDown={(e) => {
+        stateRef.current.dragging = true;
+        stateRef.current.lastX = e.clientX;
+      }}
+      onPointerMove={(e) => {
+        if (!stateRef.current.dragging) return;
+        const dx = e.clientX - stateRef.current.lastX;
+        stateRef.current.lastX = e.clientX;
+        stateRef.current.offset += dx;
+      }}
+      onPointerUp={() => {
+        stateRef.current.dragging = false;
+      }}
+      onPointerCancel={() => {
+        stateRef.current.dragging = false;
+      }}
+      onPointerLeave={() => {
+        stateRef.current.dragging = false;
+      }}
+    >
+      <div
+        ref={trackRef}
+        className="flex gap-5 pr-5 w-max will-change-transform"
+      >
+        {[...reviews, ...reviews].map((rev, idx) => (
+          <ReviewQuoteCard key={`${keyPrefix}-${rev.name}-${idx}`} review={rev} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function HomeShowcaseExtraSections() {
   return (
@@ -241,6 +491,39 @@ export function HomeShowcaseExtraSections() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 3: CUSTOMER REVIEWS (2 Rows x 10 Reviews, Continuous Opposite Marquee)
+          ===================================================================== */}
+      <section className="w-full bg-[#0a0b0e] text-white border-t border-neutral-800/80 py-14 sm:py-20 relative z-20 overflow-hidden">
+        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 mb-10 text-center space-y-2">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FFE600] block">
+            VERIFIED CLIENT TESTIMONIALS
+          </span>
+          <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-bold text-white tracking-tight leading-tight">
+            What Our <span className="text-[#FFE600]">Customers Say</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-300 max-w-2xl mx-auto font-normal">
+            Trusted by tourists, executives, and supercar enthusiasts across Dubai &amp; the UAE.
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          {/* Row 1: 10 Reviews moving continuously Left to Right */}
+          <ReviewMarqueeRow
+            reviews={REVIEWS_ROW_1_LTR}
+            direction="ltr"
+            keyPrefix="ltr"
+          />
+
+          {/* Row 2: 10 Reviews moving continuously Right to Left */}
+          <ReviewMarqueeRow
+            reviews={REVIEWS_ROW_2_RTL}
+            direction="rtl"
+            keyPrefix="rtl"
+          />
         </div>
       </section>
     </>

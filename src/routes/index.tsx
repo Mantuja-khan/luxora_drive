@@ -20,6 +20,7 @@ import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/Car
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { InstagramReelsSection } from "@/components/InstagramReelsSection";
 import { HomeShowcaseExtraSections } from "@/components/HomeShowcaseExtraSections";
+import { HomeBlogsMarqueeSection } from "@/components/HomeBlogsMarqueeSection";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -1048,7 +1049,6 @@ function CarShowcasePage() {
   const [transitionDirection, setTransitionDirection] = useState<"next" | "prev">("next");
   const [animKey, setAnimKey] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
-  const [isBlogsHintOpen, setIsBlogsHintOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [heroSearchQuery, setHeroSearchQuery] = useState("");
   const [isHeroSearchOpen, setIsHeroSearchOpen] = useState(false);
@@ -1693,18 +1693,13 @@ function CarShowcasePage() {
                 OUR SERVICES
               </Link>
 
-              <button
-                type="button"
-                onClick={() => setIsBlogsHintOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between text-left uppercase hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80 cursor-pointer"
+              <Link
+                to="/blogs"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hover:text-[#FFE600] transition-colors py-2.5 border-b border-neutral-800/80"
               >
-                <span>BLOGS</span>
-                {isBlogsHintOpen && (
-                  <span className="text-[10px] font-medium text-[#FFE600] bg-neutral-900 border border-neutral-700 px-2 py-0.5">
-                    Coming Soon
-                  </span>
-                )}
-              </button>
+                BLOGS
+              </Link>
 
               <Link
                 to="/contact"
@@ -1973,50 +1968,9 @@ function CarShowcasePage() {
             <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
               SERVICES
             </Link>
-            <div
-              className="relative flex items-center"
-              onMouseEnter={() => setIsBlogsHintOpen(true)}
-              onMouseLeave={() => setIsBlogsHintOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setIsBlogsHintOpen((prev) => !prev)}
-                className="uppercase font-normal hover:text-white transition-colors cursor-pointer py-1"
-              >
-                BLOGS
-              </button>
-
-              {isBlogsHintOpen && (
-                <div
-                  className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-[70] pointer-events-none flex flex-col items-center animate-in fade-in duration-150"
-                  role="status"
-                >
-                  <div className="-mb-0.5 text-[#FFE600]">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 18"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M8 16V2M8 2L2 8M8 2L14 8"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div className="bg-[#0d0f17]/95 backdrop-blur-md border border-neutral-700/80 px-3 py-1.5 shadow-2xl whitespace-nowrap">
-                    <span className="text-[11px] font-medium text-white tracking-wide normal-case">
-                      Coming Soon
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+            <Link to="/blogs" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+              BLOGS
+            </Link>
             <Link
               to="/contact"
               className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
@@ -3371,45 +3325,63 @@ function CarShowcasePage() {
             />
           </div>
 
-          {/* 3 Premium Service Cards */}
+          {/* 3 Premium Service Cards (Synced with Services Page, Middle Corporate card kept with linked bold keywords) */}
           <div className="w-full">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-              {/* Service 1: Private & Chauffeur Driven Car Rental */}
+              {/* Service 1 (From Services Page #01): Luxury Car Rentals */}
               <div className="bg-[#13151d] text-white p-6 sm:p-8 rounded-none border border-neutral-800 shadow-[7px_7px_0px_#FFE600] flex flex-col items-center text-center transition-transform hover:-translate-y-1 duration-300">
                 <h3 className="font-bold text-base sm:text-lg text-white mb-3 tracking-tight">
-                  Private & Chauffeur Driven Rental
+                  Luxury Car Rentals
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal">
-                  Experience ultimate privacy, luxury, and comfort with our bespoke{" "}
-                  <strong className="text-white font-bold">private chauffeur hire in Dubai</strong>.
-                  Whether arriving at Dubai International Airport or attending high-profile events, our certified
-                  multilingual chauffeurs and prestige fleet guarantee punctual, first-class journeys 24/7.
+                  Explore Dubai in style with our exclusive collection of{" "}
+                  <Link
+                    to="/categories/$categorySlug"
+                    params={{ categorySlug: "rent-luxury" }}
+                    className="text-white font-bold hover:text-[#FFE600] underline underline-offset-4 decoration-[#FFE600]/60 transition-colors"
+                  >
+                    luxury car rental in Dubai
+                  </Link>
+                  . From iconic premium SUVs to elegant executive cars, choose the perfect vehicle for holidays,
+                  business trips, weekend escapes and everyday luxury.
                 </p>
               </div>
 
-              {/* Service 2: Corporate & Business Car Rental */}
+              {/* Service 2 (Middle kept as Corporate & Business Car Rental with clickable linked bold text) */}
               <div className="bg-[#13151d] text-white p-6 sm:p-8 rounded-none border border-neutral-800 shadow-[7px_7px_0px_#FFE600] flex flex-col items-center text-center transition-transform hover:-translate-y-1 duration-300">
                 <h3 className="font-bold text-base sm:text-lg text-white mb-3 tracking-tight">
-                  Corporate & Business Car Rental
+                  Corporate &amp; Business Car Rental
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal">
                   Command respect at every meeting with our dedicated{" "}
-                  <strong className="text-white font-bold">business car rental in Dubai</strong>.
-                  Choose from prestigious Mercedes S-Class, BMW 7 Series, and Rolls-Royce models with flexible
-                  corporate invoicing, long-term leasing advantages, and priority doorstep delivery to your office or hotel.
+                  <Link
+                    to="/services"
+                    className="text-white font-bold hover:text-[#FFE600] underline underline-offset-4 decoration-[#FFE600]/60 transition-colors"
+                  >
+                    business car rental in Dubai
+                  </Link>
+                  . Choose from prestigious Mercedes S-Class, BMW 7 Series, and Rolls-Royce models with flexible
+                  corporate invoicing, long-term leasing advantages, and priority doorstep delivery to your office or
+                  hotel.
                 </p>
               </div>
 
-              {/* Service 3: Desert Safari & Luxury SUV Tours */}
+              {/* Service 3 (From Services Page #02/#03): Supercar Rentals */}
               <div className="bg-[#13151d] text-white p-6 sm:p-8 rounded-none border border-neutral-800 shadow-[7px_7px_0px_#FFE600] flex flex-col items-center text-center transition-transform hover:-translate-y-1 duration-300">
                 <h3 className="font-bold text-base sm:text-lg text-white mb-3 tracking-tight">
-                  Desert Safari & Luxury SUV Tours
+                  Supercar Rentals
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed font-normal">
-                  Embark on thrilling UAE desert adventures with our elite{" "}
-                  <strong className="text-white font-bold">desert safari & SUV hire service</strong>.
-                  Command high-performance Mercedes-AMG G63s, Range Rover Autobiographies, and custom Nissan Patrols
-                  engineered for peerless desert dune exploration and luxurious cross-emirate road trips.
+                  Experience the thrill of driving some of the world&rsquo;s most exciting vehicles with our{" "}
+                  <Link
+                    to="/categories/$categorySlug"
+                    params={{ categorySlug: "rent-supercars" }}
+                    className="text-white font-bold hover:text-[#FFE600] underline underline-offset-4 decoration-[#FFE600]/60 transition-colors"
+                  >
+                    supercar rentals in Dubai
+                  </Link>
+                  . Discover exceptional performance, breathtaking design and an unforgettable driving experience for
+                  those who appreciate power, prestige and exclusivity.
                 </p>
               </div>
             </div>
@@ -3541,6 +3513,9 @@ function CarShowcasePage() {
           </div>
         </div>
       </section>
+
+      {/* Latest Blogs Continuous Right-to-Left Strip below Map */}
+      <HomeBlogsMarqueeSection />
 
       {/* Unified Site Footer (shared across all pages) */}
       <SiteFooter />

@@ -2361,6 +2361,7 @@ function AdminDashboardPage() {
                 <h2 className="text-base font-black text-white uppercase tracking-wider font-poster flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#FFE600]" /> Manage Fleet Categories ({categories.length})
                 </h2>
+                
                 <p className="text-xs text-neutral-400 mt-0.5">
                   Create categories with custom car images to show on the homepage, and assign cars to them.
                 </p>

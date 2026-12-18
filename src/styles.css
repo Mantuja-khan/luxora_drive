@@ -222,6 +222,38 @@
   }
 }
 
+/* Continuous dual-direction customer reviews marquee */
+@keyframes luxora-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes luxora-marquee-rtl {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-luxora-marquee-ltr {
+  animation: luxora-marquee-ltr 55s linear infinite;
+}
+
+.animate-luxora-marquee-rtl {
+  animation: luxora-marquee-rtl 55s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-luxora-marquee-ltr,
+.marquee-wrapper:hover .animate-luxora-marquee-rtl {
+  animation-play-state: paused;
+}
+
 /* Custom sleek scrollbar for description */
 .scrollbar-thin::-webkit-scrollbar {
   width: 5px;
