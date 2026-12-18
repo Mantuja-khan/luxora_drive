@@ -3278,13 +3278,6 @@ function CarShowcasePage() {
                 </span>
               </li>
             </ul>
-            <div className="pt-2">
-              <Button
-                onClick={() => setBookingCar(fleet[2])}
-                className="bg-[#FFE600] hover:bg-[#FACC15] text-neutral-950 font-black text-xs sm:text-sm px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl shadow-lg cursor-pointer transition-transform hover:scale-105 active:scale-95">
-                <Key className="w-4 h-4 mr-1.5" /> CUSTOMIZE MY RENTAL PLAN
-              </Button>
-            </div>
           </div>
         </div>
       </section>

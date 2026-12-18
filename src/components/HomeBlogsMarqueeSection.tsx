@@ -96,8 +96,8 @@ export function HomeBlogsMarqueeSection() {
       id="blogs"
       className="w-full bg-[#07080b] text-white border-t border-neutral-800/80 py-14 sm:py-20 relative z-20 overflow-hidden"
     >
-      <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
+      <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 mb-8 sm:mb-10 flex flex-row items-end justify-between gap-3">
+        <div className="space-y-1.5 min-w-0">
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FFE600] block">
             LUXORA DRIVE JOURNAL
           </span>
@@ -108,9 +108,10 @@ export function HomeBlogsMarqueeSection() {
 
         <Link
           to="/blogs"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFE600] hover:bg-white text-black text-xs font-semibold uppercase tracking-wider transition-colors self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 bg-[#FFE600] hover:bg-white text-black text-xs font-semibold uppercase tracking-wider transition-colors shrink-0"
         >
-          <span>View All Blogs</span>
+          <span className="sm:hidden">More</span>
+          <span className="hidden sm:inline">View All Blogs</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

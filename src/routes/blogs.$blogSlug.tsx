@@ -73,7 +73,7 @@ export function BlogDetailPage() {
       />
 
       <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-12">
-        <article className="w-full max-w-[1600px] mx-auto space-y-8">
+        <article className="w-full space-y-8">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-xs text-neutral-400 flex-wrap">
             <Link to="/" className="hover:text-[#FFE600] transition-colors">
@@ -95,16 +95,16 @@ export function BlogDetailPage() {
           </h1>
 
           {/* Full-Width Cover Image */}
-          <div className="w-full bg-[#0d0f16] border border-neutral-800 overflow-hidden shadow-2xl flex items-center justify-center">
+          <div className="w-full overflow-hidden flex items-center justify-center">
             <img
               src={blog.image}
               alt={blog.title}
-              className="w-full max-h-[560px] object-contain object-center"
+              className="w-full max-h-[580px] object-contain object-center"
             />
           </div>
 
-          {/* Full-Width Blog Body */}
-          <div className="w-full bg-[#11131b] border border-neutral-800 p-5 sm:p-8 lg:p-10 space-y-8 text-sm sm:text-base text-neutral-200 leading-relaxed select-text">
+          {/* Full-Width Box-Free Blog Body */}
+          <div className="w-full space-y-8 text-sm sm:text-base text-neutral-200 leading-relaxed select-text">
             {/* Intro Paragraphs */}
             <div className="space-y-4">
               {blog.content.map((para, idx) => (
@@ -114,7 +114,7 @@ export function BlogDetailPage() {
 
             {/* Structured Sections */}
             {blog.sections?.map((sec, secIdx) => (
-              <section key={secIdx} className="space-y-4 pt-4 border-t border-neutral-800/80">
+              <section key={secIdx} className="space-y-4 pt-6 border-t border-neutral-800/80">
                 <h2 className="text-xl sm:text-2xl font-semibold text-white border-l-4 border-[#FFE600] pl-3.5 leading-snug">
                   {sec.heading}
                 </h2>
@@ -130,11 +130,11 @@ export function BlogDetailPage() {
                 )}
 
                 {sec.bullets && sec.bullets.length > 0 && (
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 pt-1">
                     {sec.bullets.map((b, bIdx) => (
                       <li
                         key={bIdx}
-                        className="bg-[#181b25] border border-neutral-800/80 px-4 py-2.5 text-sm sm:text-base text-neutral-100 flex items-start gap-2.5"
+                        className="text-sm sm:text-base text-neutral-100 flex items-start gap-2.5"
                       >
                         <span className="w-2 h-2 mt-2 bg-[#FFE600] shrink-0" />
                         <span>{b}</span>
@@ -144,12 +144,12 @@ export function BlogDetailPage() {
                 )}
 
                 {sec.table && (
-                  <div className="w-full overflow-x-auto border border-neutral-800 bg-[#151822]">
+                  <div className="w-full overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-[#FFE600] text-black text-xs sm:text-sm uppercase tracking-wider">
                           {sec.table.headers.map((hdr, hIdx) => (
-                            <th key={hIdx} className="px-4 py-3 font-semibold border-b border-black/15">
+                            <th key={hIdx} className="px-4 py-3 font-semibold">
                               {hdr}
                             </th>
                           ))}
@@ -157,7 +157,7 @@ export function BlogDetailPage() {
                       </thead>
                       <tbody className="divide-y divide-neutral-800 text-sm sm:text-base">
                         {sec.table.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="hover:bg-[#1b1f2c] transition-colors">
+                          <tr key={rIdx} className="hover:bg-white/[0.03] transition-colors">
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
@@ -178,7 +178,7 @@ export function BlogDetailPage() {
                 {sec.subsections && sec.subsections.length > 0 && (
                   <div className="space-y-6 pt-2">
                     {sec.subsections.map((sub, subIdx) => (
-                      <div key={subIdx} className="bg-[#151822] border border-neutral-800/90 p-5 space-y-3">
+                      <div key={subIdx} className="space-y-3 pt-2">
                         {sub.subheading && (
                           <h3 className="text-base sm:text-lg font-semibold text-[#FFE600]">
                             {sub.subheading}
@@ -190,7 +190,7 @@ export function BlogDetailPage() {
                           </p>
                         ))}
                         {sub.bullets && sub.bullets.length > 0 && (
-                          <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                          <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 pt-1">
                             {sub.bullets.map((sb, sbIdx) => (
                               <li
                                 key={sbIdx}
@@ -203,9 +203,9 @@ export function BlogDetailPage() {
                           </ul>
                         )}
                         {(sub.pros?.length || sub.cons?.length) && (
-                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
                             {sub.pros && sub.pros.length > 0 && (
-                              <div className="bg-emerald-950/30 border border-emerald-800/50 p-4 space-y-2.5">
+                              <div className="space-y-2.5">
                                 <h4 className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                                   Pros
                                 </h4>
@@ -213,7 +213,7 @@ export function BlogDetailPage() {
                                   {sub.pros.map((pro, pIdx) => (
                                     <li
                                       key={pIdx}
-                                      className="flex items-start gap-2 text-sm text-neutral-100"
+                                      className="flex items-start gap-2 text-sm sm:text-base text-neutral-100"
                                     >
                                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
                                       <span>{pro}</span>
@@ -223,7 +223,7 @@ export function BlogDetailPage() {
                               </div>
                             )}
                             {sub.cons && sub.cons.length > 0 && (
-                              <div className="bg-rose-950/30 border border-rose-800/50 p-4 space-y-2.5">
+                              <div className="space-y-2.5">
                                 <h4 className="text-xs font-semibold uppercase tracking-wider text-rose-400">
                                   Cons
                                 </h4>
@@ -231,7 +231,7 @@ export function BlogDetailPage() {
                                   {sub.cons.map((con, cIdx) => (
                                     <li
                                       key={cIdx}
-                                      className="flex items-start gap-2 text-sm text-neutral-100"
+                                      className="flex items-start gap-2 text-sm sm:text-base text-neutral-100"
                                     >
                                       <span className="text-rose-400 font-bold shrink-0">✕</span>
                                       <span>{con}</span>
@@ -258,11 +258,11 @@ export function BlogDetailPage() {
                 )}
 
                 {sec.items && sec.items.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 pt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-6 gap-y-2.5 pt-2">
                     {sec.items.map((item, itemIdx) => (
                       <div
                         key={itemIdx}
-                        className="bg-[#181b25] border border-neutral-800/90 hover:border-[#FFE600]/60 px-3.5 py-2.5 text-sm text-neutral-100 flex items-center gap-2.5 transition-colors"
+                        className="text-sm sm:text-base text-neutral-100 flex items-center gap-2.5"
                       >
                         <span className="w-1.5 h-1.5 bg-[#FFE600] shrink-0" />
                         <span>{item}</span>
@@ -352,7 +352,7 @@ export function BlogDetailPage() {
         </article>
 
         {/* More Blogs */}
-        <section className="w-full max-w-[1600px] mx-auto mt-14 pt-10 border-t border-neutral-800 space-y-6">
+        <section className="w-full mt-14 pt-10 border-t border-neutral-800 space-y-6">
           <h2 className="text-xl sm:text-2xl font-semibold text-white uppercase tracking-tight">
             More From <span className="text-[#FFE600]">Luxora Blogs</span>
           </h2>
