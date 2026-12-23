@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef } from "react";
 
 interface Snowflake {
   x: number;
@@ -13,55 +12,67 @@ interface Snowflake {
 }
 
 /**
- * Full-page slow winter snowfall rendered into document.body via React Portal
- * so parent transforms/overflow on sections cannot hide it. Spans from hero
- * all the way to footer with pointer-events disabled.
+ * Hero-scoped slow winter snowfall rendered inside its parent relative container.
+ * Adapts to the exact container size via ResizeObserver so snow stays strictly
+ * inside the Hero section and never overlays lower page sections.
  */
 export function SnowfallOverlay() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted || typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let width = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
-    let height = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+    let width = Math.max(parent.clientWidth || window.innerWidth, 1);
+    let height = Math.max(parent.clientHeight || 400, 1);
 
-    const resize = () => {
-      width = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
-      height = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-
-    const flakeCount = width < 768 ? 22 : 42;
     const createFlake = (randomY: boolean): Snowflake => ({
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -12 - Math.random() * 30,
+      y: randomY ? Math.random() * height : -12 - Math.random() * 24,
       radius: 1.5 + Math.random() * 2.2,
       // Slow, gentle winter fall speed (~15 to 45 px/sec at 60fps)
       speedY: 0.24 + Math.random() * 0.52,
       speedX: (Math.random() - 0.5) * 0.2,
       driftPhase: Math.random() * Math.PI * 2,
       driftSpeed: 0.004 + Math.random() * 0.009,
-      opacity: 0.45 + Math.random() * 0.4,
+      opacity: 0.45 + Math.random() * 0.42,
     });
 
-    const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => createFlake(true));
+    const targetCount = () => (width < 768 ? 24 : 42);
+    let flakes: Snowflake[] = [];
+
+    const syncSize = () => {
+      const nextW = Math.max(parent.clientWidth || window.innerWidth, 1);
+      const nextH = Math.max(parent.clientHeight || 360, 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      width = nextW;
+      height = nextH;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = targetCount();
+      if (flakes.length === 0) {
+        flakes = Array.from({ length: count }, () => createFlake(true));
+      } else if (flakes.length < count) {
+        while (flakes.length < count) flakes.push(createFlake(true));
+      } else if (flakes.length > count) {
+        flakes.length = count;
+      }
+    };
+
+    syncSize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => syncSize()) : null;
+    resizeObserver?.observe(parent);
+    window.addEventListener("resize", syncSize, { passive: true });
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -106,25 +117,23 @@ export function SnowfallOverlay() {
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", syncSize);
     };
-  }, [mounted]);
+  }, []);
 
-  if (!mounted || typeof document === "undefined") return null;
-
-  return createPortal(
+  return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
       style={{
-        position: "fixed",
+        position: "absolute",
         inset: 0,
-        width: "100vw",
-        height: "100vh",
+        width: "100%",
+        height: "100%",
         pointerEvents: "none",
-        zIndex: 45,
+        zIndex: 25,
       }}
-    />,
-    document.body
+    />
   );
 }

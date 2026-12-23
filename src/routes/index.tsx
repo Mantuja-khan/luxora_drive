@@ -1325,7 +1325,6 @@ function CarShowcasePage() {
         introPhase === "tearing" ? "animate-paper-reveal" : ""
       }`}
     >
-      {USE_TEMPORARY_CHRISTMAS_HERO && <SnowfallOverlay />}
       {/* 
         Intro Loading Animation & Page Tear Transition ("Pages jaise fat rha ho"):
         - Fullscreen pure black view displaying loading.gif
@@ -2139,7 +2138,7 @@ function CarShowcasePage() {
 
         {USE_TEMPORARY_CHRISTMAS_HERO ? (
           <div className="relative z-30 w-full bg-[#07080b] overflow-visible">
-            <div className="w-full overflow-hidden">
+            <div className="relative w-full overflow-hidden">
               <img
                 src={heroChristmasMobile}
                 alt="Merry Christmas from Luxora Drive Dubai"
@@ -2154,6 +2153,7 @@ function CarShowcasePage() {
                 decoding="async"
                 className="hidden md:block w-full h-auto object-cover select-none"
               />
+              <SnowfallOverlay />
             </div>
 
             {/* Hero Car Search Bar positioned ON the bottom snow strip of the hero image without overlapping the cars */}
