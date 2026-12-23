@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Tracks vertical scroll direction for auto-hiding the navbar on scroll-down
- * and revealing it whenever the user scrolls back up (even from the page bottom).
+ * Tracks vertical scroll state for transitioning the transparent hero navbar
+ * into its dark sticky state while keeping it visible on scroll.
  */
 export function useNavbarScroll(onScrollDown?: () => void) {
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
+  const [isNavbarVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const onScrollDownRef = useRef(onScrollDown);
   onScrollDownRef.current = onScrollDown;
@@ -19,21 +19,11 @@ export function useNavbarScroll(onScrollDown?: () => void) {
       const currentY = Math.max(0, window.scrollY || 0);
       setIsScrolled(currentY > 40);
 
-      if (currentY <= 30) {
-        setIsNavbarVisible(true);
-        lastScrollY = currentY;
-        return;
-      }
-
       const delta = currentY - lastScrollY;
       if (delta > 6) {
-        setIsNavbarVisible(false);
         onScrollDownRef.current?.();
-        lastScrollY = currentY;
-      } else if (delta < -6) {
-        setIsNavbarVisible(true);
-        lastScrollY = currentY;
       }
+      lastScrollY = currentY;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });

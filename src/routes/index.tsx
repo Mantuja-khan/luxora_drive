@@ -76,6 +76,11 @@ import luxoraLogo from "@/assets/luxora-logo.png";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import loadingWebp from "@/assets/loading.webp";
 import heroVideo from "@/assets/herovideo.mp4";
+import heroChristmasDesktop from "@/assets/hero-christmas-desktop.webp";
+import heroChristmasMobile from "@/assets/hero-christmas-mobile.webp";
+
+// Temporarily show festive Christmas hero images (mobile + desktop) without video or hero overlay content
+const USE_TEMPORARY_CHRISTMAS_HERO = true;
 
 
 
@@ -1721,28 +1726,35 @@ function CarShowcasePage() {
         - Swipe / Drag gesture interactive studio
       */}
       <section
-        className="car-showroom-fullscreen min-h-screen w-full flex flex-col justify-between select-none relative overflow-x-clip z-30"
+        id="home"
+        className={
+          USE_TEMPORARY_CHRISTMAS_HERO
+            ? "w-full flex flex-col bg-[#07080b] select-none relative overflow-x-clip z-30"
+            : "car-showroom-fullscreen min-h-screen w-full flex flex-col justify-between select-none relative overflow-x-clip z-30"
+        }
       >
         {/* 
-          Background Hero Video:
+          Background Hero Video (temporarily hidden when USE_TEMPORARY_CHRISTMAS_HERO is enabled):
           - Plays seamlessly behind the luxury hero stage
           - On large screens (lg, xl, 2xl), precisely focused on the car
         */}
-        <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            className="w-full h-full object-cover object-center lg:object-[50%_62%] xl:object-[50%_58%] 2xl:object-[50%_55%] scale-100 lg:scale-105 transition-all duration-700 opacity-85"
-          >
-            <source src={heroVideo} type="video/mp4" />
-          </video>
-          {/* Subtle cinematic gradient overlays: light & balanced so video stays visible and vibrant */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07080b]/90 via-black/40 to-[#07080b]/50" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.5)_90%)]" />
-        </div>
+        {!USE_TEMPORARY_CHRISTMAS_HERO && (
+          <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              className="w-full h-full object-cover object-center lg:object-[50%_62%] xl:object-[50%_58%] 2xl:object-[50%_55%] scale-100 lg:scale-105 transition-all duration-700 opacity-85"
+            >
+              <source src={heroVideo} type="video/mp4" />
+            </video>
+            {/* Subtle cinematic gradient overlays: light & balanced so video stays visible and vibrant */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#07080b]/90 via-black/40 to-[#07080b]/50" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.5)_90%)]" />
+          </div>
+        )}
 
         {/* 
         Navbar: Fully transparent (no background color, no glass blur, completely transparent)
@@ -1753,10 +1765,12 @@ function CarShowcasePage() {
           className={`fixed top-0 left-0 right-0 z-50 w-full px-4 sm:px-8 lg:px-12 py-4 sm:py-5 flex items-center justify-between transition-all duration-300 ease-out ${
             isHomeNavScrolled
               ? "bg-[#0a0c14]/95 backdrop-blur-md border-b border-neutral-800/90 shadow-2xl"
-              : "bg-transparent border-none shadow-none backdrop-blur-none"
+              : USE_TEMPORARY_CHRISTMAS_HERO
+                ? "bg-white/65 backdrop-blur-md border-b border-white/40 shadow-sm"
+                : "bg-transparent border-none shadow-none backdrop-blur-none"
           } ${isHomeNavVisible || isMobileMenuOpen ? "translate-y-0" : "-translate-y-full pointer-events-none"}`}
         >
-          {/* Brand Logo: Clean white logo without extra text */}
+          {/* Brand Logo: Dark logo over translucent frosty bar at y=0; white logo on scrolled dark header */}
           <a
             href="#home"
             onClick={() => clearPriceFilter()}
@@ -1766,22 +1780,35 @@ function CarShowcasePage() {
             aria-label="Luxora Drive Home"
           >
             <img
-              src={luxoraLogoWhite}
+              src={USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? luxoraLogo : luxoraLogoWhite}
               alt="Luxora Drive"
               className="h-8 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
             />
           </a>
 
-          {/* Full Desktop Navigation: ALL CAPITAL, NOT BOLD, NO ICONS */}
-          <nav className="hidden xl:flex items-center gap-6 lg:gap-7 text-xs font-normal tracking-wider text-neutral-300">
+          {/* Full Desktop Navigation: Black text over transparent festive hero at y=0; light text on scrolled dark header */}
+          <nav
+            className={`hidden xl:flex items-center gap-6 lg:gap-7 text-xs tracking-wider transition-colors ${
+              USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled
+                ? "text-black font-medium"
+                : "text-neutral-300 font-normal"
+            }`}
+          >
             <a
               href="#home"
               onClick={() => clearPriceFilter()}
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+              }`}
             >
               HOME
             </a>
-            <Link to="/about" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            <Link
+              to="/about"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+              }`}
+            >
               ABOUT US
             </Link>
 
@@ -1794,12 +1821,15 @@ function CarShowcasePage() {
               <button
                 type="button"
                 onClick={() => setIsBrandsDropdownOpen((prev) => !prev)}
-                className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
+                className={`uppercase transition-colors cursor-pointer flex items-center gap-1 py-1 ${
+                  USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+                }`}
               >
                 <span>BRAND</span>
                 <ChevronDown
-                  className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isBrandsDropdownOpen ? "rotate-180" : ""
-                    }`}
+                  className={`w-3 h-3 transition-transform duration-200 ${
+                    USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-neutral-400"
+                  } ${isBrandsDropdownOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -1859,14 +1889,20 @@ function CarShowcasePage() {
 
             <Link
               to="/flash-deals"
-              className="uppercase font-normal text-[#FFE600] hover:text-amber-400 transition-colors cursor-pointer"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled
+                  ? "text-black hover:text-neutral-700"
+                  : "font-normal text-[#FFE600] hover:text-amber-400"
+              }`}
             >
               DEALS
             </Link>
 
             <Link
               to="/lease-to-own"
-              className="uppercase font-normal hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className={`uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+              }`}
             >
               LEASE TO OWN
             </Link>
@@ -1880,12 +1916,15 @@ function CarShowcasePage() {
               <button
                 type="button"
                 onClick={() => setIsCategoriesDropdownOpen((prev) => !prev)}
-                className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
+                className={`uppercase transition-colors cursor-pointer flex items-center gap-1 py-1 ${
+                  USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+                }`}
               >
                 <span>CATEGORIES</span>
                 <ChevronDown
-                  className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isCategoriesDropdownOpen ? "rotate-180" : ""
-                    }`}
+                  className={`w-3 h-3 transition-transform duration-200 ${
+                    USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-neutral-400"
+                  } ${isCategoriesDropdownOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -1926,13 +1965,15 @@ function CarShowcasePage() {
               <button
                 type="button"
                 onClick={() => setIsLocationsDropdownOpen((prev) => !prev)}
-                className="uppercase font-normal hover:text-white transition-colors cursor-pointer flex items-center gap-1 py-1"
+                className={`uppercase transition-colors cursor-pointer flex items-center gap-1 py-1 ${
+                  USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+                }`}
               >
                 <span>LOCATIONS</span>
                 <ChevronDown
-                  className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${
-                    isLocationsDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`w-3 h-3 transition-transform duration-200 ${
+                    USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-neutral-400"
+                  } ${isLocationsDropdownOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -1965,15 +2006,29 @@ function CarShowcasePage() {
                 </div>
               )}
             </div>
-            <Link to="/services" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            <Link
+              to="/services"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+              }`}
+            >
               SERVICES
             </Link>
-            <Link to="/blogs" className="uppercase font-normal hover:text-white transition-colors cursor-pointer">
+            <Link
+              to="/blogs"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "hover:text-neutral-700" : "hover:text-white"
+              }`}
+            >
               BLOGS
             </Link>
             <Link
               to="/contact"
-              className="uppercase font-normal text-[#FFE600] hover:text-white transition-colors cursor-pointer"
+              className={`uppercase transition-colors cursor-pointer ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled
+                  ? "text-black hover:text-neutral-700"
+                  : "font-normal text-[#FFE600] hover:text-white"
+              }`}
             >
               CONTACT
             </Link>
@@ -1986,6 +2041,7 @@ function CarShowcasePage() {
               activeCurrency={selectedCurrency}
               onCurrencyChange={setSelectedCurrency}
               canShowIntroHint={introPhase === "done"}
+              lightSurface={USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled}
             />
 
             {/* Currency Switcher Dropdown (Hover + Click like Categories) */}
@@ -1998,13 +2054,18 @@ function CarShowcasePage() {
               <button
                 type="button"
                 onClick={() => setIsCurrencyDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 text-xs font-normal uppercase px-3 py-1.5 rounded-none border border-neutral-700 shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95"
+                className={`flex items-center gap-1.5 text-xs uppercase px-3 py-1.5 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 ${
+                  USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled
+                    ? "bg-transparent hover:bg-black/10 text-black font-medium border-black/30"
+                    : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 font-normal border-neutral-700"
+                }`}
               >
                 <span className="xl:hidden">{currentCurrencyConfig.flag}</span>
                 <span>{currentCurrencyConfig.code}</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${isCurrencyDropdownOpen ? "rotate-180" : ""
-                    }`}
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-neutral-400"
+                  } ${isCurrencyDropdownOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -2048,21 +2109,147 @@ function CarShowcasePage() {
               type="button"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle Navigation Menu"
-              className="xl:hidden w-9 h-9 rounded-xl bg-neutral-900/90 hover:bg-neutral-800 text-white border border-neutral-700 shadow-xs flex items-center justify-center cursor-pointer"
+              className={`xl:hidden w-9 h-9 rounded-xl border shadow-xs flex items-center justify-center cursor-pointer transition-colors ${
+                USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled
+                  ? "bg-transparent hover:bg-black/10 text-black border-black/30"
+                  : "bg-neutral-900/90 hover:bg-neutral-800 text-white border-neutral-700"
+              }`}
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5 text-white" /> : <Menu className="w-5 h-5 text-white" />}
+              {isMobileMenuOpen ? (
+                <X className={`w-5 h-5 ${USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-white"}`} />
+              ) : (
+                <Menu className={`w-5 h-5 ${USE_TEMPORARY_CHRISTMAS_HERO && !isHomeNavScrolled ? "text-black" : "text-white"}`} />
+              )}
             </button>
           </div>
         </header>
-        <div className="h-[68px] sm:h-[78px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
 
-        {/* 
-          Hero Center Stage:
-          - LUXORA DRIVE in large font
-          - Tagline below
-          - Little description below tagline
-          - Two action buttons below description
-        */}
+        {USE_TEMPORARY_CHRISTMAS_HERO ? (
+          <div className="hidden md:block h-[74px] lg:h-[80px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
+        ) : (
+          <div className="h-[68px] sm:h-[78px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
+        )}
+
+        {USE_TEMPORARY_CHRISTMAS_HERO ? (
+          <div className="relative z-30 w-full bg-[#07080b] overflow-visible">
+            <div className="w-full overflow-hidden">
+              <img
+                src={heroChristmasMobile}
+                alt="Merry Christmas from Luxora Drive Dubai"
+                fetchPriority="high"
+                decoding="async"
+                className="block md:hidden w-full h-auto object-cover select-none"
+              />
+              <img
+                src={heroChristmasDesktop}
+                alt="Merry Christmas from Luxora Drive Dubai"
+                fetchPriority="high"
+                decoding="async"
+                className="hidden md:block w-full h-auto object-cover select-none"
+              />
+            </div>
+
+            {/* Hero Car Search Bar positioned ON the bottom snow strip of the hero image without overlapping the cars */}
+            <div className="absolute inset-x-0 bottom-20 sm:bottom-24 md:bottom-4 lg:bottom-5 z-40 px-4 sm:px-8">
+              <div ref={heroSearchRef} className="w-full max-w-md sm:max-w-lg lg:max-w-xl mx-auto relative z-40">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (heroSearchResults.length > 0 && heroSearchResults[0]) {
+                      setIsHeroSearchOpen(false);
+                      navigate({ to: "/cars/$carId", params: { carId: heroSearchResults[0].id } });
+                    } else {
+                      setIsHeroSearchOpen(true);
+                    }
+                  }}
+                  className="flex items-center w-full bg-[#0d0f17]/90 backdrop-blur-md border border-neutral-700/80 focus-within:border-[#FFE600] shadow-2xl transition-colors"
+                >
+                  <Search className="w-4 h-4 text-[#FFE600] ml-3 sm:ml-3.5 shrink-0" />
+                  <input
+                    type="text"
+                    value={heroSearchQuery}
+                    onFocus={() => setIsHeroSearchOpen(true)}
+                    onChange={(e) => {
+                      setHeroSearchQuery(e.target.value);
+                      setIsHeroSearchOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setIsHeroSearchOpen(false);
+                      }
+                    }}
+                    placeholder="Search cars by name..."
+                    aria-label="Search cars by name"
+                    className="w-full bg-transparent px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-sm sm:text-base text-white placeholder:text-neutral-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none select-text"
+                  />
+                  {heroSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeroSearchQuery("");
+                        setIsHeroSearchOpen(false);
+                      }}
+                      aria-label="Clear search"
+                      className="p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#FFE600] hover:bg-[#ffd900] text-black font-semibold uppercase tracking-wider text-[11px] sm:text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  >
+                    Search
+                  </button>
+                </form>
+
+                {isHeroSearchOpen && heroSearchQuery.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#0d0f17]/95 backdrop-blur-xl border border-neutral-800 shadow-2xl max-h-[365px] sm:max-h-[389px] overflow-y-auto scrollbar-thin z-50 divide-y divide-neutral-800/70 text-left">
+                    {heroSearchResults.length > 0 ? (
+                      heroSearchResults.map((car) => {
+                        const firstImage = car.images?.[0];
+                        return (
+                          <Link
+                            key={car.id}
+                            to="/cars/$carId"
+                            params={{ carId: car.id }}
+                            onClick={() => setIsHeroSearchOpen(false)}
+                            className="flex items-center gap-3.5 px-3.5 h-[60px] sm:h-[64px] hover:bg-[#161925] transition-colors cursor-pointer group shrink-0"
+                          >
+                            <div className="w-16 h-11 sm:w-20 sm:h-12 bg-black/80 border border-neutral-800 shrink-0 overflow-hidden flex items-center justify-center">
+                              {firstImage ? (
+                                <img
+                                  src={firstImage}
+                                  alt={car.name}
+                                  loading="lazy"
+                                  className="w-full h-full object-contain object-center"
+                                />
+                              ) : (
+                                <img
+                                  src={luxoraLogoWhite}
+                                  alt={car.name}
+                                  loading="lazy"
+                                  className="w-10 h-6 object-contain opacity-60"
+                                />
+                              )}
+                            </div>
+                            <span className="text-xs sm:text-sm font-medium text-white group-hover:text-[#FFE600] transition-colors truncate">
+                              {car.name}
+                            </span>
+                          </Link>
+                        );
+                      })
+                    ) : (
+                      <div className="px-4 py-3 text-xs sm:text-sm text-neutral-400 text-center">
+                        No cars found for &ldquo;{heroSearchQuery.trim()}&rdquo;
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="relative z-20 flex-1 flex flex-col justify-center items-center text-center w-full max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 py-16 sm:py-20 lg:py-28 my-auto overflow-visible">
           {/* Main Title: Luxora Drive in Bold Cursive Font (extra px prevents Dancing Script 'L' swash clipping on tablet/mobile) */}
           <h1 className="max-w-full px-4 sm:px-6 py-1 text-[3.5rem] sm:text-7xl md:text-[5.75rem] lg:text-[8rem] xl:text-[9.5rem] font-bold font-cursive tracking-normal text-white drop-shadow-[0_12px_35px_rgba(0,0,0,0.85)] leading-[1.15] overflow-visible animate-in fade-in duration-500">
@@ -2178,6 +2365,7 @@ function CarShowcasePage() {
             )}
           </div>
         </div>
+        )}
       </section>
 
       {/* 

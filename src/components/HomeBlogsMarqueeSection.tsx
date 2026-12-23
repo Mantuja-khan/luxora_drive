@@ -98,14 +98,10 @@ export function HomeBlogsMarqueeSection() {
     >
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 mb-8 sm:mb-10 flex flex-row items-end justify-between gap-3">
         <div className="space-y-1.5 min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#FFE600] block">
-            LUXORA DRIVE JOURNAL
-          </span>
           <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-white tracking-tight leading-tight">
             Latest <span className="text-[#FFE600]">Blogs</span>
           </h2>
         </div>
-
         <Link
           to="/blogs"
           className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 bg-[#FFE600] hover:bg-white text-black text-xs font-semibold uppercase tracking-wider transition-colors shrink-0"

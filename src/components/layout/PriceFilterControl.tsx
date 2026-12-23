@@ -15,6 +15,7 @@ interface PriceFilterControlProps {
   activeCurrency: CurrencyCode;
   onCurrencyChange?: (code: CurrencyCode) => void;
   canShowIntroHint?: boolean;
+  lightSurface?: boolean;
 }
 
 const FILTER_HINT_MESSAGE = "Find Your Dream Car With Luxora Filter";
@@ -31,6 +32,7 @@ export function PriceFilterControl({
   activeCurrency,
   onCurrencyChange,
   canShowIntroHint = true,
+  lightSurface = false,
 }: PriceFilterControlProps) {
   const navigate = useNavigate();
   const { priceFilter, isActive, applyFilter, clearFilter } = usePriceFilter();
@@ -196,9 +198,13 @@ export function PriceFilterControl({
           aria-label="Filter cars by price range"
           title="Filter by Price Range"
           className={`relative flex items-center justify-center p-2 rounded-none border shadow-xs cursor-pointer transition-all hover:scale-105 active:scale-95 focus:outline-none ${
-            isActive
-              ? "bg-neutral-900/90 hover:bg-neutral-800 text-[#FFE600] border-neutral-700"
-              : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 border-neutral-700"
+            lightSurface
+              ? isActive
+                ? "bg-white/70 hover:bg-white text-black border-black/30"
+                : "bg-transparent hover:bg-black/10 text-black border-black/30"
+              : isActive
+                ? "bg-neutral-900/90 hover:bg-neutral-800 text-[#FFE600] border-neutral-700"
+                : "bg-neutral-900/90 hover:bg-neutral-800 text-neutral-200 border-neutral-700"
           }`}
         >
           <SlidersHorizontal className="w-4 h-4 shrink-0" />
