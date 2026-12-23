@@ -21,6 +21,12 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { InstagramReelsSection } from "@/components/InstagramReelsSection";
 import { HomeShowcaseExtraSections } from "@/components/HomeShowcaseExtraSections";
 import { HomeBlogsMarqueeSection } from "@/components/HomeBlogsMarqueeSection";
+import { SnowfallOverlay } from "@/components/SnowfallOverlay";
+import {
+  ChristmasCardImageOverlay,
+  ChristmasTitleBadge,
+  ChristmasCardBottomDecor,
+} from "@/components/ChristmasCardDecorations";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -1319,6 +1325,7 @@ function CarShowcasePage() {
         introPhase === "tearing" ? "animate-paper-reveal" : ""
       }`}
     >
+      {USE_TEMPORARY_CHRISTMAS_HERO && <SnowfallOverlay />}
       {/* 
         Intro Loading Animation & Page Tear Transition ("Pages jaise fat rha ho"):
         - Fullscreen pure black view displaying loading.gif
@@ -2633,9 +2640,12 @@ function CarShowcasePage() {
                     className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y rounded-none border-0 border-none"
                   >
                     {/* Discount Badge */}
-                    <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-semibold uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-20">
+                    <div className="absolute top-2.5 left-2.5 bg-[#D1121E] text-white text-[10px] font-semibold uppercase px-2 py-0.5 rounded-none border-0 border-none shadow-md z-30">
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
+
+                    {/* Festive Christmas Corners & Bottom Ice Overlay */}
+                    <ChristmasCardImageOverlay />
 
                     {/* Left & Right Chevrons when multiple images exist */}
                     {flashImgs.length > 1 && (
@@ -2672,7 +2682,7 @@ function CarShowcasePage() {
                     <a
                       href="tel:+919953255154"
                       onClick={(e) => e.stopPropagation()}
-                      className="group/call absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#D32F2F] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      className="group/call absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-30 animate-pulse"
                       title="Call Now"
                     >
                       <Phone className="w-3.5 h-3.5 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
@@ -2694,14 +2704,17 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
-                    <div>
-                      <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider block">
-                        {item.category}
-                      </span>
-                      <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 line-clamp-1">
-                        {item.name}
-                      </h3>
+                  <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider block">
+                          {item.category}
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 line-clamp-1">
+                          {item.name}
+                        </h3>
+                      </div>
+                      <ChristmasTitleBadge />
                     </div>
 
                     {/* Price Row (Adjusted Font Sizes) */}
@@ -2792,6 +2805,7 @@ function CarShowcasePage() {
                       </button>
                     </div>
                   </div>
+                  <ChristmasCardBottomDecor />
                 </div>
                 );
               })}
@@ -2987,11 +3001,14 @@ function CarShowcasePage() {
                     })}
                   </div>
 
+                  {/* Festive Christmas Corners & Bottom Ice Overlay */}
+                  <ChristmasCardImageOverlay />
+
                   {/* Call Now Button with only Phone Icon at top-right corner (with gentle blink) */}
                   <a
                     href="tel:+919953255154"
                     onClick={(e) => e.stopPropagation()}
-                    className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
+                    className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-30 animate-pulse"
                     title="Call Now"
                   >
                     <Phone className="w-4 h-4 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
@@ -3013,14 +3030,17 @@ function CarShowcasePage() {
                   )}
                 </div>
                 {/* Card Body */}
-                <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
-                  <div>
-                    <span className="text-[11px] text-neutral-400 font-normal block uppercase">
-                      {card.category}
-                    </span>
-                    <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
-                      {card.name}
-                    </h3>
+                <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[11px] text-neutral-400 font-normal block uppercase">
+                        {card.category}
+                      </span>
+                      <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
+                        {card.name}
+                      </h3>
+                    </div>
+                    <ChristmasTitleBadge />
                   </div>
 
                   {/* Price Rows (Adjusted Font Sizes) */}
@@ -3115,6 +3135,7 @@ function CarShowcasePage() {
                       </button>
                   </div>
                 </div>
+                <ChristmasCardBottomDecor />
               </div>
             );
           })}

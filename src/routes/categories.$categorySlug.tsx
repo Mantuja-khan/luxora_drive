@@ -1,5 +1,10 @@
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import {
+  ChristmasCardImageOverlay,
+  ChristmasTitleBadge,
+  ChristmasCardBottomDecor,
+} from "@/components/ChristmasCardDecorations";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import { buildWhatsAppUrl, buildCarDetailsWhatsAppUrl } from "@/lib/whatsapp";
 import {
@@ -489,14 +494,17 @@ function CategoryDetailPage() {
                       })}
                     </div>
 
+                    {/* Festive Christmas Corners & Bottom Ice Overlay */}
+                    <ChristmasCardImageOverlay />
+
                     {/* Call Now Button at top-right corner */}
                     <a
                       href="tel:+919953255154"
                       onClick={(e) => e.stopPropagation()}
-                      className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#FFE600] hover:bg-white text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-20 animate-pulse"
+                      className="group/call absolute right-3 top-3 w-8 h-8 rounded-full bg-[#B30006] hover:bg-white text-white hover:text-black flex items-center justify-center shadow-md cursor-pointer transition-all hover:scale-110 active:scale-95 z-30 animate-pulse"
                       title="Call Now"
                     >
-                      <Phone className="w-4 h-4 fill-black" />
+                      <Phone className="w-4 h-4 fill-white group-hover/call:fill-black group-hover/call:text-black transition-colors" />
                     </a>
 
                     {/* Car Image auto-adjusted so full car shows clearly without cutting */}
@@ -516,14 +524,17 @@ function CategoryDetailPage() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
-                    <div>
-                      <span className="text-[11px] font-medium block uppercase text-neutral-400">
-                        {card.category}
-                      </span>
-                      <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
-                        {card.name}
-                      </h3>
+                  <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-medium block uppercase text-neutral-400">
+                          {card.category}
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
+                          {card.name}
+                        </h3>
+                      </div>
+                      <ChristmasTitleBadge />
                     </div>
 
                     {/* Price Rows (Adjusted Font Sizes) */}
@@ -623,6 +634,7 @@ function CategoryDetailPage() {
                       </button>
                     </div>
                   </div>
+                  <ChristmasCardBottomDecor />
                 </div>
               );
             })}
