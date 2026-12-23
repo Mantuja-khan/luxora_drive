@@ -335,7 +335,7 @@ export function HomeShowcaseExtraSections() {
                 alt="Luxora Drive Exotic Supercar"
                 loading="lazy"
                 decoding="async"
-                className="w-[240px] sm:w-[360px] lg:w-[440px] h-auto object-contain drop-shadow-[0_22px_28px_rgba(0,0,0,0.85)]"
+                className="w-[240px] sm:w-[360px] lg:w-[440px] h-auto object-contain"
               />
             </div>
 
