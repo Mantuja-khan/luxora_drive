@@ -21,12 +21,6 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { InstagramReelsSection } from "@/components/InstagramReelsSection";
 import { HomeShowcaseExtraSections } from "@/components/HomeShowcaseExtraSections";
 import { HomeBlogsMarqueeSection } from "@/components/HomeBlogsMarqueeSection";
-import { SnowfallOverlay } from "@/components/SnowfallOverlay";
-import {
-  ChristmasCardImageOverlay,
-  ChristmasTitleBadge,
-  ChristmasCardBottomDecor,
-} from "@/components/ChristmasCardDecorations";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -82,10 +76,10 @@ import luxoraLogo from "@/assets/luxora-logo.png";
 import luxoraLogoWhite from "@/assets/luxora-logo-white.png";
 import loadingWebp from "@/assets/loading.webp";
 import heroVideo from "@/assets/herovideo.mp4";
-import heroChristmasDesktop from "@/assets/hero-christmas-desktop.webp";
-import heroChristmasMobile from "@/assets/hero-christmas-mobile.webp";
+import heroNewYearBanner from "@/assets/hero-newyear-banner.jpg";
+import heroNewYearMobile from "@/assets/hero-newyear-mobile.jpg";
 
-// Temporarily show festive Christmas hero images (mobile + desktop) without video or hero overlay content
+// Temporarily show New Year 2027 countdown hero banner instead of video or hero overlay content
 const USE_TEMPORARY_CHRISTMAS_HERO = true;
 
 
@@ -2130,9 +2124,7 @@ function CarShowcasePage() {
           </div>
         </header>
 
-        {USE_TEMPORARY_CHRISTMAS_HERO ? (
-          <div className="hidden md:block h-[74px] lg:h-[80px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
-        ) : (
+        {!USE_TEMPORARY_CHRISTMAS_HERO && (
           <div className="h-[68px] sm:h-[78px] w-full shrink-0 pointer-events-none" aria-hidden="true" />
         )}
 
@@ -2140,24 +2132,23 @@ function CarShowcasePage() {
           <div className="relative z-30 w-full bg-[#07080b] overflow-visible">
             <div className="relative w-full overflow-hidden">
               <img
-                src={heroChristmasMobile}
-                alt="Merry Christmas from Luxora Drive Dubai"
+                src={heroNewYearMobile}
+                alt="4 Days To Go - Get Ready to Welcome 2027 in Style - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="block md:hidden w-full h-auto object-cover select-none"
               />
               <img
-                src={heroChristmasDesktop}
-                alt="Merry Christmas from Luxora Drive Dubai"
+                src={heroNewYearBanner}
+                alt="4 Days To Go - Get Ready to Welcome 2027 in Style - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="hidden md:block w-full h-auto object-cover select-none"
               />
-              <SnowfallOverlay />
             </div>
 
-            {/* Hero Car Search Bar positioned ON the bottom snow strip of the hero image without overlapping the cars */}
-            <div className="absolute inset-x-0 bottom-20 sm:bottom-24 md:bottom-4 lg:bottom-5 z-40 px-4 sm:px-8">
+            {/* Hero Car Search Bar positioned neatly along the bottom road strip of the hero image */}
+            <div className="absolute inset-x-0 bottom-8 sm:bottom-12 md:bottom-4 lg:bottom-5 z-40 px-3 sm:px-8">
               <div ref={heroSearchRef} className="w-full max-w-md sm:max-w-lg lg:max-w-xl mx-auto relative z-40">
                 <form
                   onSubmit={(e) => {
@@ -2187,7 +2178,7 @@ function CarShowcasePage() {
                     }}
                     placeholder="Search cars by name..."
                     aria-label="Search cars by name"
-                    className="w-full bg-transparent px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-sm sm:text-base text-white placeholder:text-neutral-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none select-text"
+                    className="w-full bg-transparent px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-[16px] leading-normal text-white placeholder:text-neutral-400 placeholder:text-[16px] sm:placeholder:text-sm focus:outline-none select-text"
                   />
                   {heroSearchQuery && (
                     <button
@@ -2304,7 +2295,7 @@ function CarShowcasePage() {
                 }}
                 placeholder="Search cars by name..."
                 aria-label="Search cars by name"
-                className="w-full bg-transparent px-3 sm:px-4 py-3 sm:py-3.5 text-base text-white placeholder:text-neutral-400 placeholder:text-xs sm:placeholder:text-sm focus:outline-none select-text"
+                className="w-full bg-transparent px-3 sm:px-4 py-3 sm:py-3.5 text-[16px] leading-normal text-white placeholder:text-neutral-400 placeholder:text-[16px] sm:placeholder:text-sm focus:outline-none select-text"
               />
               {heroSearchQuery && (
                 <button
@@ -2644,9 +2635,6 @@ function CarShowcasePage() {
                       {item.flashSaleBadge || item.dailyDiscount || "SPECIAL DEAL"}
                     </div>
 
-                    {/* Festive Christmas Corners & Bottom Ice Overlay */}
-                    <ChristmasCardImageOverlay />
-
                     {/* Left & Right Chevrons when multiple images exist */}
                     {flashImgs.length > 1 && (
                       <>
@@ -2704,17 +2692,14 @@ function CarShowcasePage() {
                   </div>
 
                   {/* Card Body */}
-                  <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider block">
-                          {item.category}
-                        </span>
-                        <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 line-clamp-1">
-                          {item.name}
-                        </h3>
-                      </div>
-                      <ChristmasTitleBadge />
+                  <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between text-white rounded-none border-0 border-none">
+                    <div>
+                      <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider block">
+                        {item.category}
+                      </span>
+                      <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mt-0.5 line-clamp-1">
+                        {item.name}
+                      </h3>
                     </div>
 
                     {/* Price Row (Adjusted Font Sizes) */}
@@ -2805,7 +2790,6 @@ function CarShowcasePage() {
                       </button>
                     </div>
                   </div>
-                  <ChristmasCardBottomDecor />
                 </div>
                 );
               })}
@@ -3001,9 +2985,6 @@ function CarShowcasePage() {
                     })}
                   </div>
 
-                  {/* Festive Christmas Corners & Bottom Ice Overlay */}
-                  <ChristmasCardImageOverlay />
-
                   {/* Call Now Button with only Phone Icon at top-right corner (with gentle blink) */}
                   <a
                     href="tel:+919953255154"
@@ -3030,17 +3011,14 @@ function CarShowcasePage() {
                   )}
                 </div>
                 {/* Card Body */}
-                <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] text-neutral-400 font-normal block uppercase">
-                        {card.category}
-                      </span>
-                      <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
-                        {card.name}
-                      </h3>
-                    </div>
-                    <ChristmasTitleBadge />
+                <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                  <div>
+                    <span className="text-[11px] text-neutral-400 font-normal block uppercase">
+                      {card.category}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-semibold text-white leading-tight mt-0.5 line-clamp-1">
+                      {card.name}
+                    </h3>
                   </div>
 
                   {/* Price Rows (Adjusted Font Sizes) */}
@@ -3135,7 +3113,6 @@ function CarShowcasePage() {
                       </button>
                   </div>
                 </div>
-                <ChristmasCardBottomDecor />
               </div>
             );
           })}

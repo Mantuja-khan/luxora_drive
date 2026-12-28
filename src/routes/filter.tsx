@@ -2,11 +2,6 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { createFileRoute, Link, useNavigate, useLocation } from "@/lib/router";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import {
-  ChristmasCardImageOverlay,
-  ChristmasTitleBadge,
-  ChristmasCardBottomDecor,
-} from "@/components/ChristmasCardDecorations";
 import { CarEnquiryModal, type EnquiryCarSummary } from "@/components/layout/CarEnquiryModal";
 import { ActivePriceFilterBanner } from "@/components/layout/PriceFilterControl";
 import {
@@ -427,9 +422,6 @@ export function PriceFilterPage() {
                         )}
                       </div>
 
-                      {/* Festive Christmas Corners & Bottom Ice Overlay */}
-                      <ChristmasCardImageOverlay />
-
                       <a
                         href="tel:+919953255154"
                         onClick={(e) => e.stopPropagation()}
@@ -455,17 +447,14 @@ export function PriceFilterPage() {
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[11px] font-medium block uppercase text-neutral-400 line-clamp-1">
-                            {getCarCategories(card).join(" • ") || card.category}
-                          </span>
-                          <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
-                            {card.name}
-                          </h3>
-                        </div>
-                        <ChristmasTitleBadge />
+                    <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between rounded-none text-white">
+                      <div>
+                        <span className="text-[11px] font-medium block uppercase text-neutral-400 line-clamp-1">
+                          {getCarCategories(card).join(" • ") || card.category}
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold font-cinzel leading-tight mt-0.5 text-white line-clamp-1">
+                          {card.name}
+                        </h3>
                       </div>
 
                       <div className="space-y-1 pt-0.5">
@@ -556,7 +545,6 @@ export function PriceFilterPage() {
                         </button>
                       </div>
                     </div>
-                    <ChristmasCardBottomDecor />
                   </div>
                 );
               })}

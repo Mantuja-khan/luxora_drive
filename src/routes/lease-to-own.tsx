@@ -3,11 +3,6 @@ import { createFileRoute, useNavigate, Link } from "@/lib/router";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import {
-  ChristmasCardImageOverlay,
-  ChristmasTitleBadge,
-  ChristmasCardBottomDecor,
-} from "@/components/ChristmasCardDecorations";
-import {
   getCarsServerFn,
   sortCarsByOrder,
   getCachedCarsSync,
@@ -187,7 +182,6 @@ export function LeaseToOwnPage() {
                         )}
                         className="relative w-full aspect-[16/10] sm:aspect-[16/11] shrink-0 bg-black overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
                       >
-                        <ChristmasCardImageOverlay />
                         {cardImgs.length > 1 && (
                           <>
                             <button
@@ -230,14 +224,11 @@ export function LeaseToOwnPage() {
                       </div>
 
                       {/* Card Body: Car Name + Monthly & Yearly Price ONLY + View Offer Button ONLY */}
-                      <div className="p-4 sm:p-5 pb-8 sm:pb-9 space-y-4 flex-1 flex flex-col justify-between text-white">
+                      <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-between text-white">
                         <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="text-sm sm:text-base font-semibold text-white leading-snug line-clamp-1 min-w-0 flex-1">
-                              {card.name}
-                            </h3>
-                            <ChristmasTitleBadge />
-                          </div>
+                          <h3 className="text-sm sm:text-base font-semibold text-white leading-snug line-clamp-1">
+                            {card.name}
+                          </h3>
 
                           {/* Monthly & Yearly Prices */}
                           <div className="space-y-1.5 pt-0.5">
@@ -276,7 +267,6 @@ export function LeaseToOwnPage() {
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <ChristmasCardBottomDecor />
                     </div>
                   );
                 })}
