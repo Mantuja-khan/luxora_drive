@@ -2133,14 +2133,14 @@ function CarShowcasePage() {
             <div className="relative w-full overflow-hidden">
               <img
                 src={heroNewYearMobile}
-                alt="4 Days To Go - Get Ready to Welcome 2027 in Style - Luxora Drive Dubai"
+                alt="New Year 3 Days To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="block md:hidden w-full h-auto object-cover select-none"
               />
               <img
                 src={heroNewYearBanner}
-                alt="4 Days To Go - Get Ready to Welcome 2027 in Style - Luxora Drive Dubai"
+                alt="New Year 3 Days To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="hidden md:block w-full h-auto object-cover select-none"
@@ -2148,7 +2148,7 @@ function CarShowcasePage() {
             </div>
 
             {/* Hero Car Search Bar positioned neatly along the bottom road strip of the hero image */}
-            <div className="absolute inset-x-0 bottom-8 sm:bottom-12 md:bottom-4 lg:bottom-5 z-40 px-3 sm:px-8">
+            <div className="absolute inset-x-0 bottom-6 sm:bottom-10 md:bottom-3 lg:bottom-4 z-40 px-3 sm:px-8">
               <div ref={heroSearchRef} className="w-full max-w-md sm:max-w-lg lg:max-w-xl mx-auto relative z-40">
                 <form
                   onSubmit={(e) => {
