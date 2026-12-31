@@ -2133,14 +2133,14 @@ function CarShowcasePage() {
             <div className="relative w-full overflow-hidden">
               <img
                 src={heroNewYearMobile}
-                alt="New Year 2 Days To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
+                alt="New Year 1 Day To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="block md:hidden w-full h-auto object-cover select-none"
               />
               <img
                 src={heroNewYearBanner}
-                alt="New Year 2 Days To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
+                alt="New Year 1 Day To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="hidden md:block w-full h-auto object-cover select-none"

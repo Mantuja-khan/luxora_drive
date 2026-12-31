@@ -29,7 +29,6 @@ export const Route = createFileRoute("/lease-to-own" as any)({
   }),
   component: LeaseToOwnPage,
 });
-
 export function LeaseToOwnPage() {
   const navigate = useNavigate();
   const [selectedCurrency, setSelectedCurrency] = useSyncedCurrency("AED");
@@ -300,5 +299,4 @@ export function LeaseToOwnPage() {
     </div>
   );
 }
-
 export default LeaseToOwnPage;
