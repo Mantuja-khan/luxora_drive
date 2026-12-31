@@ -21,6 +21,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { InstagramReelsSection } from "@/components/InstagramReelsSection";
 import { HomeShowcaseExtraSections } from "@/components/HomeShowcaseExtraSections";
 import { HomeBlogsMarqueeSection } from "@/components/HomeBlogsMarqueeSection";
+import { FireworksOverlay } from "@/components/FireworksOverlay";
 import { useDragSlider } from "@/lib/drag-slider";
 import { useNavbarScroll } from "@/lib/use-navbar-scroll";
 import {
@@ -1756,6 +1757,8 @@ function CarShowcasePage() {
           </div>
         )}
 
+        {!USE_TEMPORARY_CHRISTMAS_HERO && <FireworksOverlay className="z-10" />}
+
         {/* 
         Navbar: Fully transparent (no background color, no glass blur, completely transparent)
         Buttons: Home, All brands, Flash Sale, Categories, Locations, Blogs, Contact US
@@ -2133,18 +2136,19 @@ function CarShowcasePage() {
             <div className="relative w-full overflow-hidden">
               <img
                 src={heroNewYearMobile}
-                alt="New Year 1 Day To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
+                alt="Let Us Drive You Into The New Year - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="block md:hidden w-full h-auto object-cover select-none"
               />
               <img
                 src={heroNewYearBanner}
-                alt="New Year 1 Day To Go - Get Ready to Welcome 2027 - Luxora Drive Dubai"
+                alt="Let Us Drive You Into The New Year - Luxora Drive Dubai"
                 fetchPriority="high"
                 decoding="async"
                 className="hidden md:block w-full h-auto object-cover select-none"
               />
+              <FireworksOverlay className="z-10" />
             </div>
 
             {/* Hero Car Search Bar positioned neatly along the bottom road strip of the hero image */}
