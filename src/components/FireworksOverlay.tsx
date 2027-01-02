@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
-import { fireworksAudio } from "@/lib/fireworks-audio";
+import { useEffect, useRef } from "react";
 
 interface FireworksOverlayProps {
   className?: string;
@@ -179,47 +177,6 @@ function createSmokeSprite(size = 128): HTMLCanvasElement {
 
 export function FireworksOverlay({ className = "" }: FireworksOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isAudioActive, setIsAudioActive] = useState(false);
-  const isMutedRef = useRef(false);
-  const launchImmediateRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    isMutedRef.current = isMuted;
-    fireworksAudio.setMuted(isMuted);
-  }, [isMuted]);
-
-  useEffect(() => {
-    const unsubscribe = fireworksAudio.subscribeUnlock((unlocked) => {
-      if (unlocked) {
-        setIsAudioActive(true);
-      }
-    });
-
-    const unlockOnGesture = () => {
-      if (isMutedRef.current || fireworksAudio.isUnlocked()) return;
-      void fireworksAudio.unlock().then((ok) => {
-        if (ok) {
-          setIsAudioActive(true);
-        }
-      });
-    };
-
-    // Use only valid user-activation gestures (touchend / click / mouseup / keydown)
-    // Avoiding touchstart/pointerdown so mobile scrolling never gets rejected as non-gesture
-    window.addEventListener("touchend", unlockOnGesture, { capture: true, passive: true });
-    window.addEventListener("click", unlockOnGesture, { capture: true, passive: true });
-    window.addEventListener("mouseup", unlockOnGesture, { capture: true, passive: true });
-    window.addEventListener("keydown", unlockOnGesture, { capture: true, passive: true });
-
-    return () => {
-      unsubscribe();
-      window.removeEventListener("touchend", unlockOnGesture, { capture: true });
-      window.removeEventListener("click", unlockOnGesture, { capture: true });
-      window.removeEventListener("mouseup", unlockOnGesture, { capture: true });
-      window.removeEventListener("keydown", unlockOnGesture, { capture: true });
-    };
-  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -330,9 +287,6 @@ export function FireworksOverlay({ className = "" }: FireworksOverlayProps) {
         smokeTimer: 0,
         trail: [{ x: startX, y: startY }],
       });
-
-      const pan = ((startX / width) * 2 - 1) * 0.75;
-      fireworksAudio.playRocketLaunch(pan, approxDuration);
     };
 
     const scheduleLaunch = () => {
@@ -379,9 +333,6 @@ export function FireworksOverlay({ className = "" }: FireworksOverlayProps) {
       const radiusFactor = clamp((baseSpan / 760) * rocket.scale * mobileScale, 0.48, 1.38);
       const cx = rocket.x;
       const cy = rocket.y;
-
-      const burstPan = width > 0 ? ((cx / width) * 2 - 1) * 0.8 : 0;
-      fireworksAudio.playFireworkBurst(burstPan, rocket.style, rocket.scale);
 
       const addStar = (
         vx: number,
@@ -1038,13 +989,11 @@ export function FireworksOverlay({ className = "" }: FireworksOverlayProps) {
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    launchImmediateRef.current = () => launchSingleRocket();
 
     startLoop();
 
     return () => {
       isDisposed = true;
-      launchImmediateRef.current = null;
       stopLoop();
       pendingVolleyTimeouts.forEach((id) => window.clearTimeout(id));
       resizeObserver.disconnect();
@@ -1054,71 +1003,11 @@ export function FireworksOverlay({ className = "" }: FireworksOverlayProps) {
     };
   }, []);
 
-  const handleToggleSound = () => {
-    if (isMuted) {
-      fireworksAudio.setMuted(false);
-      setIsMuted(false);
-      void fireworksAudio.unlock().then((ok) => {
-        if (ok) {
-          setIsAudioActive(true);
-          launchImmediateRef.current?.();
-        }
-      });
-    } else if (!isAudioActive) {
-      fireworksAudio.setMuted(false);
-      void fireworksAudio.unlock().then((ok) => {
-        if (ok) {
-          setIsAudioActive(true);
-          launchImmediateRef.current?.();
-        }
-      });
-    } else {
-      fireworksAudio.setMuted(true);
-      setIsMuted(true);
-    }
-  };
-
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className={`absolute inset-0 w-full h-full pointer-events-none select-none ${className}`}
-      />
-      <button
-        type="button"
-        onClick={handleToggleSound}
-        aria-label={
-          isMuted
-            ? "Unmute fireworks sound"
-            : isAudioActive
-              ? "Mute fireworks sound"
-              : "Tap for fireworks sound"
-        }
-        title={
-          isMuted
-            ? "Unmute fireworks sound"
-            : isAudioActive
-              ? "Mute fireworks sound"
-              : "Tap for live fireworks sound"
-        }
-        className={`absolute top-[74px] sm:top-[88px] right-3 sm:right-6 z-40 h-8 sm:h-9 rounded-full bg-black/55 hover:bg-black/80 text-white/95 hover:text-[#FFE600] border border-white/25 hover:border-[#FFE600]/60 backdrop-blur-md flex items-center justify-center gap-1.5 shadow-lg transition-all cursor-pointer pointer-events-auto ${
-          !isAudioActive && !isMuted ? "px-3" : "w-8 sm:w-9"
-        }`}
-      >
-        {isMuted ? (
-          <VolumeX className="w-4 h-4 text-neutral-300 shrink-0" />
-        ) : (
-          <>
-            <Volume2 className={`w-4 h-4 shrink-0 ${isAudioActive ? "text-[#FFE600]" : "text-[#FFE600] animate-pulse"}`} />
-            {!isAudioActive && (
-              <span className="text-[11px] font-medium tracking-wide whitespace-nowrap">
-                Sound
-              </span>
-            )}
-          </>
-        )}
-      </button>
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`absolute inset-0 w-full h-full pointer-events-none select-none ${className}`}
+    />
   );
 }
